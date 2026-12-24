@@ -1,0 +1,69 @@
+/* HP pemain. Di HP sungguhan layarnya penuh; di laptop ukurannya tetap 360 x 760. */
+html, body { height: 100%; overflow: hidden; overscroll-behavior: none } body { touch-action: manipulation; -webkit-tap-highlight-color: transparent; display: grid; place-items: center }
+.hp { width: 360px; height: 760px; transform: scale(var(--s, 1)) }
+.penuh { display: block } .penuh .hp { position: fixed; left: 0; top: 0; width: var(--l); height: var(--t); transform-origin: 0 0; padding: 0; border-radius: 0; background: var(--alas) } .penuh .layar { border-radius: 0; padding-top: 12px; padding-bottom: 16px }
+[hidden] { display: none !important }
+.atas { display: flex; justify-content: space-between; align-items: center; height: 18px; margin-bottom: 10px; font-size: 13px; font-weight: 800; color: var(--tinta-2); flex: none }
+#isi, #dadu { flex: 1; min-height: 0; display: flex; flex-direction: column } #isi h1 { font: 400 32px/1.05 "Lilita One", sans-serif; margin: 18px 0 8px } #isi .rata { text-align: center } #isi .rata > h1, #isi .rata > p { text-align: center }
+#isi .tengah > p, #isi p.tengahkan { text-align: center } #isi .tengah h1, #isi h1.tengahkan { text-align: center } #isi h1.tengahkan { position: relative; z-index: 1 }
+.kepala-hp > div:nth-child(2) { min-width: 0 } .kepala-hp b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-bottom: 3px } .waktu-hp { flex: none }
+.tombol { flex: none; text-align: center } .tombol.utama { background: var(--kt, var(--bantu-tua)) } .tombol.kedua { background: var(--krem) } .tombol:disabled { background: var(--krem-2); color: #5E4F40; box-shadow: none } .tombol.teks { background: none; color: var(--tinta-2); font: 800 15px/1 Nunito, sans-serif; height: 44px; text-decoration: underline; text-underline-offset: 4px }
+input.isian { width: 100%; color: var(--tinta); font: 700 20px/1 Nunito, sans-serif } input.isian:focus-visible { outline: 4px solid #2F66C4; outline-offset: 2px } input#kode { font: 400 34px/1 "Lilita One", sans-serif; height: 68px; letter-spacing: .14em; text-transform: uppercase }
+.salah { color: var(--serang-tua) !important; font-weight: 800; min-height: 21px; margin-top: 8px !important }
+.gulir { overflow-y: auto; min-height: 0; padding: 3px; margin: 0 -3px }
+.mini-kartu { height: 372px; display: grid; place-items: center } .mini-kartu .kartu { transform: scale(.86) } .mini-kartu.kecil { height: 322px; align-content: center } .mini-kartu.kecil .kartu { transform: scale(.74) } .tengah.atas-rapat { justify-content: flex-start; gap: 4px }
+/* kartu langka: sinar di belakang kartu, bingkai emas yang bercahaya, dan kilau yang menyapu mukanya. Bergerak sekitar lima detik, lalu cahayanya menetap */
+.mini-kartu:has(.super), .dua-kartu > div > div:has(.super) { position: relative; isolation: isolate }
+.mini-kartu:has(.super)::before, .dua-kartu > div > div:has(.super)::before { content: ""; position: absolute; z-index: -1; left: 50%; top: 50%; width: 136%; aspect-ratio: 1; translate: -50% -50%; pointer-events: none
+  ; background: repeating-conic-gradient(rgba(255, 201, 60, .95) 0 9deg, rgba(255, 201, 60, 0) 9deg 20deg); -webkit-mask: radial-gradient(closest-side, #000 52%, transparent 96%); mask: radial-gradient(closest-side, #000 52%, transparent 96%); animation: sinar 5s cubic-bezier(.2, .6, .3, 1) both }
+.mini-kartu:has(.super)::before { width: 470px }
+.kartu.super { box-shadow: 0 0 0 7px #FFD65A, 0 0 26px 12px rgba(255, 214, 90, .95), 0 0 60px 22px rgba(255, 190, 40, .55); animation: cahaya 1.25s ease-in-out 4 }
+.kartu.kecil.super { box-shadow: 0 0 0 4px #FFD65A, 0 0 14px 6px rgba(255, 214, 90, .95) }
+.super::before, .super::after { content: ""; position: absolute; z-index: 1; pointer-events: none; border-radius: inherit }
+.super::after { inset: 0; background: linear-gradient(105deg, transparent 44%, rgba(255, 244, 190, .35) 47%, rgba(255, 255, 255, .92) 50%, rgba(255, 244, 190, .35) 53%, transparent 56%) 100% 0 / 400% 100% no-repeat; animation: sapuan 1.6s ease-in-out .3s 3 both }
+.super::before { inset: 4% 6% 42%; opacity: .9; animation: kelip .8s ease-in-out 6 alternate
+  ; background: radial-gradient(circle at 14% 72%, #FFF 0 2.5px, transparent 5px), radial-gradient(circle at 82% 34%, #FFF 0 3.5px, transparent 7px), radial-gradient(circle at 92% 78%, #FFF 0 2.5px, transparent 5px), radial-gradient(circle at 48% 10%, #FFF 0 2px, transparent 5px), radial-gradient(circle at 30% 34%, #FFF 0 2px, transparent 4px) }
+/* kartu langka yang baru didapat: mulai dari punggungnya, berputar dua setengah kali, lalu berhenti menghadap pemain */
+.mini-kartu:has(.putar) { --besar: .86; perspective: 1100px } .mini-kartu.kecil:has(.putar) { --besar: .74 }
+.mini-kartu .putar { transform-style: preserve-3d; animation: putar 1.6s cubic-bezier(.15, .7, .25, 1) both }
+.putar > *, .putar::before, .putar::after { -webkit-backface-visibility: hidden; backface-visibility: hidden } .putar::after { animation-delay: 1.4s }
+.putar .balik { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: inherit; transform: rotateY(180deg) translateZ(1px); box-shadow: 0 0 0 3px var(--garis-tinta) }
+@keyframes putar { from { transform: scale(calc(var(--besar) * .35)) rotateY(-900deg) } to { transform: scale(var(--besar)) rotateY(0deg) } }
+@keyframes sinar { from { rotate: 0deg; opacity: 0; scale: .5 } 14% { opacity: 1; scale: 1 } to { rotate: 140deg; opacity: .8 } }
+@keyframes cahaya { 50% { filter: brightness(1.12) drop-shadow(0 0 22px rgba(255, 205, 70, .95)) } }
+@keyframes sapuan { from { background-position: 100% 0 } 60%, to { background-position: 0 0 } }
+@keyframes kelip { from { opacity: .15 } to { opacity: 1 } }
+.baris-kartu.super { box-shadow: 0 0 0 2px #E0A21E, 0 0 12px 2px rgba(255, 200, 60, .8) }
+@media (prefers-reduced-motion: reduce) { .mini-kartu::before, .dua-kartu > div > div::before, .super::before, .super::after { animation: none !important } .putar .balik { display: none } }
+.baris-kartu { display: flex; gap: 12px; align-items: center; padding: 8px 10px; border-radius: 16px; background: var(--krem); font-size: 13px; line-height: 1.3; color: var(--tinta-2) } .baris-kartu + .baris-kartu { margin-top: 8px } .baris-kartu img { width: 56px; height: 56px; border-radius: 10px; object-fit: cover; flex: none } .baris-kartu b { display: block; font: 400 18px/1.1 "Lilita One", sans-serif; color: var(--tinta) }
+.serang-latar { background: var(--serang-muda) } .tahan-latar { background: var(--tahan-muda) } .bantu-latar { background: var(--bantu-muda) }
+.pita-hp img, .pita-hp .muka { flex: none } .pita-hp img { width: 42px; height: 42px; border-radius: 10px; object-fit: contain } .pita-hp .muka img { width: 100%; height: 100% }
+.sasaran:disabled { background: var(--krem-2) } .sasaran:disabled .muka { opacity: .55 } .sasaran img.pk { box-shadow: 0 0 0 2px var(--garis-tinta) } .sasaran .pk + .pk { margin-left: 0 } #isi .rapat h1 { font-size: 25px; margin: 6px 0 } .rapat { gap: 8px } .rapat .dua-kartu > div { font-size: 14px } .rapat .dua-kartu > div > div { max-width: 130px; margin: 0 auto 7px } #isi .juara.kecil { margin-top: 12px } .juara.kecil .muka { width: 84px !important; height: 84px !important; margin: 8px auto } .juara.kecil b { font-size: 40px }
+.sasaran .kartu-lawan { margin-left: auto; flex: none; display: flex; gap: 6px } .sasaran .kartu-lawan img { width: 42px; height: 42px; border-radius: 10px }
+.peta { width: 100%; height: auto; max-width: 300px } .peta.lebar { max-width: none; border-radius: 10px }
+.pilih-kgb img { width: 84px; height: 84px } .opsi > button.kecil { font-size: 28px } .opsi > button.salah { background: var(--serang-muda) }
+.tekan { border: 0; touch-action: none; user-select: none; -webkit-user-select: none } .tekan:active { transform: translateY(6px); box-shadow: inset 0 -8px 0 #7E2A19, 0 0 0 6px var(--garis-tinta) }
+.jeda { position: absolute; left: 12px; right: 12px; bottom: 12px; padding: 14px 16px; border-radius: 16px; background: var(--tinta); color: var(--krem); font-weight: 800; text-align: center; z-index: 3 }
+.urut div.saya b { text-decoration: underline; text-underline-offset: 4px }
+/* dadu */
+#dadu h1 { margin: 16px 0 6px; text-align: center; font-size: 32px } #dadu-ket.sia { padding: 10px 14px; border-radius: 14px; background: var(--krem-2); color: var(--tinta); font-weight: 800 } #dadu-ket { min-height: 42px; margin-bottom: 14px; text-align: center; text-wrap: balance }
+.nampan { flex: 1; min-height: 0; position: relative; border-radius: 26px; background: #CBE6B4; border: 12px solid #C98F55; box-shadow: 0 0 0 3px var(--garis-tinta), inset 0 0 0 3px var(--garis-tinta), inset 0 12px 0 rgba(46, 31, 22, .16); overflow: hidden }
+.nampan canvas { display: block; position: absolute; inset: 0; width: 100%; height: 100% } #dadu-angka { position: absolute; inset: 0; display: grid; place-items: center; font: 400 120px/1 "Lilita One", sans-serif }
+.kocok { height: 72px; margin-top: 18px; font-size: 23px; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none } .kocok.tekan-kini { transform: translateY(4px); box-shadow: inset 0 -2px 0 rgba(0, 0, 0, .22), 0 0 0 3px var(--garis-tinta) }
+.nampan canvas { height: calc(100% - 44px) }
+.tenaga { position: absolute; left: 16px; right: 16px; bottom: 16px; height: 26px; display: grid; grid-template-columns: repeat(3, 1fr); border-radius: 13px; box-shadow: 0 0 0 3px var(--garis-tinta) }
+.tenaga span:nth-child(1), .arti-tenaga li:nth-child(1) i { background: #4F8FD6 } .tenaga span:nth-child(2), .arti-tenaga li:nth-child(2) i { background: #F2B632 } .tenaga span:nth-child(3), .arti-tenaga li:nth-child(3) i { background: #D8452E } .tenaga span:nth-child(1) { border-radius: 13px 0 0 13px } .tenaga span:nth-child(3) { border-radius: 0 13px 13px 0 }
+.tenaga i { position: absolute; top: -7px; bottom: -7px; left: calc(8px + (100% - 16px) * var(--letak, 0)); width: 8px; margin-left: -4px; border-radius: 4px; background: var(--tinta); box-shadow: 0 0 0 3px #FFF }
+[data-pilih="lemah"] span:nth-child(1), [data-pilih="sedang"] span:nth-child(2), [data-pilih="kuat"] span:nth-child(3) { box-shadow: inset 0 0 0 4px #FFF }
+#tanya-tenaga { position: absolute; right: 10px; top: 12px; width: 54px; height: 54px; padding: 0 0 4px; border: 0; border-radius: 50%; display: grid; place-items: center; background: var(--krem); color: var(--tinta); font: 400 28px/1 "Lilita One", sans-serif; box-shadow: inset 0 -4px 0 var(--bibir), 0 0 0 3px var(--garis-tinta) }
+.arti-tenaga { list-style: none; margin: 0 0 18px; padding: 0; color: var(--tinta-2) } .arti-tenaga li { display: flex; align-items: center; gap: 12px; padding: 7px 0 } .arti-tenaga i { width: 34px; height: 26px; border-radius: 8px; box-shadow: 0 0 0 3px var(--garis-tinta) } .arti-tenaga b { font: 400 19px/1 "Lilita One", sans-serif; color: var(--tinta); min-width: 64px }
+.berdua:has(.tukar) + .tombol { margin-top: 13px } .berdua .tukar { display: flex; align-items: center; justify-content: center; gap: 8px; height: auto; min-height: 56px; padding: 6px 6px; font: 800 17px/1.25 Nunito, sans-serif } .tukar + .tukar, .tukar:has(+ .tukar) { font-size: 13px; white-space: nowrap; min-width: 0; gap: 5px } .tukar + .tukar img, .tukar:has(+ .tukar) img { width: 28px; height: 28px } .tukar + .tukar b, .tukar:has(+ .tukar) b { display: block } .tukar img { border-radius: 8px; flex: none }
+.goyang > * { animation: goyang .11s linear infinite } @keyframes goyang { 0%, 100% { transform: none } 25% { transform: translate(-5px, 2px) rotate(-.8deg) } 75% { transform: translate(5px, -2px) rotate(.8deg) } }
+.getar .layar > * { animation: none } .getar #isi { animation: getar .12s linear 25 }
+@media (prefers-reduced-motion: reduce) { .goyang > *, .getar #isi { animation: none } }
+
+#jeda, #keluar { border: 0; background: none; padding: 13px 14px; margin: -13px 0; min-width: 44px; color: var(--tinta-2); font: 800 13px/18px Nunito, sans-serif; text-decoration: underline; text-underline-offset: 3px; cursor: pointer } #jeda:hover, #keluar:hover { color: var(--tinta) } #sinyal { margin-left: auto }
+dialog { border: 0; border-radius: 24px; padding: 24px; width: min(330px, 92vw); background: var(--krem); color: var(--tinta); box-shadow: 0 0 0 4px var(--garis-tinta) } dialog::backdrop { background: rgba(28, 20, 14, .55) } dialog h2 { margin: 0 0 10px; font-size: 26px } dialog p { margin: 0 0 18px; color: var(--tinta-2) }
+.langkah { list-style: none; margin: 8px 0 0; padding: 0; width: 100% } .langkah li { display: flex; align-items: center; gap: 12px; padding: 8px 0; color: var(--tinta-2) } .langkah span { width: 26px; height: 26px; border-radius: 50%; border: 3px solid var(--garis); display: grid; place-items: center; font-size: 14px; color: #FFF; flex: none } .langkah .ya { color: var(--tinta) } .langkah .ya span { background: var(--bantu-tua); border-color: var(--bantu-tua) }
+.berdua { display: flex; gap: 8px; margin-top: 12px } .berdua .tombol { flex: 1; margin: 0 } .tombol.kecil-hp { height: 44px; padding: 0 4px; border-radius: 12px; font: 800 14px/1 Nunito, sans-serif; white-space: nowrap }
+.atur-bot { display: flex; align-items: center; gap: 10px; margin-top: 12px } .atur-bot .label { margin: 0; flex: 1 } .atur-bot b { font: 400 22px/1 "Lilita One", sans-serif; min-width: 18px; text-align: center } .atur-bot .chip-hp { margin: 0; width: 48px; padding: 0; justify-content: center; font-size: 22px } .atur-bot .chip-hp:disabled { color: #6E5D4C; background: var(--krem-2); cursor: not-allowed }

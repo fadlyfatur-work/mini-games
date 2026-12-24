@@ -1,0 +1,1681 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Bengkel papan</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;700;800&display=block" rel="stylesheet">
+<style>
+  html, body { margin: 0; background: #8FC96B; overflow: hidden }
+  canvas { display: block; touch-action: none }
+  #hasil { display: none }
+  #suasana { position: fixed; inset: 0; pointer-events: none; display: none }
+  .gelut #suasana { display: block; background: radial-gradient(ellipse 62% 78% at 50% 50%, rgba(0,0,0,0) 62%, rgba(10,18,16,0.35) 82%, rgba(6,12,10,0.7) 100%) }
+</style>
+<link rel="icon" href="data:,">
+<script type="importmap">{ "imports": { "three": "./vendor/three.module.js" } }</script>
+</head>
+<body data-gambar="siap">
+<canvas id="c"></canvas>
+<pre id="hasil"></pre>
+<div id="suasana"></div>
+<script type="module">
+// Bengkel: membuat papan 3D dari data/papan/*.json, gaya kartun (mainan vinil). Tidak dipakai saat bermain;
+// hasilnya dipanggang ke aset/papan/*.glb.gz oleh `npm run panggang`. Ulangi perintah itu setiap kali berkas ini berubah.
+// Parameter URL:
+//   fokus=62-21          close-up samping di titik silang ular (kepala) x tangga (bawah)
+//   lihat=x,y,h,tx,ty,th[,fov]   kamera bebas dalam koordinat JSON (posisi lalu sasaran)
+//   mode=gelut           papan gelut 15 x 10 di hutan (bawaan: santai 10 x 10 di taman)
+//   bidak=19,42,45,6     tampilkan bidak di petak-petak ini
+//   laju=4               mempercepat jam animasi, untuk uji
+//   w, h                 ukuran gambar (tanpa keduanya: interaktif)
+//   zoom=2.5, pusat=x,y  perbesaran kamera atas dan titik tengahnya (koordinat JSON)
+import * as THREE from 'three'
+import { RoundedBoxGeometry } from './vendor/RoundedBoxGeometry.js'
+import { CHARS, buildChar } from './karakter.js'
+import { kartunkan, teduh, garisTepi, garisInstance, kulitUlar, ruasBambu, uvBatang } from './finishing.js'
+import { KOIN, gambarKoin } from './koin.js'
+import { buatLandmark, satukan } from './landmark.js'
+import { pohonRindang, pohonKamboja, pohonPalem, pohonBanir, pohonBeringin, TAJUK_KAMBOJA } from './pohon.js'
+import { rumputSatuan, rumputKumpulan, kepalaBunga, JENIS_BUNGA, tangkaiBunga, daunRebah, bungaPetak, jamurPetak, jamurHutan, jamurPapan, batu, BATU, teksturBatu, pohonTumbang, R_TUMBANG } from './hiasan.js'
+
+const Q = new URLSearchParams(location.search)
+// kemajuan layar muat: dipanggil di antara tahap pembuatan papan, sekaligus memberi giliran kepada halaman untuk menggambar
+const MUAT = window.MUAT, TAHAP = window.TAHAP = []
+const kabari = () => {}
+async function tahap(persen) { TAHAP.push([persen, Math.round(performance.now())]); kabari({ muat: persen }); if (MUAT) { (await MUAT).maju(persen); await new Promise(r => setTimeout(r, 20)) } }
+// tanpa w/h: halaman interaktif selebar jendela (zoom roda tetikus / cubit, geser dengan seret)
+const INTERACTIVE = !Q.get('w')
+const ukuranLayar = () => [innerWidth, innerHeight]
+let WIDTH = +(Q.get('w') || ukuranLayar()[0]), HEIGHT = +(Q.get('h') || ukuranLayar()[1])
+const FOKUS = Q.get('fokus'), LIHAT = Q.get('lihat')
+const BIDAK = (Q.get('bidak') || '').split(',').filter(Boolean).map(Number)
+// mode=santai (bawaan) atau mode=gelut; ukuran papan dibaca dari data (kolom x baris, bawaan 10 x 10)
+const MODE = Q.get('mode') === 'gelut' ? 'gelut' : 'santai'
+// empat papan tetap per mode (data/papan/, dibuat alat/buat-papan-tetap.mjs); permainan baru memilih satu secara acak.
+// Nomornya ditulis ke alamat (?papan=1 sampai 4) supaya memuat ulang tidak mengubah papan. Gambar dan uji (memakai w/h) memakai papan 1.
+let PAPAN = +Q.get('papan')
+if (!(PAPAN >= 1 && PAPAN <= 4)) { PAPAN = INTERACTIVE ? 1 + Math.floor(Math.random() * 4) : 1; if (INTERACTIVE) { const a = new URLSearchParams(Q); a.set('papan', PAPAN); history.replaceState(null, '', '?' + a) } }
+const data = await (await fetch(`./data/papan/${MODE}-${PAPAN}.json`)).json()
+// ukuran ular dan tangga terhadap petak (1 = ukuran di JSON). Lintasan (x, y) tetap; tinggi h dan
+// jari-jari r ikut dikecilkan, jadi celah ular di atas tangga mengecil sebanding dan tidak pernah tertutup.
+const K_JALUR = 0.7
+for (const u of data.ular) u.titik_xyh_r = u.titik_xyh_r.map(([x, y, h, r]) => [x, y, h * K_JALUR, r * K_JALUR])
+for (const t of data.tangga) { t.h *= K_JALUR; t.radius_batang *= K_JALUR; t.lebar_total *= K_JALUR }
+const COLS = data.kolom || 10, NROWS = data.baris || 10, NT = COLS * NROWS
+document.body.classList.toggle('gelut', MODE === 'gelut')
+if (MODE === 'gelut') document.title = 'Ular Tangga Nusantara · Papan gelut'
+await document.fonts.load('64px "Lilita One"')
+
+const V = (x, y, z) => new THREE.Vector3(x, y, z)
+// x ke kanan, y ke atas papan, h tinggi dari permukaan petak -> Three.js (Y ke atas)
+const P3 = (x, y, h) => V(x - COLS / 2, h, -(y - NROWS / 2))
+// arah datar kamera tinggi (lihat bagian kamera); gambar penanda diputar agar tegak di layar
+const HIGH_DIR_XZ = V(-7, 0, 11).normalize(), HIGH_YAW = Math.atan2(-7, 11)
+const INK = '#3A2A1E'
+const ROWS = ['sumut', 'sumbar', 'jakarta', 'jabar', 'jateng', 'kalimantan', 'bali', 'sulsel', 'ntt', 'papua']
+const PASTEL = {
+  sumut: '#C6E6F4', sumbar: '#F8D3BE', jakarta: '#ECE6D6', jabar: '#D6EDBD', jateng: '#E3DCCF',
+  kalimantan: '#C5E5BB', bali: '#FAE2B0', sulsel: '#C9DFF2', ntt: '#E0ECC2', papua: '#CDEADD',
+}
+
+// ---------- renderer ----------
+const R3 = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true, preserveDrawingBuffer: true })
+R3.setPixelRatio(1); R3.setSize(WIDTH, HEIGHT)
+R3.outputColorSpace = THREE.SRGBColorSpace
+R3.toneMapping = THREE.NoToneMapping
+R3.shadowMap.enabled = true; R3.shadowMap.type = THREE.PCFSoftShadowMap
+const scene = new THREE.Scene()
+scene.background = new THREE.Color(MODE === 'gelut' ? '#1B261D' : '#8FC96B')
+
+// lingkungan lembut untuk pantulan vinil: langit biru muda di atas, tanah hangat di bawah
+{
+  const env = new THREE.Scene(), g = new THREE.SphereGeometry(10, 48, 24), col = []
+  const top = new THREE.Color('#BFE2FF'), mid = new THREE.Color('#FFFFFF'), bot = new THREE.Color('#D8C6A4')
+  const p = g.attributes.position
+  for (let i = 0; i < p.count; i++) {
+    const y = p.getY(i) / 10, c = y > 0 ? mid.clone().lerp(top, Math.min(1, y * 1.4)) : mid.clone().lerp(bot, Math.min(1, -y * 2))
+    col.push(c.r, c.g, c.b)
+  }
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3))
+  env.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide })))
+  scene.environment = new THREE.PMREMGenerator(R3).fromScene(env, 0.04).texture
+}
+
+const ENV = MODE === 'gelut' ? 0.35 : 0.55
+const std = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.62, metalness: 0, envMapIntensity: ENV, ...o })
+const vinyl = (color, o = {}) => new THREE.MeshPhysicalMaterial({ color, roughness: 0.5, metalness: 0, clearcoat: 0.35, clearcoatRoughness: 0.35, envMapIntensity: ENV, ...o })
+
+let TAG = 'papan'   // pemilik mesh: dipakai untuk close-up dan uji tabrakan
+function add(geo, material, { pos, quat, rot, scl, parent = scene, cast = true, receive = true } = {}) {
+  const m = new THREE.Mesh(geo, material)
+  if (pos) m.position.copy(pos)
+  if (quat) m.quaternion.copy(quat)
+  if (rot) m.rotation.set(...rot)
+  if (scl) m.scale.set(...scl)
+  m.castShadow = cast; m.receiveShadow = receive
+  m.userData.tag = TAG
+  parent.add(m)
+  return m
+}
+function canvasTex(w, h, draw, repeatU = false) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h
+  draw(c.getContext('2d'), w, h)
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8
+  if (repeatU) t.wrapS = THREE.RepeatWrapping
+  return t
+}
+function rng(seed) {
+  return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296 }
+}
+const rand = rng(7), uni = (a, b) => a + (b - a) * rand()
+
+// ---------- tabung halus serbaguna (badan ular, tanduk atap, ekor komodo) ----------
+// S: [{p, r}] titik pusat berurutan. Kedua ujung ditutup setengah bola sehingga satu mesh tertutup.
+function tubeGeo(S, { RS = 32, CAP = 12, upFrames = true, uLen = () => 1, plainOf = () => 0 } = {}) {
+  const pos = [], nor = [], uv = [], av = [], pl = [], idx = []
+  const up = V(0, 1, 0), n1 = S.length
+  const T = S.map((s, i) => S[Math.min(n1 - 1, i + 1)].p.clone().sub(S[Math.max(0, i - 1)].p).normalize())
+  const N = [], B = []
+  for (let i = 0; i < n1; i++) {
+    let n
+    if (upFrames || i === 0) {
+      n = up.clone().addScaledVector(T[i], -T[i].dot(up))
+      if (n.lengthSq() < 1e-6) n = V(1, 0, 0).addScaledVector(T[i], -T[i].x)
+    } else n = N[i - 1].clone().addScaledVector(T[i], -T[i].dot(N[i - 1]))
+    n.normalize(); N.push(n); B.push(T[i].clone().cross(n))
+  }
+  const U = [0], L = [0]
+  for (let i = 1; i < n1; i++) {
+    const ds = S[i].p.distanceTo(S[i - 1].p)
+    L.push(L[i - 1] + ds); U.push(U[i - 1] + ds / uLen(S[i]))
+  }
+  const drds = S.map((s, i) => {
+    const a = Math.max(0, i - 1), b = Math.min(n1 - 1, i + 1)
+    return (S[b].r - S[a].r) / Math.max(1e-6, L[b] - L[a])
+  })
+  const rings = []
+  const ring = (c, r, i, along, u, plain, slope = 0) => {
+    const start = pos.length / 3
+    for (let j = 0; j <= RS; j++) {
+      const a = j / RS * Math.PI * 2
+      // a = 0 di perut (bawah), a = pi di punggung
+      const n = N[i].clone().multiplyScalar(-Math.cos(a)).addScaledVector(B[i], Math.sin(a))
+      const p = c.clone().addScaledVector(n, r)
+      const nn = along !== null
+        ? n.clone().multiplyScalar(Math.sqrt(1 - along * along)).addScaledVector(T[i], along).normalize()
+        : n.clone().addScaledVector(T[i], -slope).normalize()
+      pos.push(p.x, p.y, p.z); nor.push(nn.x, nn.y, nn.z); uv.push(u, j / RS); av.push(j / RS); pl.push(plain)
+    }
+    rings.push(start)
+  }
+  const s0 = S[0], sn = S[n1 - 1]
+  for (let k = CAP; k >= 1; k--) {
+    const ph = k / CAP * Math.PI / 2
+    ring(s0.p.clone().addScaledVector(T[0], -s0.r * Math.sin(ph)), s0.r * Math.cos(ph) + 1e-5, 0, -Math.sin(ph), U[0] - s0.r * Math.sin(ph) / uLen(s0), plainOf(0))
+  }
+  S.forEach((s, i) => ring(s.p, s.r, i, null, U[i], plainOf(i), drds[i]))
+  for (let k = 1; k <= CAP; k++) {
+    const ph = k / CAP * Math.PI / 2
+    ring(sn.p.clone().addScaledVector(T[n1 - 1], sn.r * Math.sin(ph)), sn.r * Math.cos(ph) + 1e-5, n1 - 1, Math.sin(ph), U[n1 - 1] + sn.r * Math.sin(ph) / uLen(sn), plainOf(n1 - 1))
+  }
+  for (let k = 0; k < rings.length - 1; k++) for (let j = 0; j < RS; j++) {
+    const a = rings[k] + j, b = rings[k] + j + 1, c = rings[k + 1] + j, d = rings[k + 1] + j + 1
+    idx.push(a, c, b, b, c, d)   // berlawanan jarum jam dilihat dari luar: normal keluar
+  }
+  const g = new THREE.BufferGeometry()
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3))
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2))
+  g.setAttribute('aV', new THREE.Float32BufferAttribute(av, 1))
+  g.setAttribute('aPlain', new THREE.Float32BufferAttribute(pl, 1))
+  g.setIndex(idx)
+  return g
+}
+const smooth = f => f * f * (3 - 2 * f)
+function curveSamples(pts, N) {   // pts: [[x,y,z(Three.js), r]]
+  const curve = new THREE.CatmullRomCurve3(pts.map(q => V(q[0], q[1], q[2])), false, 'centripetal')
+  const out = []
+  for (let i = 0; i <= N; i++) {
+    const t = i / N, fi = t * (pts.length - 1), i0 = Math.min(Math.floor(fi), pts.length - 2), f = fi - i0
+    out.push({ p: curve.getPoint(t), r: pts[i0][3] + (pts[i0 + 1][3] - pts[i0][3]) * smooth(f), t })
+  }
+  return out
+}
+
+// ---------- papan ----------
+add(new RoundedBoxGeometry(COLS + 0.9, 0.34, NROWS + 0.9, 6, 0.16), std('#E2A869', { roughness: 0.55 }), { pos: V(0, -0.22, 0) })
+const tileGeo = new RoundedBoxGeometry(0.94, 0.12, 0.94, 5, 0.05)
+const center = n => {
+  const r = Math.floor((n - 1) / COLS)
+  let c = (n - 1) % COLS
+  if (r % 2) c = COLS - 1 - c
+  return [c + 0.5, r + 0.5]
+}
+const tileAt = (x, y) => {
+  const r = Math.floor(y), c = Math.floor(x)
+  if (r < 0 || r >= NROWS || c < 0 || c >= COLS) return null
+  return r * COLS + (r % 2 ? COLS - c : c + 1)
+}
+await tahap(6)
+// ---------- motif petak: garis bersih, kontras rendah agar nomor tetap terbaca ----------
+const TILE_KIND = {}
+for (const i of data.ikon) TILE_KIND[i.petak] = ROWS[i.daerah]
+// gelut: jalur tersembunyi, jadi petak ekor ular dan puncak tangga tidak boleh ditandai
+const SEMBUNYI = MODE === 'gelut'
+for (const u of data.ular) { TILE_KIND[u.kepala] = 'kepala'; if (!SEMBUNYI) TILE_KIND[u.ekor] = 'ekor' }
+for (const t of data.tangga) { TILE_KIND[t.bawah] = 'kaki'; if (!SEMBUNYI) TILE_KIND[t.atas] = 'puncak' }
+const KIND_TINT = { kepala: ['#F6AE9C', 0.35], ekor: ['#C9DDA8', 0.3], kaki: ['#BFE3A2', 0.4], puncak: ['#FFE39A', 0.45] }
+function diamond(g, x, y, rx, ry) { g.beginPath(); g.moveTo(x, y - ry); g.lineTo(x + rx, y); g.lineTo(x, y + ry); g.lineTo(x - rx, y); g.closePath() }
+function spiral(g, x, y, r, turns = 2.2) {
+  g.beginPath()
+  for (let k = 0; k <= 80; k++) { const t = k / 80, a = t * turns * Math.PI * 2, rr = r * t; k ? g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr) : g.moveTo(x, y) }
+  g.stroke()
+}
+const MOTIF = {
+  sumut(g, S) {      // ulos: pita melintang dan deret belah ketupat
+    g.fillStyle = 'rgba(170,50,40,0.16)'
+    for (const y of [0.2, 0.8]) g.fillRect(0.08 * S, (y - 0.035) * S, 0.84 * S, 0.07 * S)
+    g.fillStyle = 'rgba(120,40,30,0.18)'
+    for (let x = 0.17; x < 0.9; x += 0.13) { diamond(g, x * S, 0.5 * S, 0.045 * S, 0.07 * S); g.fill() }
+    g.strokeStyle = 'rgba(120,40,30,0.18)'; g.lineWidth = 0.012 * S
+    for (const y of [0.33, 0.67]) { g.beginPath(); g.moveTo(0.08 * S, y * S); g.lineTo(0.92 * S, y * S); g.stroke() }
+  },
+  sumbar(g, S) {     // songket pucuk rebung: segitiga emas di tepi
+    g.fillStyle = 'rgba(205,150,30,0.3)'
+    for (let x = 0.1; x < 0.86; x += 0.1) for (const [y, d] of [[0.08, 1], [0.92, -1]]) {
+      g.beginPath(); g.moveTo(x * S, y * S); g.lineTo((x + 0.1) * S, y * S); g.lineTo((x + 0.05) * S, (y + d * 0.13) * S); g.closePath(); g.fill()
+    }
+    for (let x = 0.3; x < 0.75; x += 0.2) for (let y = 0.38; y < 0.66; y += 0.24) { diamond(g, x * S, y * S, 0.04 * S, 0.04 * S); g.fill() }
+  },
+  jakarta(g, S) {    // gigi balang Betawi: gerigi di keempat tepi
+    g.fillStyle = 'rgba(200,80,55,0.2)'
+    for (let k = 0; k < 8; k++) {
+      const a = 0.08 + k * 0.105, b = a + 0.105, m = (a + b) / 2
+      for (const [p, q, r] of [[[a, 0.07], [b, 0.07], [m, 0.17]], [[a, 0.93], [b, 0.93], [m, 0.83]], [[0.07, a], [0.07, b], [0.17, m]], [[0.93, a], [0.93, b], [0.83, m]]]) {
+        g.beginPath(); g.moveTo(p[0] * S, p[1] * S); g.lineTo(q[0] * S, q[1] * S); g.lineTo(r[0] * S, r[1] * S); g.closePath(); g.fill()
+      }
+    }
+  },
+  jabar(g, S) {      // mega mendung: awan berlapis
+    g.strokeStyle = 'rgba(55,105,170,0.22)'; g.lineCap = 'round'
+    for (const [cx, cy, s] of [[0.32, 0.36, 1], [0.68, 0.66, 0.9]]) for (let k = 0; k < 3; k++) {
+      g.lineWidth = 0.018 * S; const r = (0.07 + k * 0.045) * s * S
+      g.beginPath(); g.arc(cx * S - r * 0.9, cy * S, r * 0.7, Math.PI, 0); g.arc(cx * S, cy * S - r * 0.2, r, Math.PI, 0); g.arc(cx * S + r * 0.9, cy * S, r * 0.7, Math.PI, 0); g.stroke()
+    }
+  },
+  jateng(g, S) {     // kawung: empat elips per sel
+    g.fillStyle = 'rgba(120,85,50,0.15)'
+    for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) {
+      const cx = (0.2 + i * 0.3) * S, cy = (0.2 + j * 0.3) * S
+      for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2; g.beginPath(); g.ellipse(cx + Math.cos(a) * 0.065 * S, cy + Math.sin(a) * 0.065 * S, 0.06 * S, 0.032 * S, a, 0, Math.PI * 2); g.fill() }
+    }
+  },
+  kalimantan(g, S) { // ukiran Dayak: spiral kait
+    g.strokeStyle = 'rgba(40,110,60,0.24)'; g.lineWidth = 0.02 * S; g.lineCap = 'round'
+    for (const [x, y] of [[0.28, 0.3], [0.72, 0.3], [0.28, 0.7], [0.72, 0.7]]) spiral(g, x * S, y * S, 0.13 * S, 1.6)
+    g.beginPath(); g.moveTo(0.5 * S, 0.12 * S); g.lineTo(0.5 * S, 0.88 * S); g.stroke()
+  },
+  bali(g, S) {       // poleng: kotak-kotak lembut
+    g.fillStyle = 'rgba(55,45,35,0.1)'
+    for (let i = 0; i < 6; i++) for (let j = 0; j < 6; j++) if ((i + j) % 2) g.fillRect((0.08 + i * 0.14) * S, (0.08 + j * 0.14) * S, 0.14 * S, 0.14 * S)
+  },
+  sulsel(g, S) {     // ombak laut
+    g.strokeStyle = 'rgba(45,110,180,0.24)'; g.lineWidth = 0.02 * S; g.lineCap = 'round'
+    for (let y = 0.2; y < 0.9; y += 0.2) { g.beginPath(); for (let k = 0; k <= 40; k++) { const x = 0.08 + k / 40 * 0.84; g.lineTo(x * S, (y + 0.035 * Math.sin(x * 22)) * S) } g.stroke() }
+  },
+  ntt(g, S) {        // tenun ikat: belah ketupat bersarang
+    g.strokeStyle = 'rgba(150,65,35,0.22)'; g.lineWidth = 0.018 * S
+    for (const r of [0.08, 0.16, 0.24]) { diamond(g, 0.5 * S, 0.5 * S, r * S, r * 1.3 * S); g.stroke() }
+    g.fillStyle = 'rgba(150,65,35,0.18)'
+    for (const [x, y] of [[0.15, 0.15], [0.85, 0.15], [0.15, 0.85], [0.85, 0.85]]) { diamond(g, x * S, y * S, 0.05 * S, 0.05 * S); g.fill() }
+  },
+  papua(g, S) {      // Asmat: zig-zag dan spiral
+    g.strokeStyle = 'rgba(130,65,35,0.24)'; g.lineWidth = 0.02 * S; g.lineJoin = 'round'
+    for (const y of [0.13, 0.87]) { g.beginPath(); for (let k = 0; k <= 12; k++) g.lineTo((0.08 + k * 0.07) * S, (y + (k % 2 ? 0.05 : -0.05)) * S); g.stroke() }
+    spiral(g, 0.5 * S, 0.5 * S, 0.16 * S, 2.4)
+  },
+  kepala(g, S) {     // tanda waspada: lingkaran bergelombang
+    g.strokeStyle = 'rgba(190,60,45,0.24)'; g.lineWidth = 0.02 * S
+    for (const r of [0.3, 0.38]) { g.beginPath(); for (let k = 0; k <= 96; k++) { const a = k / 96 * Math.PI * 2, rr = (r + 0.02 * Math.sin(a * 12)) * S; g.lineTo(0.5 * S + Math.cos(a) * rr, 0.5 * S + Math.sin(a) * rr) } g.stroke() }
+  },
+  ekor(g, S) {       // jejak ular berkelok
+    g.strokeStyle = 'rgba(80,120,50,0.22)'; g.lineWidth = 0.022 * S; g.lineCap = 'round'
+    for (const off of [-0.18, 0, 0.18]) { g.beginPath(); for (let k = 0; k <= 30; k++) { const y = 0.12 + k / 30 * 0.76; g.lineTo((0.5 + off + 0.05 * Math.sin(y * 18)) * S, y * S) } g.stroke() }
+  },
+  kaki(g, S) {       // rumput: daun kecil
+    const r = rng(11)
+    g.fillStyle = 'rgba(60,140,55,0.24)'
+    for (let k = 0; k < 22; k++) {
+      const x = (0.1 + r() * 0.8) * S, y = (0.1 + r() * 0.8) * S, a = r() * Math.PI
+      g.beginPath(); g.ellipse(x, y, 0.035 * S, 0.012 * S, a, 0, Math.PI * 2); g.fill()
+    }
+  },
+  puncak(g, S) {     // sinar dan bintang
+    g.fillStyle = 'rgba(235,170,30,0.2)'
+    for (let k = 0; k < 12; k++) {
+      const a = k / 12 * Math.PI * 2, b = a + 0.12
+      g.beginPath(); g.moveTo(0.5 * S, 0.5 * S); g.lineTo((0.5 + Math.cos(a) * 0.44) * S, (0.5 + Math.sin(a) * 0.44) * S); g.lineTo((0.5 + Math.cos(b) * 0.44) * S, (0.5 + Math.sin(b) * 0.44) * S); g.closePath(); g.fill()
+    }
+    g.fillStyle = 'rgba(235,170,30,0.32)'
+    for (const [x, y] of [[0.2, 0.2], [0.8, 0.25], [0.25, 0.8], [0.78, 0.78]]) {
+      g.beginPath(); for (let k = 0; k < 10; k++) { const a = k / 10 * Math.PI * 2 - Math.PI / 2, rr = (k % 2 ? 0.02 : 0.05) * S; g.lineTo(x * S + Math.cos(a) * rr, y * S + Math.sin(a) * rr) } g.closePath(); g.fill()
+    }
+  },
+}
+function tileTex(base, kind) {
+  return canvasTex(256, 256, (g, w) => { g.fillStyle = '#' + base.getHexString(); g.fillRect(0, 0, w, w); MOTIF[kind](g, w) })
+}
+for (let n = 1; n <= NT; n++) {
+  const [x, y] = center(n), kind = TILE_KIND[n]
+  const col = new THREE.Color(PASTEL[ROWS[Math.floor((n - 1) / COLS)]])
+  if (n % 2 === 0) col.lerp(new THREE.Color('#FFFFFF'), 0.45)
+  if (KIND_TINT[kind]) col.lerp(new THREE.Color(KIND_TINT[kind][0]), KIND_TINT[kind][1])
+  const material = kind ? std('#FFFFFF', { map: tileTex(col, kind) }) : std(col)
+  add(tileGeo, material, { pos: P3(x, y, -0.06), cast: false }).userData.petak = n
+}
+
+// ---------- panah arah jalan: satu di tengah tiap baris, satu di tiap peralihan ke baris berikutnya ----------
+// Diletakkan di batas dua petak, jadi tidak menempati tengah petak atau sudut tempat nomor.
+{
+  const gambar = warna => canvasTex(256, 192, (g, w, h) => {
+    g.lineJoin = g.lineCap = 'round'
+    g.beginPath(); g.moveTo(30, 78); g.lineTo(132, 78); g.lineTo(132, 30); g.lineTo(226, 96); g.lineTo(132, 162); g.lineTo(132, 114); g.lineTo(30, 114); g.closePath()
+    g.strokeStyle = '#FFFDF6'; g.lineWidth = 34; g.stroke(); g.strokeStyle = g.fillStyle = warna; g.lineWidth = 10; g.stroke(); g.fill()
+  })
+  const bahan = warna => std('#FFFFFF', { map: gambar(warna), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 })
+  const lurus = bahan('#3A2A1E'), naik = bahan('#C2410C'), geo = new THREE.PlaneGeometry(0.46, 0.345)
+  for (let r = 0; r < NROWS; r++) for (const [n, m] of [[r * COLS + Math.ceil(COLS / 2), lurus], [(r + 1) * COLS, naik]]) {
+    if (n >= NT) continue
+    const [x0, y0] = center(n), [x1, y1] = center(n + 1)
+    add(geo, m, { pos: P3((x0 + x1) / 2, (y0 + y1) / 2, 0.004), rot: [-Math.PI / 2, 0, Math.atan2(y1 - y0, x1 - x0)], cast: false })
+  }
+}
+
+// ---------- tubuh-tubuh untuk uji tabrakan ----------
+// sdf(p): jarak bertanda dari titik p ke permukaan benda (negatif = di dalam). exact=false berarti
+// sdf memakai wadah yang lebih besar dari bendanya, jadi nilai >= 0 tetap membuktikan tidak bersentuhan.
+const BODIES = []
+function body(owner, name, meshes, sdf, exact = true) { const b = { owner, name, meshes, sdf, exact }; BODIES.push(b); return b }
+function segDist(p, a, b) {
+  const abx = b.x - a.x, aby = b.y - a.y, abz = b.z - a.z
+  const t = Math.max(0, Math.min(1, ((p.x - a.x) * abx + (p.y - a.y) * aby + (p.z - a.z) * abz) / (abx * abx + aby * aby + abz * abz)))
+  return Math.hypot(p.x - a.x - abx * t, p.y - a.y - aby * t, p.z - a.z - abz * t)
+}
+const chainSdf = S => p => { let m = Infinity; for (const s of S) { const d = Math.hypot(p.x - s.p.x, p.y - s.p.y, p.z - s.p.z) - s.r; if (d < m) m = d } return m }
+const sphereSdf = (c, r) => p => p.distanceTo(c) - r
+const capsSdf = segs => p => { let m = Infinity; for (const [a, b, r] of segs) m = Math.min(m, segDist(p, a, b) - r); return m }
+function cylSdf(c, r, y0, y1) {
+  return p => {
+    const radial = Math.hypot(p.x - c.x, p.z - c.z) - r, vert = Math.max(y0 - p.y, p.y - y1)
+    return Math.hypot(Math.max(0, radial), Math.max(0, vert)) + Math.min(0, Math.max(radial, vert))
+  }
+}
+
+await tahap(7)
+// ---------- ular ----------
+// Motif mengikuti foto: hijau = ular sawah (punggung zaitun keabuan, garis kuning di sisi bawah, perut krem),
+// oranye = ular sanca (cokelat zaitun muda, jaring belah ketupat gelap, bercak terang di sisi, mata oranye).
+const TEX_SAWAH = canvasTex(8, 512, (g, w, h) => {
+  const gr = g.createLinearGradient(0, 0, 0, h)
+  for (const [d, c] of [[0, '#4A6A2A'], [0.1, '#4E6E2C'], [0.15, '#678A38'], [0.168, '#EDC23A'], [0.18, '#F4CD3F'],
+    [0.25, '#F6D24C'], [0.275, '#F4E9B0'], [0.5, '#F6EDBE']]) { gr.addColorStop(0.5 - d, c); gr.addColorStop(0.5 + d, c) }
+  g.fillStyle = gr; g.fillRect(0, 0, w, h)
+}, true)
+const TEX_SANCA = canvasTex(512, 512, (g, w, h) => {
+  const gr = g.createLinearGradient(0, 0, 0, h)
+  for (const [d, c] of [[0, '#C4873C'], [0.25, '#CF9748'], [0.33, '#D9A95A'], [0.37, '#F4E6BE'], [0.5, '#F6ECCB']]) { gr.addColorStop(0.5 - d, c); gr.addColorStop(0.5 + d, c) }
+  g.fillStyle = gr; g.fillRect(0, 0, w, h)
+  const yc = h / 2, dh = 0.2 * h, DARK = '#3A2414'
+  g.lineJoin = 'round'; g.lineCap = 'round'
+  // garis jaring dari sudut belah ketupat turun ke sisi
+  g.strokeStyle = DARK; g.lineWidth = 0.035 * h
+  for (const s of [-1, 1]) {
+    g.beginPath(); g.moveTo(w / 2, yc + s * dh); g.lineTo(w / 2, yc + s * 0.3 * h); g.stroke()
+    for (const x of [0, w]) { g.beginPath(); g.moveTo(x, yc); g.lineTo(x, yc + s * 0.2 * h); g.stroke() }
+  }
+  // belah ketupat di punggung
+  g.beginPath(); g.moveTo(0, yc); g.lineTo(w / 2, yc - dh); g.lineTo(w, yc); g.lineTo(w / 2, yc + dh); g.closePath()
+  g.fillStyle = '#E2B566'; g.fill(); g.lineWidth = 0.05 * h; g.stroke()
+  g.beginPath(); g.ellipse(w / 2, yc, w * 0.12, h * 0.045, 0, 0, Math.PI * 2); g.fillStyle = '#C9873E'; g.fill()
+  // bercak terang di sisi
+  const spot = (x, y, rx, ry) => { g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); g.fillStyle = '#FBEFC6'; g.fill(); g.lineWidth = 0.018 * h; g.strokeStyle = '#6B4524'; g.stroke() }
+  for (const s of [-1, 1]) {
+    for (const x of [0, w]) spot(x, yc + s * 0.27 * h, w * 0.2, h * 0.05)
+    spot(w / 2, yc + s * 0.335 * h, w * 0.13, h * 0.032)
+  }
+}, true)
+const snakeMaterial = map => new THREE.MeshPhysicalMaterial({ color: '#FFFFFF', map, roughness: 0.6, metalness: 0, specularIntensity: 0.35, clearcoat: 0.22, clearcoatRoughness: 0.35, envMapIntensity: 0.3 })
+const SPECIES = {
+  sawah: { pola: TEX_SAWAH, atas: '#4E6E2C', perut: '#F6D24C', plainHead: false, iris: null },
+  sanca: { pola: TEX_SANCA, atas: '#C98E44', perut: '#F6ECCB', plainHead: true, iris: '#F28C1E' },
+}
+const WHITE = vinyl('#FFFFFF', { clearcoat: 0.8, clearcoatRoughness: 0.15, roughness: 0.35 })
+const PUPIL = vinyl('#20160F', { clearcoat: 0.9, clearcoatRoughness: 0.1, roughness: 0.3 })
+const CHEEK = std('#F39AA2', { roughness: 0.7 })
+const MOUTH = std('#4A2416', { roughness: 0.6 })
+const TONGUE = vinyl('#E2475C', { clearcoat: 0.6 })
+
+function capsuleMesh(a, b, r, material, radial = 20) {
+  const d = b.clone().sub(a), L = d.length()
+  const m = add(new THREE.CapsuleGeometry(r, L, 8, radial), material, { pos: a.clone().add(b).multiplyScalar(0.5) })
+  m.quaternion.setFromUnitVectors(V(0, 1, 0), d.normalize())
+  return m
+}
+function arcIndex(S, dist) {
+  let acc = 0
+  for (let i = 1; i < S.length; i++) { acc += S[i].p.distanceTo(S[i - 1].p); if (acc >= dist) return i }
+  return S.length - 1
+}
+
+// tebal ular terhadap ukuran di berkas data: kepala dan badan lebih kecil dari bidak
+const TEBAL_ULAR = +(Q.get('tebalular') || 0.7)
+const SNAKES = data.ular.map(u => {
+  const owner = 'ular' + u.kepala, name = `ular ${u.kepala}>${u.ekor}`
+  TAG = owner
+  const sp = SPECIES[u.warna === 'oranye' ? 'sanca' : 'sawah']
+  const raw = u.titik_xyh_r.map(([x, y, h, r]) => [x, y, h - r + r * TEBAL_ULAR, r * TEBAL_ULAR])   // sisi bawah badan tetap di tinggi yang sama
+  // badan menempel di papan: dasar tabung tidak boleh turun di bawah permukaan petak
+  const S = curveSamples(raw.map(([x, y, h, r]) => { const p = P3(x, y, h); return [p.x, p.y, p.z, r] }), 240)
+  for (const s of S) s.p.y = Math.max(s.p.y, s.r + 0.0015)
+  // leher landai: jari-jari hanya boleh naik paling curam 0,6 per satuan panjang. Ini hanya
+  // mengecilkan r di dekat leher (tidak pernah membesarkan), sehingga kepala menyatu tanpa tekukan.
+  for (let i = S.length - 2; i >= 0; i--) S[i].r = Math.min(S[i].r, S[i + 1].r + 0.6 * S[i].p.distanceTo(S[i + 1].p))
+  for (let i = 1; i < S.length; i++) S[i].r = Math.min(S[i].r, S[i - 1].r + 0.6 * S[i].p.distanceTo(S[i - 1].p))
+  const headEnd = raw.findIndex(q => q[3] < raw[0][3] - 1e-6) - 1
+  const fh = Math.max(1, headEnd) / (raw.length - 1)
+  const plainOf = i => sp.plainHead ? 1 - smooth(Math.min(1, Math.max(0, (S[i].t - fh) / 0.12))) : 0
+  const geo = tubeGeo(S, { RS: 36, CAP: 14, uLen: s => 2.6 * s.r, plainOf })
+  const tube = add(geo, snakeMaterial(kulitUlar(geo, sp.pola, sp.atas, sp.perut)))
+  body(owner, name, [tube], chainSdf(S))
+  return { u, S, owner, name, sp }
+})
+
+// wajah: mata bulat besar, pipi, senyum, lidah bercabang. Dibuat setelah semua benda lain ada,
+// supaya lidah bisa dipendekkan atau ditekuk bila ujungnya akan menyentuh benda lain.
+function buildFace(snake) {
+  const { S, owner, name, sp } = snake
+  TAG = owner
+  const s0 = S[0], r0 = s0.r, m = TEBAL_ULAR   // ukuran wajah ikut tebal ular
+  const F = s0.p.clone().sub(S[arcIndex(S, 0.15 * m)].p).normalize()
+  const UP = V(0, 1, 0).addScaledVector(F, -F.y).normalize()
+  const SD = F.clone().cross(UP).normalize()
+  const ce = S[arcIndex(S, 0.07 * m)], ER = 0.085 * m
+  for (const side of [-1, 1]) {
+    const dir = UP.clone().multiplyScalar(0.74).addScaledVector(SD, 0.52 * side).addScaledVector(F, 0.25).normalize()
+    const c = ce.p.clone().addScaledVector(dir, ce.r * 0.86)
+    const eye = add(new THREE.SphereGeometry(ER, 40, 28), WHITE, { pos: c })
+    const look = dir.clone().multiplyScalar(0.6).addScaledVector(F, 0.55).add(V(0, 0.45, 0.55)).normalize()
+    const parts = [eye]
+    if (sp.iris) {
+      parts.push(add(new THREE.SphereGeometry(0.056 * m, 32, 24), vinyl(sp.iris, { clearcoat: 0.9, clearcoatRoughness: 0.1 }), { pos: c.clone().addScaledVector(look, ER - 0.036 * m) }))
+      parts.push(add(new THREE.SphereGeometry(0.031 * m, 28, 20), PUPIL, { pos: c.clone().addScaledVector(look, ER - 0.006 * m) }))
+    } else {
+      parts.push(add(new THREE.SphereGeometry(0.056 * m, 32, 24), PUPIL, { pos: c.clone().addScaledVector(look, ER - 0.033 * m) }))
+    }
+    const hl = look.clone().addScaledVector(UP, 0.55).addScaledVector(SD, 0.25 * side).normalize()
+    parts.push(add(new THREE.SphereGeometry(0.016 * m, 20, 14), WHITE, { pos: c.clone().addScaledVector(hl, ER + 0.006 * m), cast: false }))
+    body(owner, `${name} mata`, parts, sphereSdf(c, ER + 0.03 * m), false)
+
+    const cd = F.clone().multiplyScalar(0.5).addScaledVector(SD, 0.74 * side).addScaledVector(UP, -0.06).normalize()
+    const cheek = add(new THREE.SphereGeometry(0.052 * m, 32, 20), CHEEK, { pos: s0.p.clone().addScaledVector(cd, r0 * 0.975), scl: [1, 1, 0.32], cast: false })
+    cheek.quaternion.setFromUnitVectors(V(0, 0, 1), cd)
+    body(owner, `${name} pipi`, [cheek], sphereSdf(cheek.position, 0.053 * m), false)
+  }
+  const smilePts = []
+  for (let k = 0; k <= 24; k++) {
+    const t = k / 12 - 1
+    const d = F.clone().multiplyScalar(0.86).addScaledVector(SD, 0.46 * t).addScaledVector(UP, -0.08 - 0.16 * (1 - t * t)).normalize()
+    smilePts.push({ p: s0.p.clone().addScaledVector(d, r0 + 0.006 * m), r: 0.014 * m })
+  }
+  const smile = add(tubeGeo(smilePts, { RS: 16, CAP: 6, upFrames: false }), MOUTH, { cast: false })
+  body(owner, `${name} senyum`, [smile], chainSdf(smilePts))
+  const m0 = s0.p.clone().addScaledVector(F.clone().multiplyScalar(0.86).addScaledVector(UP, -0.24).normalize(), r0 - 0.012 * m)
+  const others = BODIES.filter(b => b.owner !== owner)
+  const tongueFit = (len, droop, yaw) => {
+    const dir = F.clone().applyAxisAngle(UP, yaw).addScaledVector(UP, -droop).normalize()
+    const m1 = m0.clone().addScaledVector(dir, 0.085 * m * len)
+    const segs = [[m0, m1, 0.016 * m]]
+    for (const side of [-1, 1]) segs.push([m1, m1.clone().addScaledVector(dir, 0.038 * m * len).addScaledVector(SD, 0.024 * m * side), 0.013 * m])
+    let min = Infinity
+    for (const [a, b, r] of segs) for (let k = 0; k <= 6; k++) {
+      const p = a.clone().lerp(b, k / 6)
+      for (const o of others) min = Math.min(min, o.sdf(p) - r)
+      min = Math.min(min, p.y - r)   // tidak masuk ke petak
+    }
+    return { segs, min, len, droop, yaw }
+  }
+  let fit = null
+  for (const yaw of [0, 0.45, -0.45, 0.8, -0.8]) for (const len of [1, 0.8, 0.6]) for (const droop of [0.15, 0.45, 0.8]) {
+    if (fit) break
+    const f = tongueFit(len, droop, yaw)
+    if (f.min >= 0.03) fit = f
+  }
+  if (fit) {
+    const tongue = fit.segs.map(([a, b, r]) => capsuleMesh(a, b, r, TONGUE, 16))
+    body(owner, `${name} lidah`, tongue, capsSdf(fit.segs))
+  }
+  snake.tongue = fit ? `panjang ${fit.len}, tekuk ${fit.droop}, belok ${fit.yaw}, celah ${fit.min.toFixed(3)}` : 'tanpa lidah (tidak ada ruang)'
+}
+
+await tahap(11)
+// ---------- tangga bambu: batang kapsul 20 sisi dengan ujung bulat ----------
+const rungMat = vinyl('#D6A04F', { clearcoat: 0.15 }), ropeMat = vinyl('#9C6B3E', { clearcoat: 0.1, roughness: 0.65 })
+// batang bambu: satu tekstur ruas yang diulang; panjang ruas sama dengan jarak anak tangga
+const bambooMat = vinyl('#FFFFFF', { clearcoat: 0.15, map: ruasBambu() })
+const ROPE_R = 0.054 * K_JALUR, ROPE_T = 0.009 * K_JALUR
+const RUNG_R = 0.032 * K_JALUR
+const LADDERS = data.tangga.map(t => {
+  const owner = 'tangga' + t.bawah
+  TAG = owner
+  const a = P3(t.dari[0], t.dari[1], t.h), b = P3(t.ke[0], t.ke[1], t.h)
+  const u = b.clone().sub(a).normalize(), side = V(-u.z, 0, u.x)
+  const off = t.lebar_total / 2 - t.radius_batang
+  const segs = [], meshes = []
+  const steps = Math.max(2, Math.round(a.distanceTo(b) / (0.26 * K_JALUR)))
+  for (const s of [-1, 1]) {
+    const p = a.clone().addScaledVector(side, s * off), q = b.clone().addScaledVector(side, s * off)
+    const batang = capsuleMesh(p, q, t.radius_batang, bambooMat); uvBatang(batang.geometry, a.distanceTo(b) / steps); meshes.push(batang); segs.push([p, q, t.radius_batang])
+  }
+  for (let i = 0; i <= steps; i++) {
+    const c = a.clone().lerp(b, i / steps)
+    const p = c.clone().addScaledVector(side, off), q = c.clone().addScaledVector(side, -off)
+    meshes.push(capsuleMesh(p, q, RUNG_R, rungMat, 16)); segs.push([p, q, RUNG_R])
+    // dua lilitan tali mengapit anak tangga, berselang satu anak tangga
+    if (i % 2 === 0) for (const s of [-1, 1]) for (const k of [-1, 1]) {
+      const at = c.clone().addScaledVector(side, s * off).addScaledVector(u, k * 0.043 * K_JALUR)
+      const m = add(new THREE.TorusGeometry(ROPE_R, ROPE_T, 12, 40), ropeMat, { pos: at })
+      m.quaternion.setFromUnitVectors(V(0, 0, 1), u); meshes.push(m)
+      segs.push([at.clone().addScaledVector(u, -ROPE_T), at.clone().addScaledVector(u, ROPE_T), ROPE_R + ROPE_T])
+    }
+  }
+  body(owner, `tangga ${t.bawah}>${t.atas}`, meshes, capsSdf(segs))
+  return { t, a, b, side, segs }
+})
+
+await tahap(12)
+// ---------- kotak "?" ----------
+const TEX_TANYA = canvasTex(256, 256, (g, w, h) => {
+  const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#FFD45C'); gr.addColorStop(1, '#F7B52C')
+  g.fillStyle = gr; g.fillRect(0, 0, w, h)
+  g.font = '190px "Lilita One"'; g.textAlign = 'center'; g.textBaseline = 'middle'
+  g.fillStyle = '#E39A1E'; g.fillText('?', w / 2 + 6, h / 2 + 16)
+  g.fillStyle = '#FFFFFF'; g.fillText('?', w / 2, h / 2 + 8)
+})
+const boxMat = new THREE.MeshPhysicalMaterial({ map: TEX_TANYA, roughness: 0.45, metalness: 0, clearcoat: 0.7, clearcoatRoughness: 0.2, envMapIntensity: ENV })
+const BOX_SPIN = 15 * Math.PI / 180, BOX_LIFT = 0.04, BOX_BEVEL = 0.07
+const BOXES = data.kotak_tanya.map(k => {
+  const owner = 'kotak' + k.petak
+  TAG = owner
+  const s = k.sisi_maks, c = P3(k.pusat[0], k.pusat[1], BOX_LIFT + s / 2)
+  const m = add(new RoundedBoxGeometry(s, s, s, 6, BOX_BEVEL), boxMat, { pos: c, rot: [0, BOX_SPIN, 0] })
+  const inv = new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), -BOX_SPIN), hb = s / 2 - BOX_BEVEL
+  const sdf = p => {
+    const q = p.clone().sub(c).applyQuaternion(inv)
+    const dx = Math.abs(q.x) - hb, dy = Math.abs(q.y) - hb, dz = Math.abs(q.z) - hb
+    return Math.hypot(Math.max(dx, 0), Math.max(dy, 0), Math.max(dz, 0)) + Math.min(Math.max(dx, dy, dz), 0) - BOX_BEVEL
+  }
+  body(owner, `kotak ${k.petak}`, [m], sdf)
+  return { k, c, s }
+})
+
+await tahap(13)
+// ---------- ikon budaya: siluet tebal, lalu diskalakan agar masuk wadah radius 0,3 x tinggi 0,6 ----------
+function roundedProfile(r, h, b, n = 6) {
+  const pts = [[0, 0], [r - b, 0]]
+  for (let i = 1; i <= n; i++) { const a = -Math.PI / 2 + i / n * Math.PI / 2; pts.push([r - b + b * Math.cos(a), b + b * Math.sin(a)]) }
+  for (let i = 1; i <= n; i++) { const a = i / n * Math.PI / 2; pts.push([r - b + b * Math.cos(a), h - b + b * Math.sin(a)]) }
+  pts.push([0, h])
+  return pts
+}
+const ICON_MAX_R = 0.3, ICON_MAX_H = 0.6
+const ICONS = data.ikon.map(i => {
+  const maks = ICON_MAX_R
+  const owner = 'ikon' + i.petak, region = ROWS[i.daerah]
+  TAG = owner
+  const base = P3(i.pusat[0], i.pusat[1], 0)
+  const g = new THREE.Group(); g.rotation.y = -15 * Math.PI / 180; scene.add(g)
+  buatLandmark(region, g, { vinyl, tubeGeo, curveSamples }); g.traverse(o => { if (o.isMesh) o.userData.tag = TAG })
+  // ukur lalu skalakan agar seluruh bentuk masuk radius 0,27 dan tinggi sisa di atas alas
+  g.updateMatrixWorld(true)
+  let rMax = 0, y0 = Infinity, y1 = -Infinity
+  const v = V(0, 0, 0)
+  g.traverse(o => { if (!o.isMesh) return; const p = o.geometry.attributes.position; for (let j = 0; j < p.count; j++) { v.fromBufferAttribute(p, j).applyMatrix4(o.matrixWorld); rMax = Math.max(rMax, Math.hypot(v.x, v.z)); y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y) } })
+  const sc = Math.min((maks - 0.01) / rMax, (ICON_MAX_H - 0.01) / (y1 - y0))
+  g.scale.setScalar(sc); g.position.copy(base).add(V(0, -y0 * sc, 0))
+  g.updateMatrixWorld(true)
+  const meshes = []; g.traverse(o => { if (o.isMesh) meshes.push(o) })
+  body(owner, `ikon ${i.petak}`, meshes, cylSdf(base, maks, 0, ICON_MAX_H), false)
+  return { i, base, sc, g, meshes }
+})
+for (const s of SNAKES) buildFace(s)
+
+await tahap(15)
+// ---------- gelut: jalur ular dan tangga tersembunyi ----------
+// Yang terlihat hanya penanda melayang di petak kepala ular dan kaki tangga. Jalur muncul satu per satu
+// saat bidak menginjak petaknya (pratinjau: ?tampil=<petak kepala atau kaki>), jadi dua jalur boleh
+// saling silang. Jalur tetap ikut uji tabrakan terhadap semua benda yang selalu terlihat.
+const PATHS = [...SNAKES.map(s => ({ owner: s.owner, petak: s.u.kepala, jenis: s.sp === SPECIES.sanca ? 'sanca' : 'sawah' })),
+  ...LADDERS.map(L => ({ owner: 'tangga' + L.t.bawah, petak: L.t.bawah, jenis: 'tangga' }))]
+const PATH_OWNERS = new Set(PATHS.map(p => p.owner))
+for (const b of BODIES) b.jalur = SEMBUNYI && PATH_OWNERS.has(b.owner)
+const TOKEN = KOIN
+const TOKEN_T = 0.075, TOKEN_Y0 = 0.64   // tebal koin; pusat dasar koin, tepi terendahnya tetap di atas badan ular (0,32)
+// koin miring 45 derajat menghadap kamera tinggi (dari kiri depan) supaya gambarnya terbaca
+const TOKEN_Q = new THREE.Quaternion().setFromAxisAngle(V(HIGH_DIR_XZ.z, 0, -HIGH_DIR_XZ.x), Math.PI / 4)
+const tokenTex = jenis => canvasTex(512, 512, (g, w) => gambarKoin(g, w, jenis))
+const TOKENS = []
+if (SEMBUNYI) for (const P of PATHS) {
+  const T = TOKEN[P.jenis], [x, y] = center(P.petak)
+  TAG = 'penanda' + P.petak
+  const base = P3(x, y, TOKEN_Y0)
+  const g = new THREE.Group(); g.position.copy(base); g.quaternion.copy(TOKEN_Q); scene.add(g)
+  const coin = add(new THREE.LatheGeometry(roundedProfile(T.r, TOKEN_T, 0.028).map(([a, b]) => new THREE.Vector2(a, b)), 64), vinyl(T.col, { clearcoat: 0.5, roughness: 0.45 }), { parent: g })
+  const face = add(new THREE.CircleGeometry(T.r - 0.03, 64), std('#FFFFFF', { map: tokenTex(P.jenis), roughness: 0.5 }), { pos: V(0, TOKEN_T + 0.0015, 0), rot: [-Math.PI / 2, 0, HIGH_YAW], cast: false, parent: g })
+  // owner sama dengan jalurnya: penanda hilang saat jalurnya muncul, jadi keduanya tidak pernah tampil bersama
+  const inv = TOKEN_Q.clone().invert(), local = cylSdf(V(0, 0, 0), T.r, 0, TOKEN_T)
+  body(P.owner, `penanda ${P.jenis} ${P.petak}`, [coin, face], p => local(p.clone().sub(base).applyQuaternion(inv)))
+  TOKENS.push({ ...P, c: base, r: T.r, meshes: [coin, face] })
+}
+// petak: satu nomor, atau kumpulan nomor (Set) yang jalurnya sudah terbuka
+function showPath(petak) {
+  for (const P of PATHS) {
+    const on = !SEMBUNYI || P.petak === petak || !!petak?.has?.(P.petak)
+    scene.traverse(o => { if (o.isMesh && o.userData.tag === P.owner) o.visible = on })
+    for (const k of TOKENS) if (k.owner === P.owner) for (const m of k.meshes) m.visible = !on
+  }
+}
+showPath(null)
+
+await tahap(16)
+// ---------- hiasan kecil di petak khusus: rumput, bunga, jamur, kerikil ----------
+// Tiap hiasan dicari tempatnya di sudut/tepi petak yang berjarak >= 0,03 dari semua benda lain.
+TAG = 'deko'
+const DEKO_MAT = {
+  grass: std('#5DB548', { roughness: 0.6 }), petalPink: vinyl('#F59AB8', { clearcoat: 0.3 }), warna: vinyl('#FFFFFF', { roughness: 0.6, clearcoat: 0.12, vertexColors: true }),
+  batu: BATU.map(j => std('#FFFFFF', { roughness: 0.75, vertexColors: true, map: teksturBatu(j) })),
+}
+function dekoMesh(g, geo, m, pos, quat) {
+  const o = new THREE.Mesh(geo, m); o.position.set(...pos); if (quat) o.quaternion.copy(quat)
+  o.castShadow = o.receiveShadow = true; o.userData.tag = 'deko'; g.add(o); return o
+}
+// bentuknya di hiasan.js, dibuat sekali lalu dipakai semua petak
+const BENTUK_DEKO = { kumpulan: rumputKumpulan(), satuan: rumputSatuan(), jamur: jamurPetak(), merah: bungaPetak('sepatu', '#F27BA2'), putih: bungaPetak('kamboja', '#FFFFFF'), kuning: bungaPetak('matahari', '#FFD03A'), batu: BATU.map((_, i) => batu(i + 1)) }
+const DEKO = {
+  tuft(g, jenis = 'kumpulan') {   // lebar disesuaikan ke jari-jari 0,06 supaya tidak memakan tempat bidak
+    const geo = BENTUK_DEKO[jenis]; geo.computeBoundingBox(); const b = geo.boundingBox, r = 0.055 / Math.max(-b.min.x, b.max.x, -b.min.z, b.max.z), m = dekoMesh(g, geo, DEKO_MAT.warna, [0, 0, 0])
+    m.scale.set(r, 0.115, r); m.userData.garisMaks = 0.0008; return [0.06, 0.06]
+  },
+  flower(g, warna = 'merah') { dekoMesh(g, BENTUK_DEKO[warna], DEKO_MAT.warna, [0, 0, 0]); return [0.065, 0.07] },
+  shroom(g) { dekoMesh(g, BENTUK_DEKO.jamur, DEKO_MAT.warna, [0, 0, 0]); return [0.07, 0.07] },
+  pebbles(g) {
+    for (const [k, x, z, w, t, p, a] of [[0, -0.028, -0.012, 0.052, 0.033, 0.042, 0.4], [1, 0.048, 0.022, 0.036, 0.023, 0.03, 1.9], [2, -0.01, 0.054, 0.026, 0.016, 0.022, 2.8]]) { const m = dekoMesh(g, BENTUK_DEKO.batu[k], DEKO_MAT.batu[k], [x, t * 0.94, z]); m.scale.set(w, t, p); m.rotation.y = a }
+    return [0.1, 0.03]
+  },
+}
+// petak kepala ular sengaja tanpa hiasan: ruangnya sudah sempit dan dipakai nomor petak
+const DEKO_PLAN = { kaki: [['tuft'], ['flower', 'merah']], puncak: [['flower', 'kuning'], ['tuft']], kepala: [], ekor: [['shroom'], ['tuft']] }
+for (const reg of ROWS) DEKO_PLAN[reg] = [['tuft'], ['flower', 'putih']]
+const DEKO_SPOTS = []
+for (const r of [0.36, 0.32, 0.28]) DEKO_SPOTS.push([r, -r], [-r, -r], [r, r], [r, 0], [-r, 0], [0, -r], [0, r], [-r, r])
+const dekoPlaced = []
+for (let n = 1; n <= NT; n++) {
+  const kind = TILE_KIND[n]; if (!kind) continue
+  const [x, y] = center(n), used = []
+  for (const [type, petal] of DEKO_PLAN[kind]) {
+    const g = new THREE.Group()
+    const [R, cy] = DEKO[type](g, petal)
+    const spot = DEKO_SPOTS.find(([dx, dy]) => {
+      if (Math.max(Math.abs(dx), Math.abs(dy)) + R > 0.46) return false
+      if (used.some(([ux, uy]) => Math.hypot(ux - dx, uy - dy) < 0.18)) return false
+      if (Math.hypot(dx + 0.3, dy - 0.3) < 0.22) return false   // sudut kiri atas milik nomor petak
+      const c = P3(x + dx, y + dy, cy)
+      return BODIES.every(b => b.sdf(c) >= R + 0.03)
+    })
+    if (!spot) continue
+    used.push(spot)
+    g.position.copy(P3(x + spot[0], y + spot[1], 0)); g.rotation.y = rand() * Math.PI * 2; scene.add(g)
+    g.updateMatrixWorld(true)
+    const meshes = []; g.traverse(o => { if (o.isMesh) meshes.push(o) })
+    body('deko' + n + type, `hiasan ${type} petak ${n}`, meshes, sphereSdf(P3(x + spot[0], y + spot[1], cy), R), false)
+    dekoPlaced.push(`${n}:${type}`)
+  }
+}
+
+await tahap(17)
+// ---------- hiasan sudut di petak kosong: rumput, kerikil, atau kolam kecil ----------
+// Petak kosong = tidak ada benda apa pun (ular, tangga, kotak, ikon, hiasan) di atas petak itu.
+// Hiasan hanya di sudut kanan atas, kanan bawah, atau kiri bawah; sudut kiri atas milik nomor petak.
+DEKO.pond = g => {
+  const ring = new THREE.LatheGeometry(new THREE.SplineCurve([[0.1, 0], [0.15, 0], [0.155, 0.014], [0.145, 0.026], [0.12, 0.028], [0.11, 0.02]].map(([a, b]) => new THREE.Vector2(a, b))).getPoints(40), 64)
+  dekoMesh(g, ring, std('#EBD9A6', { roughness: 0.7 }), [0, 0, 0])
+  dekoMesh(g, new THREE.CylinderGeometry(0.115, 0.115, 0.02, 64), vinyl('#5EC2EE', { roughness: 0.2, clearcoat: 0.8 }), [0, 0.01, 0])
+  const pad = dekoMesh(g, new THREE.SphereGeometry(0.035, 32, 16), DEKO_MAT.grass, [0.03, 0.022, -0.02]); pad.scale.set(1, 0.15, 1)
+  for (let k = 0; k < 5; k++) { const a = k / 5 * Math.PI * 2; dekoMesh(g, new THREE.SphereGeometry(0.009, 16, 12), DEKO_MAT.petalPink, [-0.035 + Math.cos(a) * 0.01, 0.027, 0.03 + Math.sin(a) * 0.01]) }
+  return [0.16, 0.015]
+}
+const emptyDeko = []
+{
+  const occupied = n => {
+    const [x, y] = center(n)
+    for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) {
+      const p = P3(x + i * 0.2, y + j * 0.2, 0.05)
+      if (BODIES.some(b => b.sdf(p) < 0.06)) return true
+    }
+    return false
+  }
+  const CORNERS = [[0.3, -0.3], [0.3, 0.3], [-0.3, -0.3]]
+  const KINDS = ['tuft', 'pebbles', 'tuft', 'pond', 'pebbles', 'tuft']
+  let k = 0
+  for (let n = 2; n < NT; n++) {
+    if (TILE_KIND[n] || occupied(n)) continue
+    if (k++ % 3 === 2) continue   // sebagian saja: dua dari tiap tiga petak kosong
+    const type = KINDS[(n * 7) % KINDS.length], [x, y] = center(n)
+    const g = new THREE.Group(), [R, cy] = DEKO[type](g, type === 'tuft' && k % 2 ? 'satuan' : undefined)
+    const [dx, dy] = CORNERS[(n * 5) % 3]
+    const ox = dx - Math.sign(dx) * Math.max(0, R - 0.14), oy = dy - Math.sign(dy) * Math.max(0, R - 0.14)
+    const c = P3(x + ox, y + oy, cy)
+    if (!BODIES.every(b => b.sdf(c) >= R + 0.03)) continue
+    g.position.copy(P3(x + ox, y + oy, 0)); g.rotation.y = rand() * Math.PI * 2; scene.add(g)
+    g.updateMatrixWorld(true)
+    const meshes = []; g.traverse(o => { if (o.isMesh) meshes.push(o) })
+    body('deko' + n + type, `hiasan ${type} petak ${n}`, meshes, sphereSdf(c, R), false)
+    emptyDeko.push(`${n}:${type}`)
+  }
+}
+
+await tahap(18)
+// ---------- gapura START dan FINIS seperti lomba lari ----------
+// Gapura berdiri di bingkai papan: START di depan petak 1, FINIS di belakang petak 100 dengan pita.
+// Spanduk terbaring menghadap ke atas sehingga tulisannya terbaca dari kamera atas.
+// Lintasan lari berwarna bata keluar dari bingkai ke taman.
+TAG = 'gerbang'
+const GATE_TEXT = { start: 'START', finis: 'FINIS' }
+const TRACK = { zIn: NROWS / 2 + 0.45, zOut: NROWS / 2 + 2.15 }   // koordinat Three.js; petak pertama dan terakhir di kolom paling kiri
+const TRACK_X = -COLS / 2 + 0.5
+// tempat menunggu sebelum masuk papan: lima bidak berjajar menurut giliran di rumput sebelah lintasan START, jadi lintasannya kosong untuk masuk
+const TUNGGU = Array.from({ length: 5 }, (_, i) => V(TRACK_X + 0.92 + i * 0.72, -0.392, NROWS / 2 + 0.95))
+const antrean = (x, z, r) => x > TRACK_X && x < TUNGGU[4].x + 0.4 + r && z > NROWS / 2 && z < TUNGGU[0].z + 0.4 + r
+const checker = canvasTex(256, 32, (g, w, h) => { for (let i = 0; i < 16; i++) for (let j = 0; j < 2; j++) { g.fillStyle = (i + j) % 2 ? '#2B2B2B' : '#FFFFFF'; g.fillRect(i * 16, j * 16, 16, 16) } })
+function gate(kind) {
+  const start = kind === 'start', yc = start ? -0.22 : NROWS + 0.22, FH = -0.05, dir = start ? 1 : -1
+  const col = start ? '#3DB06B' : '#E8453C'
+  const owner = 'gerbang-' + kind; TAG = owner
+  const line = add(new THREE.PlaneGeometry(1.0, 0.14), std('#FFFFFF', { map: checker, polygonOffset: true, polygonOffsetFactor: -2 }), { pos: P3(0.5, yc, FH + 0.001), rot: [-Math.PI / 2, 0, 0], cast: false })
+  // lengkung gapura (tabung tiup) dari kaki kiri ke kaki kanan
+  const pts = [[-0.1, -0.05], [-0.1, 0.3], [-0.06, 0.52], [0.18, 0.64], [0.5, 0.66], [0.82, 0.64], [1.06, 0.52], [1.1, 0.3], [1.1, -0.05]]
+  const S = curveSamples(pts.map(([x, h]) => { const p = P3(x, yc, h); return [p.x, p.y, p.z, 0.075] }), 120)
+  add(tubeGeo(S, { RS: 28, CAP: 10, upFrames: false }), vinyl(col, { clearcoat: 0.4 }))
+  for (const x of [-0.1, 1.1]) add(new RoundedBoxGeometry(0.2, 0.08, 0.2, 4, 0.03), vinyl('#4A4F57'), { pos: P3(x, yc, FH + 0.04) })
+  // spanduk terbaring di puncak lengkung
+  add(new RoundedBoxGeometry(1.34, 0.05, 0.36, 4, 0.02), vinyl(col, { clearcoat: 0.4 }), { pos: P3(0.5, yc, 0.74) })
+  const label = canvasTex(512, 128, (g, w, h) => {
+    g.fillStyle = '#FFFDF6'; g.beginPath(); g.roundRect(6, 6, w - 12, h - 12, 22); g.fill()
+    g.font = '96px "Lilita One"'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = col; g.fillText(GATE_TEXT[kind], w / 2, h / 2 + 6)
+  })
+  add(new THREE.PlaneGeometry(1.28, 0.32), new THREE.MeshStandardMaterial({ map: label, roughness: 0.6, transparent: true, polygonOffset: true, polygonOffsetFactor: -2 }), { pos: P3(0.5, yc, 0.7655), rot: [-Math.PI / 2, 0, 0], cast: false })
+  let tape = null
+  if (!start) {
+    // pita finis: dua tiang kecil di lintasan tepat di luar gapura (supaya tidak tertutup spanduk dari atas),
+    // pita terbentang di antaranya dengan sisi lebar menghadap ke atas dan sedikit melengkung ke bawah
+    const ty = NROWS + 0.68, G = -0.392 + 0.014   // y di lintasan, G = tinggi permukaan lintasan
+    for (const x of [-0.06, 1.06]) {
+      add(new THREE.CapsuleGeometry(0.025, 0.62, 6, 16), vinyl('#FFFFFF'), { pos: P3(x, ty, G + 0.335) })
+      add(new THREE.SphereGeometry(0.045, 32, 16), vinyl('#E8453C'), { pos: P3(x, ty, G + 0.68) })
+      add(new RoundedBoxGeometry(0.12, 0.05, 0.12, 4, 0.02), vinyl('#4A4F57'), { pos: P3(x, ty, G + 0.025) })
+    }
+    const geo = new THREE.PlaneGeometry(1.08, 0.08, 48, 1), p = geo.attributes.position
+    for (let i = 0; i < p.count; i++) { const u = p.getX(i) / 0.54; p.setZ(i, -0.06 * (1 - u * u)) }
+    geo.computeVertexNormals()
+    const ribbonTex = canvasTex(256, 32, (g, w, h) => { g.fillStyle = '#E8453C'; g.fillRect(0, 0, w, h); g.fillStyle = '#FFFFFF'; g.fillRect(0, h * 0.4, w, h * 0.2) })
+    tape = add(geo, vinyl('#FFFFFF', { map: ribbonTex, side: THREE.DoubleSide }), { pos: P3(0.5, ty, G + 0.5), rot: [-Math.PI / 2, 0, 0] })
+  }
+  // lintasan lari di taman: bata dengan tiga garis putih
+  const zA = dir * TRACK.zIn, zB = dir * TRACK.zOut, zc = (zA + zB) / 2, L = Math.abs(zB - zA)
+  add(new RoundedBoxGeometry(1.0, 0.014, L, 2, 0.006), std('#D9694A', { roughness: 0.7 }), { pos: V(TRACK_X, -0.392 + 0.007, zc), cast: false })
+  for (const x of [TRACK_X - 0.48, TRACK_X, TRACK_X + 0.48]) add(new THREE.BoxGeometry(0.025, 0.002, L - 0.04), std('#FFFFFF'), { pos: V(x, -0.392 + 0.015, zc), cast: false })
+  const meshes = []; scene.traverse(o => { if (o.isMesh && o.userData.tag === owner) meshes.push(o) })
+  body(owner, `gapura ${GATE_TEXT[kind]}`, meshes, chainSdf(S))
+}
+gate('start'); gate('finis')
+
+// ---------- kamera tinggi (bawaan permainan): miring dari kiri depan, sisi START ----------
+// Zoom 1 memuat seluruh bingkai dan kedua gapura. Zoom mendekat sepanjang garis pandang yang sama,
+// geser memindahkan titik bidik di atas papan. ?kamera=atas memakai kamera tegak lurus yang lama.
+const CAM_MODE = Q.get('kamera') === 'atas' ? 'atas' : 'tinggi'
+const HIGH_DIR = V(-7, 7, 11).normalize(), HIGH_FOV = 40
+const FRAME_PTS = []
+for (const sx of [-1, 1]) for (const sz of [-1, 1]) FRAME_PTS.push(V(sx * (COLS / 2 + 0.45), 0, sz * (NROWS / 2 + 0.45)))
+for (const sz of [-1, 1]) for (const dx of [-0.6, 0.6]) FRAME_PTS.push(V(TRACK_X + dx, 1.1, sz * (NROWS / 2 + 0.22)))
+const groundAt = (cam, nx, ny) => { const r = new THREE.Raycaster(); r.setFromCamera(new THREE.Vector2(nx, ny), cam); return r.ray.intersectPlane(new THREE.Plane(V(0, 1, 0), 0), V(0, 0, 0)) }
+function placeHigh(cam, t, D) {
+  cam.fov = HIGH_FOV; cam.up.set(0, 1, 0); cam.position.copy(t).addScaledVector(HIGH_DIR, D); cam.lookAt(t)
+  cam.updateProjectionMatrix(); cam.updateMatrixWorld()
+}
+function highFit(aspect) {
+  const cam = new THREE.PerspectiveCamera(HIGH_FOV, aspect, 0.05, 300)
+  let t = V(0, 0, 0), D = 20
+  for (let it = 0; it < 6; it++) {
+    let lo = 2, hi = 80
+    for (let k = 0; k < 40; k++) {
+      const m = (lo + hi) / 2; placeHigh(cam, t, m)
+      if (FRAME_PTS.every(p => { const q = p.clone().project(cam); return Math.abs(q.x) <= 0.9 && Math.abs(q.y) <= 0.88 })) hi = m; else lo = m
+    }
+    D = hi; placeHigh(cam, t, D)
+    let x0 = 9, x1 = -9, y0 = 9, y1 = -9
+    for (const p of FRAME_PTS) { const q = p.clone().project(cam); x0 = Math.min(x0, q.x); x1 = Math.max(x1, q.x); y0 = Math.min(y0, q.y); y1 = Math.max(y1, q.y) }
+    t = groundAt(cam, (x0 + x1) / 2, (y0 + y1) / 2)
+  }
+  return { t, D }
+}
+function highCamera(cam, zoom = 1, tx = 0, tz = 0) {
+  if (!cam.userData.fit || cam.userData.fitAspect !== cam.aspect) { cam.userData.fit = highFit(cam.aspect); cam.userData.fitAspect = cam.aspect }
+  const { t, D } = cam.userData.fit
+  placeHigh(cam, V(t.x + tx, 0, t.z + tz), D / zoom)
+  return cam
+}
+// benda latar (pohon) tidak boleh menutupi papan dari kamera tinggi, pada layar 16:9 maupun 16:10,
+// zoom 1 dan zoom 1,6 ke tengah papan
+const VIEW_EYES = [16 / 9, 16 / 10].flatMap(a => { const f = highFit(a); return [1, 1.6].map(z => f.t.clone().addScaledVector(HIGH_DIR, f.D / z)) })
+function blocksBoard(x, z, r, y0, y1) {
+  if (CAM_MODE === 'atas') return false
+  for (const eye of VIEW_EYES) {
+    const side = V(HIGH_DIR.z, 0, -HIGH_DIR.x).normalize()
+    for (const k of [-1, -0.5, 0, 0.5, 1]) for (const y of [y0, (y0 + y1) / 2, y1]) {
+      const p = V(x, y, z).addScaledVector(side, k * r)
+      const d = p.clone().sub(eye)
+      if (d.y >= 0) continue
+      const b = eye.clone().addScaledVector(d, -eye.y / d.y)
+      if (Math.abs(b.x) <= COLS / 2 + 0.6 && Math.abs(b.z) <= NROWS / 2 + 0.6 && eye.distanceTo(p) < eye.distanceTo(b)) return true
+    }
+  }
+  return false
+}
+
+await tahap(19)
+// ---------- latar: taman bulat di sekeliling papan, dirancang untuk dilihat dari atas ----------
+// Lapisan dari dalam ke luar: halaman rumput bulat (bunga, rumput, batu, semak kecil di empat sisi
+// papan), jalan batu melingkar, pagar semak dengan empat gerbang di arah diagonal, lalu taman luar
+// berisi pohon rindang, kamboja, palem, semak berbunga, petak bunga, batu, dan rumput.
+TAG = 'latar'
+const GY = -0.392                 // tinggi tanah taman (dasar bingkai papan -0,39)
+const PATH_R = 8.6                // jari-jari tengah jalan batu
+const HEDGE_R = 9.75              // jari-jari pagar semak
+const BOARD_HALF = 5.45
+const TAMAN = {}
+// satu contoh tiap benda latar, hanya untuk ekspor aset (?ekspor=benda)
+const CONTOH = {}
+function contohLatar(batches, daftar) {
+  if (Q.get('ekspor') !== 'benda') return
+  for (const [nama, buat] of Object.entries(daftar)) { batches.clear(); buat(); CONTOH[nama] = [...batches.values()].flatMap(b => b.items.map(([m, c]) => ({ geo: b.geo, mat: b.mat, m, c }))) }
+}
+if (MODE === 'gelut') buildForest()
+else {
+  const gr = rng(21), U = (a, b) => a + (b - a) * gr(), pick = a => a[Math.floor(gr() * a.length)]
+  // semua benda taman digambar sebagai InstancedMesh: satu bentuk dasar, warna per salinan
+  const batches = new Map()
+  const M4 = (pos, quat, scl) => new THREE.Matrix4().compose(pos, quat || new THREE.Quaternion(), scl)
+  const put = (key, geo, mat, m4, col) => {
+    let b = batches.get(key); if (!b) batches.set(key, b = { geo, mat, items: [] })
+    b.items.push([m4, col])
+  }
+  const SPH = new THREE.SphereGeometry(1, 32, 20)
+  const RUMPUT = { kumpulan: rumputKumpulan(), satuan: rumputSatuan() }, BUNGA = Object.fromEntries(JENIS_BUNGA.map(j => [j, kepalaBunga(j)])), TANGKAI = tangkaiBunga(), DAUN = daunRebah(), BONGKAH = [1, 2, 3, 4, 6, 7].map(k => batu(k)); let nRumput = 0, nBatu = 0
+  const MAT = {
+    soft: std('#FFFFFF', { roughness: 0.7 }),
+    shiny: vinyl('#FFFFFF', { clearcoat: 0.3, roughness: 0.5 }),
+    warna: std('#FFFFFF', { roughness: 0.7, vertexColors: true }),
+  }
+  // satu batu: bongkah tak beraturan dengan salah satu dari tiga jenis tekstur
+  const bongkah = (p, s, col, quat, jenis = nBatu % 3) => { const k = nBatu++ % BONGKAH.length; put(`batu${k}-${jenis}`, BONGKAH[k], DEKO_MAT.batu[jenis], M4(p, quat, V(...s)), col) }
+  const sph = (p, s, col, mat = 'soft', quat) => put('sph-' + mat, SPH, MAT[mat], M4(p, quat, V(...s)), col)
+  const yawQ = a => new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), a)
+
+  // tanah luar, halaman bulat, dan pasir jalan
+  add(new THREE.PlaneGeometry(80, 80), std('#8FC96B', { roughness: 0.8 }), { pos: V(0, GY - 0.004, 0), rot: [-Math.PI / 2, 0, 0], cast: false })
+  add(new THREE.CircleGeometry(PATH_R - 0.36, 160), std('#A8DB84', { roughness: 0.8 }), { pos: V(0, GY - 0.002, 0), rot: [-Math.PI / 2, 0, 0], cast: false })
+  add(new THREE.RingGeometry(PATH_R - 0.4, PATH_R + 0.4, 160), std('#EBDDB2', { roughness: 0.75 }), { pos: V(0, GY - 0.001, 0), rot: [-Math.PI / 2, 0, 0], cast: false })
+
+  const DIAG = [1, 3, 5, 7].map(k => k * Math.PI / 4)
+  const angGap = a => Math.min(...DIAG.map(d => Math.abs(Math.atan2(Math.sin(a - d), Math.cos(a - d)))))
+  const offDiag = (x, z) => Math.min(...DIAG.map(d => Math.abs(-Math.sin(d) * x + Math.cos(d) * z)))   // jarak tegak lurus ke garis diagonal
+
+  // batu pijakan: jalan melingkar dan empat jalan keluar lewat gerbang
+  const STONE = ['#FFFFFF', '#F1ECE2', '#FFF8EC', '#F4EEE4']
+  const stone = (x, z, yaw, s) => bongkah(V(x, GY + 0.02, z), [0.27 * s, 0.07, 0.2 * s], pick(STONE), yawQ(yaw), 0)
+  const nStones = Math.round(2 * Math.PI * PATH_R / 0.6)
+  for (let k = 0; k < nStones; k++) {
+    const a = k / nStones * Math.PI * 2, r = PATH_R + (k % 2 ? 0.08 : -0.08)
+    stone(Math.cos(a) * r, Math.sin(a) * r, -a, U(0.9, 1.1))
+  }
+  for (const d of DIAG) for (let r = PATH_R + 0.7, k = 0; r < 15; r += 0.62, k++) {
+    const side = (k % 2 ? 0.1 : -0.1), x = Math.cos(d) * r - Math.sin(d) * side, z = Math.sin(d) * r + Math.cos(d) * side
+    stone(x, z, -d + Math.PI / 2, U(0.85, 1.05))
+  }
+
+  // pagar semak bulat dengan gerbang di empat diagonal
+  const HEDGE = ['#5FAF48', '#58A744', '#66B54E']
+  const nHedge = Math.round(2 * Math.PI * HEDGE_R / 0.4)
+  for (let k = 0; k < nHedge; k++) {
+    const a = k / nHedge * Math.PI * 2
+    if (angGap(a) * HEDGE_R < 0.8) continue
+    const x = Math.cos(a) * HEDGE_R, z = Math.sin(a) * HEDGE_R
+    sph(V(x, GY + 0.26, z), [0.4, 0.34, 0.4], pick(HEDGE))
+    if (gr() < 0.12) bungaDuduk([[V(x, GY + 0.26, z), [0.4, 0.34, 0.4]]], x + U(-0.15, 0.15), z + U(-0.15, 0.15), pick(['#F59AB8', '#FFFFFF']), 0.9)
+  }
+  // tiang gerbang: dua semak bulat lebih tinggi di tiap sisi gerbang
+  for (const d of DIAG) for (const s of [-1, 1]) {
+    const a = d + s * 0.95 / HEDGE_R
+    sph(V(Math.cos(a) * HEDGE_R, GY + 0.45, Math.sin(a) * HEDGE_R), [0.46, 0.5, 0.46], '#4E9C3C')
+  }
+
+  // bunga lima kelopak, rumpun rumput, batu, semak
+  // n = arah hadap bunga (tegak lurus permukaan tempatnya duduk)
+  function flower(x, y, z, col, s = 1, n = V(0, 1, 0)) {
+    const q = new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), n).multiply(yawQ(gr() * Math.PI * 2)), r = 0.095 * s, jenis = col === '#FFFFFF' ? 'kamboja' : col === '#FFD54A' || col === '#FF9F43' ? 'matahari' : 'sepatu', m = M4(V(x, y - 0.012 * s, z), q, V(r, r, r))
+    put('kelopak-' + jenis, BUNGA[jenis].kelopak, MAT.warna, m, col); put('putik-' + jenis, BUNGA[jenis].putik, MAT.warna, m, '#FFFFFF')
+  }
+  // bunga duduk di permukaan semak: titik tertinggi dari bola-bola [pusat, jari-jari] di (x, z)
+  function bungaDuduk(bola, x, z, col, s) {
+    let p = null, n = null
+    for (const [c, r] of bola) { const u = (x - c.x) / r[0], w = (z - c.z) / r[2], h = 1 - u * u - w * w; if (h <= 0) continue; const y = c.y + r[1] * Math.sqrt(h); if (!p || y > p.y) { p = V(x, y, z); n = V(u / r[0], Math.sqrt(h) / r[1], w / r[2]).normalize() } }
+    p.addScaledVector(n, 0.012); flower(p.x, p.y, p.z, col, s, n)
+  }
+  const FLOWER = ['#F59AB8', '#FFFFFF', '#FFD54A', '#B48CE8', '#FF9F43', '#EF5A5A']
+  const flowerPatch = (x, z, R, n) => {
+    const col = pick(FLOWER)
+    for (let k = 0; k < n; k++) {
+      const a = gr() * Math.PI * 2, r = R * Math.sqrt(gr()), fx = x + Math.cos(a) * r, fz = z + Math.sin(a) * r
+      put('tangkai', TANGKAI, MAT.warna, M4(V(fx, GY, fz), yawQ(a * 3), V(0.15, 0.135, 0.15)), '#FFFFFF')
+      flower(fx, GY + 0.13 + U(0, 0.03), fz, gr() < 0.8 ? col : pick(FLOWER), U(0.9, 1.15))
+    }
+    for (let k = 0; k < 3; k++) { const a = gr() * 6.28; put('daun', DAUN, MAT.warna, M4(V(x + Math.cos(a) * R * 0.6, GY + 0.004, z + Math.sin(a) * R * 0.6), yawQ(a), V(0.12, 0.12, 0.12)), '#FFFFFF') }
+  }
+  const tuft = (x, z, s) => {
+    // dua dari tiga berupa rumpun, sisanya satu tanaman; acak dipanggil 15 kali supaya letak benda lain tetap
+    const col = pick(['#FFFFFF', '#F0F8DC', '#E4F2D4']), a = gr() * 6.28; let h = 0
+    for (let k = 0; k < 13; k++) h += gr()
+    h = s * (1 + 0.35 * (h / 13 - 0.5)); const jenis = nRumput++ % 3 === 2 ? 'satuan' : 'kumpulan'
+    put('rumput-' + jenis, RUMPUT[jenis], MAT.warna, M4(V(x, GY, z), yawQ(a), V(h, h, h)), col)
+  }
+  const rocks = (x, z, s) => {
+    const n = 1 + Math.floor(gr() * 3)
+    for (let k = 0; k < n; k++) {
+      const r = s * (k ? U(0.45, 0.7) : 1), a = gr() * 6.28
+      bongkah(V(x + (k ? Math.cos(a) * s * 1.1 : 0), GY + r * 0.3, z + (k ? Math.sin(a) * s * 1.1 : 0)), [r * 1.25, r * 0.62, r], pick(['#FFFFFF', '#EFEAE2', '#FFFAF0', '#E8E4DE']), yawQ(a))
+    }
+  }
+  const bush = (x, z, s, blossom) => {
+    const col = pick(HEDGE), bola = [[V(x, GY + 0.22 * s, z), [0.36 * s, 0.3 * s, 0.36 * s]]]
+    for (let k = 0; k < 3; k++) { const a = k * 2.1 + gr(); bola.push([V(x + Math.cos(a) * 0.22 * s, GY + 0.17 * s, z + Math.sin(a) * 0.22 * s), [0.24 * s, 0.2 * s, 0.24 * s]]) }
+    for (const [c, r] of bola) sph(c, r, col)
+    if (blossom) for (let k = 0; k < 7; k++) {
+      const a = gr() * 6.28, r = 0.26 * s * Math.sqrt(gr())
+      bungaDuduk(bola, x + Math.cos(a) * r, z + Math.sin(a) * r, blossom, 0.85 * s)
+    }
+  }
+  // pohon (bentuknya di pohon.js): rindang bercabang dua, kamboja bertabur bunga, palem berdaun gerigi
+  const RINDANG = [pohonRindang(1), pohonRindang(-1)], KAMBOJA = pohonKamboja(), PALEM = pohonPalem(), TAJUK_K = new THREE.Mesh(KAMBOJA.tajuk); let nRindang = 0
+  const tree = (x, z, s) => {
+    const leaf = pick(['#7DBB5C', '#8BC963', '#72AE52']), q = yawQ(gr() * 6.28), v = nRindang++ % 2
+    put('batang' + v, RINDANG[v].batang, MAT.warna, M4(V(x, GY, z), q, V(s, s, s)), '#94635A')
+    put('tajuk' + v, RINDANG[v].tajuk, MAT.warna, M4(V(x, GY, z), q, V(s, s, s)), leaf)
+  }
+  const kamboja = (x, z, s) => {
+    const yaw = x * 7 + z * 13, q = yawQ(yaw)
+    put('batangK', KAMBOJA.batang, MAT.warna, M4(V(x, GY, z), q, V(s, s, s)), '#B09478')
+    put('tajukK', KAMBOJA.tajuk, MAT.warna, M4(V(x, GY, z), q, V(s, s, s)), '#69A853')
+    for (let k = 0; k < 14; k++) {   // bunga duduk di permukaan tajuk
+      const [cx, , cz] = TAJUK_KAMBOJA[k % 4], a = gr() * 6.28, r = 0.3 * Math.sqrt(gr()), px = cx + Math.cos(a) * r, pz = cz + Math.sin(a) * r
+      const kena = new THREE.Raycaster(V(px, 5, pz), V(0, -1, 0)).intersectObject(TAJUK_K)[0]
+      const p = V(px, kena.point.y + 0.015, pz).applyQuaternion(q).multiplyScalar(s)
+      flower(x + p.x, GY + p.y, z + p.z, '#FFFFFF', 1.4 * s, kena.face.normal.clone().applyQuaternion(q))
+    }
+  }
+  const palm = (x, z, s) => {
+    put('palem', PALEM, MAT.warna, M4(V(x, GY, z), yawQ(gr() * 6.28), V(s, s, s)), '#FFFFFF')
+  }
+
+  // penempatan acak dengan jarak minimum antarbenda
+  const placed = []
+  const free = (x, z, r) => placed.every(([px, pz, pr]) => Math.hypot(px - x, pz - z) >= pr + r)
+  const onPath = (x, z, pad) => {
+    const r = Math.hypot(x, z)
+    return Math.abs(r - PATH_R) < 0.45 + pad || Math.abs(r - HEDGE_R) < 0.5 + pad || (r > PATH_R && offDiag(x, z) < 0.55 + pad)
+  }
+  const inTrack = (x, z, r) => (Math.abs(x - TRACK_X) < 0.6 + r && Math.abs(z) < TRACK.zOut + 0.2 + r) || antrean(x, z, r)
+  const outsideBoard = (x, z, pad) => Math.max(Math.abs(x), Math.abs(z)) > BOARD_HALF + 0.2 + pad
+  function scatter(count, tries, rMin, rMax, size, make, extra = () => true) {
+    let n = 0
+    for (let t = 0; t < tries && n < count; t++) {
+      const a = gr() * Math.PI * 2, rr = Math.sqrt(U(rMin * rMin, rMax * rMax)), x = Math.cos(a) * rr, z = Math.sin(a) * rr
+      const r = size()
+      if (!outsideBoard(x, z, r) || onPath(x, z, r) || inTrack(x, z, r) || !free(x, z, r) || !extra(x, z, r)) continue
+      placed.push([x, z, r]); make(x, z, r); n++
+    }
+    return n
+  }
+  // halaman dalam (di antara papan dan jalan batu): rendah saja supaya tidak membayangi papan
+  const inner = (x, z, r) => Math.hypot(x, z) + r < PATH_R - 0.45
+  scatter(10, 3000, 5.8, PATH_R, () => 0.4, (x, z) => bush(x, z, U(0.8, 1), pick(['#F59AB8', '#FFFFFF', '#FFD54A', null])), inner)
+  scatter(26, 4000, 5.8, PATH_R, () => 0.32, (x, z, r) => flowerPatch(x, z, r - 0.05, 7), inner)
+  scatter(14, 3000, 5.8, PATH_R, () => 0.25, (x, z) => rocks(x, z, U(0.12, 0.2)), inner)
+  scatter(60, 6000, 5.8, PATH_R, () => 0.18, (x, z) => tuft(x, z, U(0.18, 0.26)), inner)
+  // taman luar: pohon dulu, lalu semak, bunga, batu, rumput
+  const outer = (x, z, r) => Math.hypot(x, z) - r > HEDGE_R + 0.45
+  const outerTall = (x, z, r) => outer(x, z, r) && !blocksBoard(x, z, r, GY, GY + 2.3 * r)
+  let nTree = 0
+  nTree += scatter(14, 3000, HEDGE_R + 1.6, 16, () => 1.25, (x, z) => tree(x, z, U(1.05, 1.4)), outerTall)
+  nTree += scatter(6, 3000, HEDGE_R + 1.4, 16, () => 1.05, (x, z) => kamboja(x, z, U(1, 1.2)), outerTall)
+  nTree += scatter(7, 3000, HEDGE_R + 1.4, 16, () => 1.0, (x, z) => palm(x, z, U(1.0, 1.25)), outerTall)
+  scatter(18, 4000, HEDGE_R, 16, () => 0.45, (x, z) => bush(x, z, U(0.9, 1.25), pick(['#F59AB8', '#FFFFFF', '#EF5A5A', null])), outer)
+  scatter(26, 5000, HEDGE_R, 16, () => 0.55, (x, z, r) => flowerPatch(x, z, r - 0.05, 12), outer)
+  scatter(16, 4000, HEDGE_R, 16, () => 0.32, (x, z) => rocks(x, z, U(0.16, 0.3)), outer)
+  scatter(140, 9000, HEDGE_R, 16, () => 0.18, (x, z) => tuft(x, z, U(0.2, 0.3)), outer)
+
+  for (const b of batches.values()) {
+    const im = new THREE.InstancedMesh(b.geo, b.mat, b.items.length)
+    b.items.forEach(([m, c], i) => { im.setMatrixAt(i, m); im.setColorAt(i, new THREE.Color(c)) })
+    im.castShadow = im.receiveShadow = true; im.frustumCulled = false; im.userData.tag = 'latar'; scene.add(im)
+  }
+  TAMAN.pohon = nTree; TAMAN.benda = placed.length
+  contohLatar(batches, {
+    'taman-pohon': () => tree(0, 0, 1.2), 'taman-kamboja': () => kamboja(0, 0, 1.1), 'taman-palem': () => palm(0, 0, 1.1),
+    'taman-semak': () => bush(0, 0, 1, null), 'taman-semak-berbunga': () => { bush(0, 0, 1, null); for (const [d, a] of [[0.02, 0], [0.16, 0.6], [0.17, 2.6], [0.17, 4.6], [0.27, 1.5], [0.28, 3.5], [0.28, 5.6]]) bungaDuduk([[V(0, GY + 0.22, 0), [0.36, 0.3, 0.36]]], Math.cos(a) * d, Math.sin(a) * d, '#F59AB8', 0.95) }, 'taman-petak-bunga': () => flowerPatch(0, 0, 0.35, 10),
+    'taman-bebatuan': () => { for (const [x, z, r, a, c] of [[0, 0, 0.24, 0.4, 0], [0.36, 0.12, 0.15, 1.9, 1], [-0.12, 0.31, 0.11, 2.8, 2]]) bongkah(V(x, GY + r * 0.6, z), [r * 1.25, r * 0.62, r], '#FFFFFF', yawQ(a), c) },
+    'taman-batu-pijakan': () => stone(0, 0, 0, 1),
+  })
+}
+
+
+// ---------- latar gelut: hutan lebat, mendung, suram ----------
+// Papan berada di tanah lapang yang lembap di tengah hutan rapat. Dari dalam ke luar: tanah becek
+// dengan serasah daun, genangan, pakis, jamur pucat, batu berlumut, dan kayu tumbang; lalu dinding
+// pohon bertajuk gelap yang saling menutup, kabut tipis di atas tajuk, dan beberapa pasang mata
+// menyala di sela pohon.
+function buildForest() {
+  const gr = rng(33), U = (a, b) => a + (b - a) * gr(), pick = a => a[Math.floor(gr() * a.length)]
+  const batches = new Map()
+  const M4 = (pos, quat, scl) => new THREE.Matrix4().compose(pos, quat || new THREE.Quaternion(), scl)
+  const put = (key, geo, mat, m4, col) => {
+    let b = batches.get(key); if (!b) batches.set(key, b = { geo, mat, items: [] })
+    b.items.push([m4, col])
+  }
+  const SPH = new THREE.SphereGeometry(1, 32, 20), JAMUR = jamurHutan(), PAPAN = jamurPapan(), TUMBANG = pohonTumbang(), BONGKAH = [5, 8, 9].map(k => batu(k, { lumut: true })); let nBatu = 0
+  const RINDANG = [pohonRindang(1), pohonBanir(), pohonBeringin()], PALEM = pohonPalem(); let nRindang = 0
+  const MAT = { soft: std('#FFFFFF', { roughness: 0.75 }), warna: std('#FFFFFF', { roughness: 0.75, vertexColors: true }), shiny: vinyl('#FFFFFF', { clearcoat: 0.3, roughness: 0.5 }), wet: vinyl('#FFFFFF', { roughness: 0.12, clearcoat: 1, clearcoatRoughness: 0.08 }) }
+  const sph = (p, s, col, mat = 'soft', quat) => put('sph-' + mat, SPH, MAT[mat], M4(p, quat, V(...s)), col)
+  const yawQ = a => new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), a)
+  const BX = COLS / 2 + 0.45, BZ = NROWS / 2 + 0.45
+  // jarak dari tepi luar bingkai papan (positif di luar bingkai)
+  const rectD = (x, z) => { const dx = Math.abs(x) - BX, dz = Math.abs(z) - BZ; return Math.hypot(Math.max(dx, 0), Math.max(dz, 0)) + Math.min(Math.max(dx, dz), 0) }
+  const inTrack = (x, z, r) => (Math.abs(x - TRACK_X) < 0.6 + r && Math.abs(z) < TRACK.zOut + 0.3 + r) || antrean(x, z, r)
+
+  add(new THREE.PlaneGeometry(90, 90), std('#26361F', { roughness: 0.85 }), { pos: V(0, GY - 0.004, 0), rot: [-Math.PI / 2, 0, 0], cast: false })
+  // tanah lapang: persegi panjang membulat dengan tepi bergelombang, lalu cincin lumut
+  const blob = (grow, wob, col, y) => {
+    const pts = []
+    for (let k = 0; k < 96; k++) {
+      const a = k / 96 * Math.PI * 2, c = Math.cos(a), s = Math.sin(a)
+      const A = BX + grow, B = BZ + grow, p = 6
+      const r = 1 / Math.pow(Math.pow(Math.abs(c) / A, p) + Math.pow(Math.abs(s) / B, p), 1 / p)
+      const w = 1 + wob * (Math.sin(a * 5 + 0.7) * 0.6 + Math.sin(a * 11 + 2.1) * 0.4) / Math.max(A, B)
+      pts.push(new THREE.Vector2(c * r * w, -s * r * w))
+    }
+    const sh = new THREE.Shape(); sh.splineThru([...pts, pts[0]])
+    add(new THREE.ShapeGeometry(sh, 96), std(col, { roughness: 0.85 }), { pos: V(0, y, 0), rot: [-Math.PI / 2, 0, 0], cast: false })
+  }
+  blob(2.5, 0.9, '#33442A', GY - 0.003)
+  blob(1.6, 0.6, '#4A4733', GY - 0.002)
+
+  // serasah daun di tanah lapang
+  for (let k = 0; k < 320; k++) {
+    const x = U(-BX - 2.2, BX + 2.2), z = U(-BZ - 2.2, BZ + 2.2), d = rectD(x, z)
+    if (d < 0.05 || d > 2.2 || inTrack(x, z, 0)) continue
+    const s = U(0.06, 0.12)
+    sph(V(x, GY + 0.004, z), [s * 1.5, 0.012, s], pick(['#5C4A32', '#6B5634', '#4F5B2E', '#7A5E36', '#3E4A28']), 'soft', yawQ(gr() * 6.28))
+  }
+  const placed = []
+  const free = (x, z, r) => placed.every(([px, pz, pr]) => Math.hypot(px - x, pz - z) >= pr + r)
+  function scatter(count, tries, dMin, dMax, size, make, overlap = 1, extra = () => true) {
+    let n = 0
+    for (let t = 0; t < tries && n < count; t++) {
+      const x = U(-BX - dMax, BX + dMax), z = U(-BZ - dMax, BZ + dMax), r = size(), d = rectD(x, z)
+      if (d - r < dMin || d > dMax || inTrack(x, z, r) || !extra(x, z, r) || !placed.every(([px, pz, pr]) => Math.hypot(px - x, pz - z) >= (pr + r) * overlap)) continue
+      placed.push([x, z, r]); make(x, z, r); n++
+    }
+    return n
+  }
+  const puddle = (x, z, r) => {
+    sph(V(x, GY + 0.004, z), [r, 0.006, r * U(0.55, 0.8)], '#3A4F58', 'wet', yawQ(gr() * 6.28))
+    sph(V(x, GY + 0.002, z), [r * 1.12, 0.006, r * 0.9], '#3D3A2A', 'soft', yawQ(gr() * 6.28))
+  }
+  const fern = (x, z, s) => {
+    const off = gr() * 6.28, col = pick(['#3F7A3A', '#4C8A40', '#386E34'])
+    for (let k = 0; k < 8; k++) {
+      const a = off + k / 8 * Math.PI * 2
+      const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, -a, 0.3, 'YXZ'))
+      sph(V(x + Math.cos(a) * 0.3 * s, GY + 0.1 * s, z + Math.sin(a) * 0.3 * s), [0.36 * s, 0.022 * s, 0.085 * s], col, 'soft', q)
+    }
+  }
+  const shrooms = (x, z) => {
+    const cap = pick(['#D9CDB5', '#C96A4A', '#BFAF95'])
+    for (let k = 0; k < 3; k++) {
+      const a = gr() * 6.28, r = k ? 0.09 : 0, s = k ? U(0.6, 0.8) : 1, px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r
+      const m = M4(V(px, GY, pz), yawQ(a), V(0.15 * s, 0.14 * s, 0.15 * s)); put('tangkai', JAMUR.tangkai, MAT.warna, m, '#FFFFFF'); put('tudung', JAMUR.tudung, MAT.warna, m, cap)
+    }
+  }
+  const mossRock = (x, z, s) => {
+    const a = gr() * 6.28
+    const k = nBatu++ % 3, c = pick(['#B9BCB4', '#A4A8A0', '#C4C7BE']); gr()   // satu acak dibuang supaya letak benda lain tetap
+    put('batu' + k, BONGKAH[k], DEKO_MAT.batu[k === 0 ? 1 : 2], M4(V(x, GY + 0.16 * s, z), yawQ(a), V(0.42 * s, 0.24 * s, 0.34 * s)), c)
+  }
+  const log = (x, z, s) => {
+    const a = gr() * 6.28, L = U(1.1, 1.8) * s, R = 0.17 * s
+    const q = yawQ(a), k0 = R / R_TUMBANG; put('tumbang', TUMBANG, MAT.warna, M4(V(x, GY, z), q, V((L + R) / 1.5, k0, k0)), '#D9D2C8')
+    for (let k = 0; k < 3; k++) {
+      const t = U(-0.4, 0.4) * L
+      if (k < 2) { const sisi = k ? -1 : 1, p = V(0.2 * L + 0.35 * t, R * (0.75 + 0.3 * k), sisi * R * 0.98).applyQuaternion(q); put('papan-jamur', PAPAN, MAT.warna, M4(V(x + p.x, GY + p.y, z + p.z), yawQ(a + (k ? Math.PI : 0)), V(0.07 * s, 0.07 * s, 0.07 * s)), '#FFFFFF') }
+    }
+  }
+  const tree = (x, z, s) => {
+    const h = U(2.0, 2.8) * s, dark = pick(['#2F5E2C', '#386B32', '#2C5530', '#3E7034', '#2A5238', '#33602F'])
+    // batang ditinggikan menurut h; tajuk tetap sebangun dan ikut naik ke ujung cabang
+    const q = yawQ(gr() * 6.28), v = nRindang++ % 3, L = 1.2 * s
+    put('batang' + v, RINDANG[v].batang, MAT.warna, M4(V(x, GY, z), q, V(L, h / 1.24, L)), '#5A3F36')
+    put('tajuk' + v, RINDANG[v].tajuk, MAT.warna, M4(V(x, GY + h - 1.24 * L, z), q, V(L, L, L)), dark)
+  }
+  const palm = (x, z, s) => {
+    const L = 1.2 * s; put('palem', PALEM, MAT.warna, M4(V(x, GY, z), yawQ(gr() * 6.28), V(L, L, L)), '#8C9C86')
+  }
+
+  // bayangan pohon (matahari dari kiri atas, (-9, 12, 3)) tidak boleh jatuh ke petak:
+  // puncak tajuk setinggi ~3,2 x skala bergeser (+0,75 h, -0,25 h) di tanah
+  const shadowSafe = (x, z, r) => { const h = 3.2 * r / 1.25; return rectD(x + 0.75 * h, z - 0.25 * h) - r > 0.3 }
+  // dinding pohon: tajuk boleh saling menutup (jarak antarpusat 0,72 x jumlah jari-jari)
+  let nTree = 0
+  // r = jangkauan tajuk (1,25 x skala); tepi tajuk paling dekat 0,35 dari bingkai
+  nTree += scatter(260, 30000, 0.35, 14, () => U(1.1, 1.65), (x, z, r) => (gr() < 0.15 ? palm : tree)(x, z, r / 1.25), 0.72,
+    (x, z, r) => shadowSafe(x, z, r) && !blocksBoard(x, z, r, GY, GY + 3.7 * r / 1.25))
+  // mata menyala di sela pohon, di tepi tanah lapang
+  const eyes = []
+  scatter(6, 4000, 0.15, 0.5, () => 0.2, (x, z) => {
+    const a = gr() * 6.28, dx = Math.cos(a) * 0.075, dz = Math.sin(a) * 0.075
+    for (const s of [-1, 1]) {
+      eyes.push(V(x + s * dx, GY + 0.35, z + s * dz))
+      sph(V(x + s * dx, GY + 0.36, z + s * dz), [0.008, 0.01, 0.026], '#151010', 'soft', yawQ(-a))
+    }
+  })
+  const eyeMat = new THREE.MeshBasicMaterial({ color: '#FFD34D' })
+  for (const p of eyes) { const m = new THREE.Mesh(new THREE.SphereGeometry(0.045, 24, 16), eyeMat); m.position.copy(p); m.scale.set(1, 0.55, 1); m.userData.tag = 'latar'; scene.add(m) }
+  // tanah lapang: genangan, kayu, batu, pakis, jamur (rendah, tidak membayangi papan)
+  scatter(7, 3000, 0.25, 1.5, () => U(0.35, 0.6), (x, z, r) => puddle(x, z, r))
+  scatter(5, 3000, 0.4, 2.0, () => 0.8, (x, z) => log(x, z, U(0.9, 1.1)))
+  scatter(14, 4000, 0.3, 2.2, () => 0.4, (x, z) => mossRock(x, z, U(0.7, 1.1)))
+  scatter(30, 6000, 0.25, 2.4, () => 0.38, (x, z) => fern(x, z, U(0.9, 1.3)))
+  scatter(18, 4000, 0.2, 2.0, () => 0.14, (x, z) => shrooms(x, z))
+  scatter(40, 6000, 1.0, 2.6, () => 0.38, (x, z) => fern(x, z, U(1, 1.4)), 0.9)
+
+  for (const b of batches.values()) {
+    const im = new THREE.InstancedMesh(b.geo, b.mat, b.items.length)
+    b.items.forEach(([m, c], i) => { im.setMatrixAt(i, m); im.setColorAt(i, new THREE.Color(c)) })
+    im.castShadow = im.receiveShadow = true; im.frustumCulled = false; im.userData.tag = 'latar'; scene.add(im)
+  }
+  contohLatar(batches, {
+    ...Object.fromEntries(['rindang', 'banir', 'beringin'].map((n, i) => ['hutan-pohon-' + n, () => { nRindang = i; tree(0, 0, 1.1) }])), 'hutan-palem': () => palm(0, 0, 1.1), 'hutan-pakis': () => fern(0, 0, 1.1), 'hutan-jamur': () => shrooms(0, 0),
+    'hutan-batu-berlumut': () => mossRock(0, 0, 1), 'hutan-kayu-tumbang': () => log(0, 0, 1), 'hutan-genangan': () => puddle(0, 0, 0.5),
+  })
+  // kabut tipis di sela batang pohon: seluruhnya di luar papan dan lebih rendah dari kamera, jadi tidak pernah menutupi pandangan
+  const mistTex = canvasTex(128, 128, (g, w) => { const gd = g.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2); gd.addColorStop(0, 'rgba(210,220,222,1)'); gd.addColorStop(1, 'rgba(210,220,222,0)'); g.fillStyle = gd; g.fillRect(0, 0, w, w) })
+  let nMist = 0
+  for (let t = 0; t < 2000 && nMist < 46; t++) {
+    const x = U(-BX - 9, BX + 9), z = U(-BZ - 6, BZ + 6), d = rectD(x, z)
+    if (d < 0.6) continue
+    const s0 = U(2.5, 5.5), s = Math.min(s0, (d - 0.7) / 0.95), m = new THREE.Mesh(new THREE.PlaneGeometry(s * 1.6, s), new THREE.MeshBasicMaterial({ map: mistTex, transparent: true, opacity: U(0.12, 0.26), depthWrite: false }))
+    m.rotation.set(-Math.PI / 2, 0, gr() * 6.28); m.position.set(x, U(0.35, 0.8), z); m.renderOrder = 2; m.userData.tag = 'latar'; nMist++; if (s > 1) scene.add(m); else m.geometry.dispose()   // jumlah angka acaknya tetap, supaya hutan di sekitarnya tidak bergeser
+  }
+  TAMAN.pohon = nTree; TAMAN.benda = placed.length; TAMAN.mata = eyes.length / 2
+}
+
+await tahap(20)
+// ---------- bidak boneka pasak ----------
+// kecil agar lima bidak muat di satu petak
+// bidak = karakter daerah di atas alas bulat berwarna pemain; karakter menghadap kamera tinggi
+// bidak mengisi seperempat petak: alas bergaris tengah 0,5 satuan
+const BESAR_BIDAK = +(Q.get('besarbidak') || 1.5625), CHAR_SCALE = 0.34 * BESAR_BIDAK, BASE_R = 0.16 * BESAR_BIDAK, BASE_H = 0.045 * Math.sqrt(BESAR_BIDAK)
+const charMat = spec => typeof spec === 'string' ? vinyl(spec, { clearcoat: 0.45 }) : vinyl('#FFFFFF', { clearcoat: 0.45, ...spec })
+function pawnGroup(color, ci = 0) {
+  const g = new THREE.Group()
+  const base = new THREE.Mesh(new THREE.LatheGeometry(roundedProfile(BASE_R, BASE_H, 0.018).map(([a, b]) => new THREE.Vector2(a, b)), 48), vinyl(color, { clearcoat: 0.7, clearcoatRoughness: 0.2 }))
+  base.castShadow = base.receiveShadow = true; g.add(base)
+  const c = buildChar(CHARS[ci % CHARS.length], charMat)
+  const pivot = new THREE.Group(); pivot.add(c); pivot.scale.setScalar(CHAR_SCALE); pivot.position.y = BASE_H; pivot.rotation.y = HIGH_YAW
+  g.add(pivot)
+  return kartunkan(g, { tebal: 0.0085 })
+}
+// wadah bidak: profil putar (jari-jari terbesar per ketinggian) yang memuat kesembilan karakter.
+// Lebih rapat dari satu silinder: topi tanggui Bu Klotok yang lebar ada di atas, jadi boleh
+// menaungi kotak "?" yang rendah.
+const PAWN_DY = 0.02
+// Hasilnya selalu sama, jadi dibaca dari berkas. Setelah bentuk karakter berubah, buka ?ukurwadah=1 dan salin angkanya ke data/wadah-bidak.json.
+const WADAH = BESAR_BIDAK === 1.5625 && !Q.get('ukurwadah') ? await (await fetch('./data/wadah-bidak.json')).json() : null
+const [PAWN_PROF, PAWN_TOP] = WADAH ? [WADAH.jari, WADAH.tinggi] : (() => {
+  const prof = [], v = V(0, 0, 0)
+  let top = 0
+  CHARS.forEach((_, i) => {
+    const g = pawnGroup('#FFFFFF', i); g.updateMatrixWorld(true)
+    g.traverse(o => { if (!o.isMesh || o.userData.garis) return; const p = o.geometry.attributes.position; for (let j = 0; j < p.count; j++) { v.fromBufferAttribute(p, j).applyMatrix4(o.matrixWorld); const k = Math.max(0, Math.floor(v.y / PAWN_DY)); prof[k] = Math.max(prof[k] || 0, Math.hypot(v.x, v.z)); top = Math.max(top, v.y) } })
+  })
+  // tiap lapis memakai yang terbesar dari dirinya dan kedua tetangganya (tepi lapis tidak terlewat)
+  const n = Math.ceil(top / PAWN_DY), out = []
+  for (let k = 0; k < n; k++) out.push(Math.max(prof[k - 1] || 0, prof[k] || 0, prof[k + 1] || 0) + 0.005)
+  return [out, n * PAWN_DY]
+})()
+const PAWN_R = Math.max(...PAWN_PROF)
+if (!WADAH) window.WADAH_BIDAK = JSON.stringify({ jari: PAWN_PROF, tinggi: PAWN_TOP })
+const pawnRAt = y => PAWN_PROF[Math.min(PAWN_PROF.length - 1, Math.max(0, Math.floor(y / PAWN_DY)))]
+function pawnSdfAt(c) {
+  return p => {
+    const y = p.y - c.y, radial = Math.hypot(p.x - c.x, p.z - c.z)
+    if (y < 0) return Math.hypot(Math.max(0, radial - pawnRAt(0)), -y)
+    if (y > PAWN_TOP) return Math.hypot(Math.max(0, radial - pawnRAt(PAWN_TOP)), y - PAWN_TOP)
+    return radial - pawnRAt(y)
+  }
+}
+const PAWN_PROBE = (() => {   // titik permukaan wadah bidak untuk uji jarak
+  const pts = []
+  PAWN_PROF.forEach((r, k) => { for (const y of [k * PAWN_DY, (k + 1) * PAWN_DY]) for (let i = 0; i < 32; i++) { const a = i / 32 * Math.PI * 2; pts.push(V(Math.cos(a) * r, y, Math.sin(a) * r)) } })
+  const rt = PAWN_PROF.at(-1)
+  for (let i = 0; i < 32; i++) { const a = i / 32 * Math.PI * 2; for (const f of [0.33, 0.66]) pts.push(V(Math.cos(a) * rt * f, PAWN_TOP, Math.sin(a) * rt * f)) }
+  return pts
+})()
+
+await tahap(26)
+// ---------- titik permukaan setiap tubuh (untuk uji tabrakan) ----------
+scene.updateMatrixWorld(true)
+for (const b of BODIES) {
+  const pts = [], box = new THREE.Box3()
+  for (const m of b.meshes) {
+    const p = m.geometry.attributes.position
+    for (let j = 0; j < p.count; j++) { const v = V(0, 0, 0).fromBufferAttribute(p, j).applyMatrix4(m.matrixWorld); pts.push(v); box.expandByPoint(v) }
+  }
+  // landmark sangat rinci: cukup satu titik per sel 0,003 (jauh di bawah celah terkecil yang diuji, 0,01)
+  if (!b.exact) { const sel = new Map(); for (const v of pts) { const k = Math.round(v.x / 0.003) + ',' + Math.round(v.y / 0.003) + ',' + Math.round(v.z / 0.003); if (!sel.has(k)) sel.set(k, v) } b.pts = [...sel.values()] } else b.pts = pts
+  b.box = box
+}
+const near = (a, b, m) => a.box.clone().expandByScalar(m).intersectsBox(b.box)
+
+await tahap(28)
+// ---------- letak bidak: pusat petak, atau sisi kosong bila petak berisi benda ----------
+const PAWN_SPOTS = [[0, 0], [-0.33, 0.33], [0.33, 0.33], [-0.33, -0.33], [0.33, -0.33], [0, 0.33], [0, -0.33], [-0.33, 0], [0.33, 0]]
+for (let i = -12; i <= 12; i++) for (let j = -12; j <= 12; j++) PAWN_SPOTS.push([i * 0.03, j * 0.03])
+PAWN_SPOTS.splice(9, Infinity, ...PAWN_SPOTS.slice(9).sort((a, b) => Math.hypot(...a) - Math.hypot(...b)))
+// cadangan terakhir: bidak di tepi petak, alasnya sedikit menjorok ke celah antarpetak
+const EDGE_SPOTS = []
+for (const e of [0.39, 0.42]) for (let i = -14; i <= 14; i++) { const t = i * 0.03; EDGE_SPOTS.push([e, t], [-e, t], [t, e], [t, -e]) }
+PAWN_SPOTS.push(...EDGE_SPOTS.sort((a, b) => Math.max(...a.map(Math.abs)) - Math.max(...b.map(Math.abs)) || Math.hypot(...a) - Math.hypot(...b)))
+// kotak "?" larut saat bidak berhenti di petaknya dan koin naik memberi jalan, jadi keduanya tidak dihitung di petak sendiri
+function pawnClearance(n, dx, dy, h0 = 0, lewati = () => false) {
+  const [x, y] = center(n), c = P3(x + dx, y + dy, h0), sendiri = b => b.owner === 'kotak' + n || (b.name.startsWith('penanda') && b.name.endsWith(' ' + n))
+  const pbox = new THREE.Box3(c.clone().add(V(-PAWN_R, 0, -PAWN_R)), c.clone().add(V(PAWN_R, PAWN_TOP, PAWN_R)))
+  for (const k of TOKENS) if (k.petak !== n && Math.hypot(c.x - k.c.x, c.z - k.c.z) < k.r + PAWN_R + 0.02) return -1
+  const nearBodies = BODIES.filter(b => !b.jalur && !sendiri(b) && !lewati(b) && b.box.clone().expandByScalar(0.1).intersectsBox(pbox))
+  // saringan cepat: sumbu bidak harus berjarak lebih dari jari-jari terbesarnya
+  // wadah (exact=false) terlalu longgar untuk saringan; benda itu diuji lewat titik permukaannya saja
+  for (const b of nearBodies) if (b.exact) for (const h of [0.03, 0.1, 0.18, 0.25]) if (b.sdf(c.clone().setY(h0 + h)) < pawnRAt(h) + 0.02) return -1
+  const pawnSdf = pawnSdfAt(c)
+  const probe = PAWN_PROBE.map(p => p.clone().add(c))
+  let min = Infinity
+  for (const b of nearBodies) {
+    if (b.exact) for (const p of probe) min = Math.min(min, b.sdf(p))
+    for (const p of b.pts) if (pbox.distanceToPoint(p) < 0.1) { min = Math.min(min, pawnSdf(p)); if (min < 0) return min }   // sudah pasti menyentuh
+  }
+  return min
+}
+// Dicoba berurutan: tempat kosong; tempat kosong bila hiasan kecil di sana dilepas; berdiri di atas tangga yang rebah.
+const TEMPAT_BIDAK = {}, hiasanLepas = [], DI_ATAS_TANGGA = 0.1
+function pawnSpot(n) {
+  if (n in TEMPAT_BIDAK) return TEMPAT_BIDAK[n]
+  const cari = (h, lewati) => { for (const [dx, dy] of PAWN_SPOTS) { const d = pawnClearance(n, dx, dy, h, lewati); if (d >= 0.01) return h ? { dx, dy, d, h } : { dx, dy, d } } return null }
+  const hiasan = b => b.owner.startsWith('deko')
+  let s = cari(0) || cari(0, hiasan) || cari(DI_ATAS_TANGGA, b => hiasan(b) || b.owner.startsWith('tangga'))
+  if (s) {
+    const c = P3(center(n)[0] + s.dx, center(n)[1] + s.dy, s.h || 0), sdf = pawnSdfAt(c)
+    for (const b of BODIES.filter(b => hiasan(b) && b.pts.some(p => sdf(p) < 0.01))) {
+      BODIES.splice(BODIES.indexOf(b), 1); hiasanLepas.push(b.name); for (const m of b.meshes) (m.parent === scene ? m : m.parent).removeFromParent()
+      for (const daftar of [dekoPlaced, emptyDeko]) { const i = daftar.findIndex(x => 'deko' + x.replace(':', '') === b.owner); if (i >= 0) daftar.splice(i, 1) }
+    }
+  }
+  return TEMPAT_BIDAK[n] = s
+}
+// dihitung sebelum garis tepi dan topeng nomor dibuat, karena hiasan bisa dilepas
+// bidak selalu di tengah petak; pencarian tempat kosong dan uji tabrakan (lama sekali) hanya berjalan dengan ?uji=1
+const TERSIMPAN = !Q.get('uji') ? { tempat: Object.fromEntries(Array.from({ length: NT }, (_, i) => [i + 1, { dx: 0, dy: 0, d: 0 }])), lepas: [] } : null
+if (TERSIMPAN) {
+  Object.assign(TEMPAT_BIDAK, TERSIMPAN.tempat)
+  for (const nama of TERSIMPAN.lepas) { const i = BODIES.findIndex(b => b.name === nama); if (i < 0) continue; for (const m of BODIES[i].meshes) (m.parent === scene ? m : m.parent).removeFromParent(); BODIES.splice(i, 1) }
+} else for (let n = 1; n <= NT; n++) pawnSpot(n)
+
+// ---------- kamera: tegak lurus dari atas dan terkunci; pemain hanya bisa memperbesar dan menggeser ----------
+// setengah lebar dan tinggi bidang yang harus terlihat pada zoom 1: papan + bingkai + gapura
+const TOP_FOV = 30, FIT_X = COLS / 2 + 1.3, FIT_Z = NROWS / 2 + 1.3, ZOOM_MAX = 4
+function topCamera(cam, zoom = 1, tx = 0, tz = 0) {
+  const t = Math.tan(cam.fov * Math.PI / 360)
+  const D = Math.max(FIT_Z / t, FIT_X / (t * cam.aspect)) / zoom
+  cam.up.set(0, 0, -1); cam.position.set(tx, D, tz); cam.lookAt(tx, 0, tz); cam.updateMatrixWorld()
+  return cam
+}
+
+await tahap(29)
+// ---------- finishing kartun: garis tepi dan bayangan warna ----------
+// Dipasang sebelum topeng nomor dibuat, jadi nomor juga dijaga bebas dari garis tepi. Satu mesh garis per
+// pemilik (tag) supaya ikut tersembunyi dan muncul bersama jalur ular atau tangganya di mode gelut.
+function garisPemilik(pola, tebal, saring = () => true, lantai) {
+  const per = new Map()
+  scene.traverse(o => { const t = o.userData.tag; if (o.isMesh && !o.userData.garis && pola.test(t || '') && saring(o)) { if (!per.has(t)) per.set(t, []); per.get(t).push(o) } })
+  for (const [tag, list] of per) {
+    const m = garisTepi(list, scene, tebal, { tag, lantai }); if (!m) continue
+    m.visible = list[0].visible
+    for (const k of TOKENS) if (k.meshes.includes(list[0])) k.meshes.push(m)
+  }
+}
+for (const i of ICONS) { kartunkan(i.g, { tebal: 0.009 / i.sc, tag: 'ikon' + i.i.petak }); i.meshes.splice(0, Infinity, ...satukan(i.g)) }
+for (const m of scene.children.filter(o => /^kotak/.test(o.userData.tag || ''))) kartunkan(m, { tebal: 0.011, tag: m.userData.tag })
+garisPemilik(/^(ular|tangga|penanda)/, 0.013, undefined, 0.002)   // 0 = permukaan petak
+garisPemilik(/^gerbang/, 0.013)
+garisPemilik(/^deko/, 0.006, undefined, 0.001)
+
+await tahap(38)
+// ---------- nomor petak ----------
+// Topeng: semua benda di atas papan digambar putih dari kamera atas (1600 x 1600). Nomor dianggap
+// terlihat bila tidak ada satu piksel putih pun di kotak hurufnya.
+const MASK = 1600
+const maskCam = CAM_MODE === 'atas' ? topCamera(new THREE.PerspectiveCamera(TOP_FOV, 1, 0.05, 300)) : highCamera(new THREE.PerspectiveCamera(HIGH_FOV, 16 / 9, 0.05, 300))
+const mask = (() => {
+  const rt = new THREE.WebGLRenderTarget(MASK, MASK)
+  const keep = new Map()
+  scene.traverse(o => { keep.set(o, o.visible); if (o.isMesh) o.visible = o.visible && /^(ular|tangga|kotak|ikon|deko|gerbang|penanda)/.test(o.userData.tag) })
+  const bg = scene.background, fog = scene.fog
+  scene.background = new THREE.Color('#000000'); scene.fog = null
+  scene.overrideMaterial = new THREE.MeshBasicMaterial({ color: '#FFFFFF' })
+  R3.setRenderTarget(rt); R3.render(scene, maskCam); R3.setRenderTarget(null)
+  const px = new Uint8Array(MASK * MASK * 4); R3.readRenderTargetPixels(rt, 0, 0, MASK, MASK, px)
+  scene.overrideMaterial = null; scene.background = bg; scene.fog = fog
+  for (const [o, v] of keep) o.visible = v
+  rt.dispose()
+  return px
+})()
+function rectFree(cx, cy, hx, hy, h) {   // koordinat JSON, h tinggi bidang angka
+  const pts = []
+  for (const sx of [-1, 1]) for (const sy of [-1, 1]) pts.push(P3(cx + sx * hx, cy + sy * hy, h))
+  return ptsFree(pts)
+}
+function ptsFree(pts) {   // titik 3D; bebas bila kotak proyeksinya tidak berisi piksel benda
+  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity
+  for (const q of pts) {
+    const p = q.clone().project(maskCam)
+    const X = (p.x + 1) / 2 * MASK, Y = (p.y + 1) / 2 * MASK
+    x0 = Math.min(x0, X); x1 = Math.max(x1, X); y0 = Math.min(y0, Y); y1 = Math.max(y1, Y)
+  }
+  for (let Y = Math.floor(y0) - 2; Y <= Math.ceil(y1) + 2; Y++) for (let X = Math.floor(x0) - 2; X <= Math.ceil(x1) + 2; X++) {
+    if (X < 0 || Y < 0 || X >= MASK || Y >= MASK) return false
+    if (mask[(Y * MASK + X) * 4] > 0) return false
+  }
+  return true
+}
+const GLYPH = [0.075, 0.055]
+const NUM_SPOTS = [[-0.3, 0.3], [0.3, 0.3], [-0.3, -0.3], [0.3, -0.3]]
+{
+  const grid = []
+  for (let i = -9; i <= 9; i++) for (let j = -9; j <= 9; j++) {
+    const dx = i * 0.04, dy = j * 0.04
+    if (Math.abs(dx) <= 0.47 - GLYPH[0] - 0.02 && Math.abs(dy) <= 0.47 - GLYPH[1] - 0.02) grid.push([dx, dy])
+  }
+  const toCorner = ([dx, dy]) => Math.min(...NUM_SPOTS.map(([a, b]) => Math.hypot(dx - a, dy - b)))
+  NUM_SPOTS.push(...grid.sort((a, b) => toCorner(a) - toCorner(b)))
+}
+const EDGES = []   // label tepi: setengah menyembul ke celah antarpetak
+for (let k = 0; k <= 22; k++) { const t = (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 0.03; EDGES.push([t, -0.45, 0], [-0.45, t, 1], [0.45, t, 1], [t, 0.45, 0]) }
+// bila semua tepi tertutup dari atas: label boleh duduk tepat di celah antarpetak (sedikit lebih ke luar)
+for (let k = 0; k <= 30; k++) { const t = (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 0.03; EDGES.push([t, -0.5, 0], [-0.5, t, 1], [0.5, t, 1], [t, 0.5, 0]) }
+const NOMOR = canvasTex(COLS * 128, NROWS * 128, g => {
+  g.font = '64px "Lilita One"'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = INK
+  for (let n = 1; n <= NT; n++) g.fillText(String(n), ((n - 1) % COLS + 0.5) * 128, (Math.floor((n - 1) / COLS) + 0.5) * 128 + 4)
+})
+const bidangNomor = (n, size) => { const g = new THREE.PlaneGeometry(size, size), u = g.attributes.uv, c = (n - 1) % COLS, r = Math.floor((n - 1) / COLS); for (let i = 0; i < 4; i++) u.setXY(i, (c + u.getX(i)) / COLS, 1 - (r + 1 - u.getY(i)) / NROWS); return g }
+const bahanNomor = new THREE.MeshBasicMaterial({ map: NOMOR, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 }), bahanNomorTegak = new THREE.MeshBasicMaterial({ map: NOMOR, transparent: true, depthWrite: false })
+const badgeMat = vinyl('#FFF7E6', { clearcoat: 0.3 })
+const moved = [], badged = [], covered = [], signed = []
+// papan nama: tegak, sedikit condong ke belakang, menghadap arah datar kamera tinggi
+const SIGN_W = 0.2, SIGN_H = 0.13
+const SIGN_Q = new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.35, HIGH_YAW, 0, 'YXZ'))
+const signCorners = c => [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => V(a * SIGN_W / 2, b * SIGN_H / 2, 0.015).applyQuaternion(SIGN_Q).add(c))
+const SIGN_LIFT = [SIGN_H / 2 + 0.01, 0.2, 0.32, 0.45]   // pusat papan nama: di lantai petak, lalu di atas tiang
+const signProbe = c => { const out = []; for (const a of [-1, -0.5, 0, 0.5, 1]) for (const b of [-1, 0, 1]) for (const z of [-0.015, 0.015]) out.push(V(a * SIGN_W / 2, b * SIGN_H / 2, z).applyQuaternion(SIGN_Q).add(c)); for (let k = 0; k <= 6; k++) for (const [ox, oz] of [[0.018, 0], [-0.018, 0], [0, 0.018], [0, -0.018]]) out.push(V(c.x + ox, k / 6 * Math.max(0, c.y - SIGN_H / 2), c.z + oz)); return out }
+const SIGN_SPOTS = []
+for (let i = -10; i <= 10; i++) for (let j = -10; j <= 10; j++) { const dx = i * 0.035, dy = j * 0.035; if (Math.abs(dx) <= 0.33 && Math.abs(dy) <= 0.38) SIGN_SPOTS.push([dx, dy]) }
+SIGN_SPOTS.sort((a, b) => (a[1] - b[1]) || Math.abs(a[0]) - Math.abs(b[0]))   // utamakan sisi depan petak (dekat kamera)
+// papan nama dibuat setelah titik permukaan dihitung: lengkapi titiknya untuk uji tabrakan dan tempat bidak
+function lengkapiTitik() {
+  scene.updateMatrixWorld(true)
+  for (const b of BODIES) if (!b.pts) {
+    const pts = [], box = new THREE.Box3()
+    for (const m of b.meshes) { const p = m.geometry.attributes.position; for (let j = 0; j < p.count; j++) { const v = V(0, 0, 0).fromBufferAttribute(p, j).applyMatrix4(m.matrixWorld); pts.push(v); box.expandByPoint(v) } }
+    b.pts = pts; b.box = box
+  }
+}
+TAG = 'papan'
+for (let n = 1; n <= NT; n++) {
+  const [x, y] = center(n)
+  const decal = (px, py, ph, size) => {
+    const m = new THREE.Mesh(bidangNomor(n, size), bahanNomor)
+    m.rotation.x = -Math.PI / 2; m.position.copy(P3(px, py, ph)); m.userData.tag = 'papan'; scene.add(m)
+  }
+  const spot = NUM_SPOTS.find(([dx, dy]) => rectFree(x + dx, y + dy, GLYPH[0], GLYPH[1], 0))
+  if (spot) {
+    if (spot !== NUM_SPOTS[0]) moved.push(n)
+    decal(x + spot[0], y + spot[1], 0.001, 0.24)
+    continue
+  }
+  const edge = EDGES.find(([dx, dy, vert]) => rectFree(x + dx, y + dy, vert ? 0.06 : 0.1, vert ? 0.1 : 0.06, 0.03))
+  if (!edge) {
+    // cadangan ketiga: papan nama kecil berdiri di petak, menghadap kamera tinggi
+    // dicoba dari yang paling rendah; papan yang lebih tinggi berdiri di atas tiang
+    // tempat bidak di petak ini dipesan dulu: papan nama tidak boleh menempatinya
+    let sign = null; const sp = pawnSpot(n), bidak = sp && pawnSdfAt(P3(x + sp.dx, y + sp.dy, 0))
+    for (const hc of SIGN_LIFT) {
+      sign = CAM_MODE === 'tinggi' && SIGN_SPOTS.find(([dx, dy]) => {
+        const c = P3(x + dx, y + dy, hc)
+        if (!ptsFree(signCorners(c))) return false
+        const titik = signProbe(c)
+        return (!bidak || titik.every(p => bidak(p) >= 0.02)) && BODIES.every(b => titik.every(p => b.sdf(p) >= 0.03))
+      })
+      if (sign) { sign = [...sign, hc]; break }
+    }
+    if (!sign) { covered.push(n); decal(x - 0.3, y + 0.3, 0.001, 0.24); continue }
+    signed.push(`${n} (tinggi ${sign[2].toFixed(2)})`)
+    const c = P3(x + sign[0], y + sign[1], sign[2])
+    const g = new THREE.Group(); g.position.copy(c); g.quaternion.copy(SIGN_Q); scene.add(g)
+    const plate = add(new RoundedBoxGeometry(SIGN_W, SIGN_H, 0.03, 4, 0.012), badgeMat, { parent: g })
+    const postH = c.y - SIGN_H / 2 * Math.cos(0.35)
+    if (postH > 0.02) plate.userData.post = capsuleMesh(V(c.x, 0, c.z), V(c.x, postH + 0.01, c.z), 0.018, badgeMat)
+    const face = new THREE.Mesh(bidangNomor(n, 0.16), bahanNomorTegak); face.userData.tag = 'papan'
+    face.position.z = 0.0155; g.add(face)
+    const inv = SIGN_Q.clone().invert()
+    body('papan nama ' + n, `papan nama nomor ${n}`, plate.userData.post ? [plate, plate.userData.post] : [plate], p => {
+      if (plate.userData.post && p.y < postH + 0.01) return Math.max(Math.hypot(p.x - c.x, p.z - c.z) - 0.018, -p.y)
+      const q = p.clone().sub(c).applyQuaternion(inv)
+      const dx = Math.abs(q.x) - SIGN_W / 2, dy = Math.abs(q.y) - SIGN_H / 2, dz = Math.abs(q.z) - 0.015
+      return Math.hypot(Math.max(dx, 0), Math.max(dy, 0), Math.max(dz, 0)) + Math.min(Math.max(dx, dy, dz), 0)
+    })
+    lengkapiTitik()
+    continue
+  }
+  badged.push(n)
+  const [dx, dy, vert] = edge
+  add(new RoundedBoxGeometry(vert ? 0.12 : 0.2, 0.03, vert ? 0.2 : 0.12, 4, 0.014), badgeMat, { pos: P3(x + dx, y + dy, 0.015), cast: false })
+  decal(x + dx, y + dy, 0.0305, 0.17)
+}
+// papan nama nomor dibuat sesudah topeng; bingkai kayu, taman, dan hutan tidak memengaruhi nomor
+garisPemilik(/^papan/, 0.012, o => o.userData.petak)
+garisPemilik(/^papan/, 0.024, o => !o.userData.petak, GY + 0.002)
+for (const im of scene.children.filter(o => o.isInstancedMesh && !o.userData.garis)) garisInstance(im, 0.022)
+
+await tahap(40)
+// ---------- cahaya: langit lembut + satu matahari hangat ----------
+// gelut: langit mendung (cahaya dingin, redup, bayangan lebih lembut)
+const GLOOM = MODE === 'gelut'
+scene.add(GLOOM ? new THREE.HemisphereLight('#A9B8C6', '#2B3326', 0.55) : new THREE.HemisphereLight('#EAF5FF', '#D9C8A3', 0.6))
+const sun = GLOOM ? new THREE.DirectionalLight('#D3DCE6', 1.2) : new THREE.DirectionalLight('#FFE6C4', 1.75)
+// dari kiri atas: bayangan ular yang lewat di atas tangga jatuh tepat di batang tangga
+sun.position.set(-9, 12, 3)
+sun.castShadow = true
+Object.assign(sun.shadow.camera, { left: -13.5, right: 13.5, top: 13.5, bottom: -13.5, near: 2, far: 45 })
+// bias kecil + normalBias kecil: tanpa bintik pada permukaan melengkung, tanpa garis putus di tepi petak
+sun.shadow.mapSize.set(4096, 4096); sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.012
+scene.add(sun)
+
+await tahap(41)
+// ---------- laporan ----------
+const report = []
+function collisions() {
+  const out = []
+  for (let i = 0; i < BODIES.length; i++) for (let j = i + 1; j < BODIES.length; j++) {
+    const A = BODIES[i], B = BODIES[j]
+    if (A.owner === B.owner || (A.jalur && B.jalur) || !near(A, B, 0.15)) continue
+    let min = Infinity
+    for (const p of A.pts) { const d = B.sdf(p); if (d < min) min = d }
+    for (const p of B.pts) { const d = A.sdf(p); if (d < min) min = d }
+    out.push({ a: A.name, b: B.name, min, exact: A.exact && B.exact })
+  }
+  return out.sort((p, q) => p.min - q.min)
+}
+// uji tabrakan lengkap hanya berjalan dengan ?uji=1
+const pairs = TERSIMPAN ? [] : collisions()
+const hits = pairs.filter(p => p.min < 0)
+report.push(`UJI TABRAKAN MESH 3D: ${BODIES.length} tubuh, ${pairs.length} pasangan berdekatan diperiksa, ${hits.length} tembus`)
+for (const p of pairs.filter(p => p.min < 0.1)) report.push(`  ${p.min < 0 ? 'TEMBUS' : 'aman  '} ${p.min.toFixed(3)}  ${p.a} x ${p.b}${p.exact ? '' : ' (wadah)'}`)
+let lowest = Infinity
+for (const b of BODIES) if (b.owner.startsWith('ular')) for (const p of b.pts) lowest = Math.min(lowest, p.y)
+report.push(`  titik ular terendah: ${lowest.toFixed(4)} (permukaan petak = 0)`)
+
+// uji bidak: setiap ular dan tangga membawa bidak ke petak yang benar, dan bidak punya tempat kosong
+const JUMP = {}
+const check = []
+for (const s of SNAKES) {
+  const p0 = s.u.titik_xyh_r[0], pn = s.u.titik_xyh_r.at(-1)
+  JUMP[s.u.kepala] = s.u.ekor
+  check.push([`${s.name}: kepala di petak ${tileAt(p0[0], p0[1])}, ekor di petak ${tileAt(pn[0], pn[1])}`, tileAt(p0[0], p0[1]) === s.u.kepala && tileAt(pn[0], pn[1]) === s.u.ekor])
+}
+for (const L of LADDERS) {
+  JUMP[L.t.bawah] = L.t.atas
+  check.push([`tangga ${L.t.bawah}>${L.t.atas}: kaki di petak ${tileAt(...L.t.dari)}, puncak di petak ${tileAt(...L.t.ke)}`, tileAt(...L.t.dari) === L.t.bawah && tileAt(...L.t.ke) === L.t.atas])
+}
+const spots = {}
+for (let n = 1; n <= NT; n++) spots[n] = pawnSpot(n)
+for (const [from, to] of Object.entries(JUMP)) {
+  let at = +from
+  for (let k = 0; k < 3 && JUMP[at]; k++) at = JUMP[at]
+  const sp = spots[at]
+  check.push([`bidak di petak ${from} berakhir di petak ${at} (harus ${to}), tempat ${sp ? `(${sp.dx}, ${sp.dy}) celah ${sp.d.toFixed(3)}` : 'TIDAK ADA'}`, at === to && !!sp])
+}
+const HEADS = new Set(SNAKES.map(s => s.u.kepala))
+const noSpot = Object.entries(spots).filter(([n, s]) => !s && !HEADS.has(+n)).map(([n]) => n)
+const headNoSpot = Object.entries(spots).filter(([n, s]) => !s && HEADS.has(+n)).map(([n]) => n)
+const shifted = Object.entries(spots).filter(([, s]) => s && (s.dx || s.dy)).map(([n]) => n)
+const onEdge = Object.entries(spots).filter(([, s]) => s && Math.max(Math.abs(s.dx), Math.abs(s.dy)) > 0.37).map(([n, s]) => `${n} (${s.dx.toFixed(2)}, ${s.dy.toFixed(2)})`)
+report.push('', `UJI BIDAK: ${check.filter(c => !c[1]).length} gagal dari ${check.length}`)
+for (const [t, ok] of check) report.push(`  ${ok ? 'benar' : 'SALAH'}  ${t}`)
+report.push(`  bidak di tepi petak (menjorok ke celah): ${onEdge.join(', ') || '-'}`)
+report.push(`  petak biasa tanpa tempat bidak: ${noSpot.join(', ') || '-'}`, `  kepala ular tanpa tempat (bidak tidak berhenti di sana, langsung turun): ${headNoSpot.join(', ') || '-'}`, `  bidak bergeser ke sisi di petak: ${shifted.join(', ')}`)
+report.push('', `NOMOR: dipindah ke sudut lain ${moved.length} petak; label tepi: ${badged.join(', ') || '-'}; papan nama berdiri: ${signed.join(', ') || '-'}; tetap tertutup: ${covered.join(', ') || '-'}`)
+report.push('', `LIDAH: ${SNAKES.map(s => `${s.u.kepala}: ${s.tongue}`).join('; ')}`)
+report.push('', `HIASAN: ${dekoPlaced.length} terpasang (${dekoPlaced.join(' ')})`)
+report.push('', `HIASAN DILEPAS UNTUK TEMPAT BIDAK: ${hiasanLepas.join('; ') || '-'}`)
+report.push('', `PETAK KOSONG DIHIAS: ${emptyDeko.length} (${emptyDeko.join(' ')})`)
+report.push('', `LATAR ${MODE === 'gelut' ? 'HUTAN' : 'TAMAN'}: ${TAMAN.pohon} pohon, ${TAMAN.benda} kelompok benda${TAMAN.mata ? `, ${TAMAN.mata} pasang mata` : ''}`)
+// diagnosis petak tanpa tempat bidak (termasuk kepala ular, tempat bidak berhenti bila memakai Penawar Bisa): celah terbaik dan benda yang paling dekat di titik itu
+if (!TERSIMPAN) for (const n of [...noSpot, ...headNoSpot]) {
+  let best = null
+  for (const [dx, dy] of PAWN_SPOTS) { const d = pawnClearance(n, dx, dy); if (!best || d > best.d) best = { dx, dy, d } }
+  const [x, y] = center(n), c = P3(x + best.dx, y + best.dy, 0), sdf = pawnSdfAt(c)
+  const who = BODIES.filter(b => !b.jalur).map(b => ({ b, d: Math.min(...b.pts.map(p => sdf(p))) })).sort((p, q) => p.d - q.d).slice(0, 3)
+  report.push(`  petak ${n}: celah terbaik ${best.d.toFixed(3)} di (${best.dx.toFixed(2)}, ${best.dy.toFixed(2)}); terdekat ${who.map(w => `${w.b.name} ${w.d.toFixed(3)}`).join(', ')}`)
+}
+report.push('', `BIDAK: jari-jari terbesar ${PAWN_R.toFixed(3)}, alas ${pawnRAt(0).toFixed(3)}, tinggi ${PAWN_TOP.toFixed(2)}`)
+report.push('', `IKON: skala ${ICONS.map(i => `${i.i.petak}=${i.sc.toFixed(2)}`).join(' ')}`)
+
+// bidak contoh
+const PAWN_COL = ['#E8453C', '#3C7BE8', '#F2C230', '#3DB06B', '#9B59D0']
+const KARAKTER = (Q.get('karakter') || '').split(',').filter(Boolean).map(Number)
+TAG = 'bidak'
+BIDAK.forEach((n, k) => {
+  const [x, y] = center(n), g = pawnGroup(PAWN_COL[k % PAWN_COL.length], KARAKTER[k] ?? k)
+  g.position.copy(P3(x, y, 0)); scene.add(g)   // selalu di tengah petak
+  // seperti di permainan: kotak "?" sudah larut dan koin naik di petak yang ditempati
+  scene.children.forEach(o => { if (o.userData.tag === 'kotak' + n) o.visible = false }); for (const k of TOKENS) if (k.petak === n) for (const m of new Set(k.meshes.map(m => m.parent === scene ? m : m.parent))) m.position.y += PAWN_TOP
+})
+document.getElementById('hasil').textContent = report.join('\n')
+
+// pratinjau gelut: munculkan satu jalur seperti saat bidak menginjak petaknya
+if (Q.get('tampil')) showPath(+Q.get('tampil'))
+
+// ---------- kamera ----------
+let KAMERA = null   // tampilan yang sedang dipakai, untuk adegan animasi
+const cam = new THREE.PerspectiveCamera(30, WIDTH / HEIGHT, 0.05, 300)
+if (FOKUS) {
+  const [hk, lb] = FOKUS.split('-').map(Number)
+  const s = SNAKES.find(x => x.u.kepala === hk), L = LADDERS.find(x => x.t.bawah === lb)
+  let best = null, bd = Infinity
+  for (const q of s.S) { const p = q.p.clone(); p.y = L.a.y; const d = segDist(p, L.a, L.b); if (d < bd) { bd = d; best = q } }
+  // close-up: hanya papan, ular ini, dan tangga ini; kamera sejajar tangga, mata sedikit di atas celah
+  scene.traverse(o => { if (o.isMesh && o.userData.tag && !['papan', 'ular' + hk, 'tangga' + lb].includes(o.userData.tag)) o.visible = false })
+  const along = L.b.clone().sub(L.a).normalize()
+  const target = best.p.clone(); target.y = 0.14
+  const dir = L.a.distanceTo(target) < L.b.distanceTo(target) ? along.clone().negate() : along
+  cam.fov = 28; cam.updateProjectionMatrix()
+  cam.position.copy(target).addScaledVector(dir, 1.7).add(V(0, 0.22, 0))
+  cam.lookAt(target)
+  R3.render(scene, cam)
+} else if (LIHAT) {
+  const [x, y, h, tx, ty, th, fov] = LIHAT.split(',').map(Number)
+  cam.fov = fov || 30; cam.updateProjectionMatrix()
+  cam.position.copy(P3(x, y, h)); cam.lookAt(P3(tx, ty, th))
+  R3.render(scene, cam)
+} else {
+  // kamera atas: zoom 1 = seluruh papan; saat diperbesar boleh digeser, tetapi tidak keluar dari bingkai zoom 1
+  const view = { zoom: +(Q.get('zoom') || 1), x: 0, z: 0 }
+  if (Q.get('pusat')) {
+    const [px, py] = Q.get('pusat').split(',').map(Number), p = P3(px, py, 0)
+    const t0 = CAM_MODE === 'atas' ? V(0, 0, 0) : highCamera(cam).userData.fit.t
+    view.x = p.x - t0.x; view.z = p.z - t0.z
+  }
+  const draw = () => {
+    view.zoom = Math.min(ZOOM_MAX, Math.max(1, view.zoom))
+    if (CAM_MODE === 'atas') {
+      const t = Math.tan(cam.fov * Math.PI / 360)
+      const D1 = Math.max(FIT_Z / t, FIT_X / (t * cam.aspect))
+      const hz1 = D1 * t, hx1 = hz1 * cam.aspect, hz = hz1 / view.zoom, hx = hx1 / view.zoom
+      view.x = Math.max(-(hx1 - hx), Math.min(hx1 - hx, view.x))
+      view.z = Math.max(-(hz1 - hz), Math.min(hz1 - hz, view.z))
+      topCamera(cam, view.zoom, view.x, view.z)
+    } else {
+      // titik bidik tetap di atas papan; zoom 1 selalu kembali ke bingkai penuh
+      highCamera(cam, view.zoom, 0, 0)
+      const t0 = cam.userData.fit.t, k = (view.zoom - 1) / (ZOOM_MAX - 1)
+      const f = Math.min(1, k * 3), clamp = (v, a, b) => Math.max(a, Math.min(b, v))
+      view.x = clamp(view.x, (-COLS / 2 - 1 - t0.x) * f, (COLS / 2 + 1 - t0.x) * f)
+      view.z = clamp(view.z, (-NROWS / 2 - t0.z) * f, (NROWS / 2 + 1.2 - t0.z) * f)   // sampai ke barisan pemain yang menunggu di depan papan
+      highCamera(cam, view.zoom, view.x, view.z)
+      KAMERA?.lintasan?.(cam, V(t0.x + view.x, 0, t0.z + view.z))   // gerak kamera khusus, misalnya kamera pembuka
+    }
+    R3.render(scene, cam)
+  }
+  KAMERA = { view, draw }
+  draw()
+  if (INTERACTIVE) {
+    let raf = 0
+    const ask = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; draw() }) }
+    const ground = (cx, cy) => {
+      const r = R3.domElement.getBoundingClientRect()
+      const ray = new THREE.Raycaster(); ray.setFromCamera(new THREE.Vector2((cx - r.left) / r.width * 2 - 1, -((cy - r.top) / r.height) * 2 + 1), cam)
+      return ray.ray.intersectPlane(new THREE.Plane(V(0, 1, 0), 0), V(0, 0, 0))
+    }
+    const zoomAt = (cx, cy, f) => {
+      const a = ground(cx, cy); view.zoom *= f; draw()
+      const b = ground(cx, cy); view.x += a.x - b.x; view.z += a.z - b.z; ask()
+    }
+    const el = R3.domElement, pts = new Map()
+    el.addEventListener('wheel', e => { e.preventDefault(); zoomAt(e.offsetX, e.offsetY, Math.exp(-e.deltaY * 0.0015)) }, { passive: false })
+    el.addEventListener('pointerdown', e => { el.setPointerCapture(e.pointerId); pts.set(e.pointerId, { x: e.offsetX, y: e.offsetY }) })
+    const up = e => pts.delete(e.pointerId)
+    el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up)
+    el.addEventListener('pointermove', e => {
+      const p = pts.get(e.pointerId); if (!p) return
+      if (pts.size === 1) {
+        const a = ground(p.x, p.y), b = ground(e.offsetX, e.offsetY)
+        if (a && b) { view.x += a.x - b.x; view.z += a.z - b.z; ask() }
+      } else if (pts.size === 2) {
+        const [o] = [...pts.entries()].filter(([id]) => id !== e.pointerId).map(([, q]) => q)
+        const d0 = Math.hypot(p.x - o.x, p.y - o.y), d1 = Math.hypot(e.offsetX - o.x, e.offsetY - o.y)
+        if (d0 > 0) zoomAt((e.offsetX + o.x) / 2, (e.offsetY + o.y) / 2, d1 / d0)
+      }
+      p.x = e.offsetX; p.y = e.offsetY
+    })
+    el.addEventListener('dblclick', () => { view.zoom = 1; view.x = 0; view.z = 0; ask() })
+    addEventListener('resize', () => { [WIDTH, HEIGHT] = ukuranLayar(); R3.setSize(WIDTH, HEIGHT); cam.aspect = WIDTH / HEIGHT; cam.updateProjectionMatrix(); ask() })
+  }
+}
+// ---------- panggang: papan jadi disimpan sebagai GLB oleh alat/panggang.mjs, supaya permainan tidak membuatnya ulang ----------
+window.PANGGANG = async (beda, bedaLatar) => {
+  const { siapkan } = await import('./panggang.js')
+  return siapkan({ scene, R3, cam, beda, bedaLatar, SEMBUNYI, ICONS, TOKENS, BOXES, data: {
+    MODE, COLS, NROWS, NT, HIGH_FOV, ZOOM_MAX, CHAR_SCALE, BASE_R, BASE_H, PAWN_COL, PAWN_TOP, spots, hiasanLepas, PATHS: PATHS.map(p => ({ owner: p.owner, petak: p.petak })), FRAME_PTS: FRAME_PTS.map(p => p.toArray()), TUNGGU: TUNGGU.map(p => p.toArray()),
+    SNAKES: SNAKES.map(s => ({ u: { kepala: s.u.kepala, ekor: s.u.ekor }, owner: s.owner, name: s.name, sp: s.sp === SPECIES.sanca ? 'sanca' : 'sawah', S: s.S.map(q => [q.p.x, q.p.y, q.p.z, q.r, q.t].map(v => +v.toFixed(5))) })),
+    LADDERS: LADDERS.map(l => ({ t: l.t, a: l.a.toArray(), b: l.b.toArray(), side: l.side?.toArray?.() })), BOXES: BOXES.map(b => ({ k: b.k, c: b.c.toArray(), s: b.s })), ICONS: ICONS.map(i => ({ i: i.i, sc: i.sc, base: i.base.toArray() })), TOKENS: TOKENS.map(t => ({ owner: t.owner, petak: t.petak, jenis: t.jenis, c: t.c.toArray(), r: t.r })),
+  } })
+}
+window.ADEGAN3D = { scene, cam, R3, HIGH_DIR }; document.title = 'Bengkel siap'
+</script>
+</body>
+</html>

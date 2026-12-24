@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Contoh suara Ular Tangga Nusantara</title>
+<style>
+  :root { --krem: #FFF6E3; --krem-2: #F1E2C4; --tinta: #2E1F16; --tinta-2: #5E4F40; --garis: #C9B48F; --aksen: #A83A20 }
+  * { box-sizing: border-box }
+  body { margin: 0; background: var(--krem); color: var(--tinta); font: 500 16px/1.5 system-ui, sans-serif; padding-bottom: 96px }
+  header, main { max-width: 860px; margin: 0 auto; padding: 0 20px }
+  header { padding-top: 36px }
+  h1 { font-size: 30px; line-height: 1.15; margin: 0 0 8px; text-wrap: balance }
+  h2 { font-size: 21px; margin: 40px 0 6px }
+  p { margin: 0 0 8px; color: var(--tinta-2); max-width: 66ch }
+  fieldset { border: 0; border-top: 2px solid var(--garis); margin: 0; padding: 14px 0 10px; display: grid; grid-template-columns: 190px 1fr; gap: 4px 20px }
+  legend { float: left; padding: 0; font-weight: 700; grid-column: 1 } legend small { display: block; font-weight: 500; color: var(--tinta-2) }
+  .isi { grid-column: 2; min-width: 0 }
+  .baris { display: flex; align-items: center; gap: 8px; min-height: 52px }
+  button { font: 700 15px/1 system-ui, sans-serif; color: var(--tinta); background: var(--krem-2); border: 2px solid var(--tinta); border-radius: 10px; min-height: 44px; min-width: 92px; padding: 0 14px; cursor: pointer }
+  button:hover { background: #E5D0A5 } button:active { transform: translateY(2px) } button[aria-pressed="true"] { background: var(--tinta); color: var(--krem) }
+  :focus-visible { outline: 3px solid #1F5FBF; outline-offset: 2px }
+  label { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; min-height: 44px; cursor: pointer; overflow-wrap: anywhere } input { width: 20px; height: 20px; flex: none; accent-color: var(--aksen); cursor: pointer }
+  label small { display: block; color: var(--tinta-2); line-height: 1.35 } a { color: #1B4F9C; padding: 12px 4px; flex: none }
+  .kaki { position: fixed; inset: auto 0 0; background: var(--tinta); color: var(--krem); padding: 12px 20px; display: flex; gap: 14px; align-items: center; justify-content: center; flex-wrap: wrap } .kaki button { border-color: var(--krem) } .kaki output { min-width: 0 }
+  @media (max-width: 640px) { fieldset { display: block } legend { width: 100%; margin-bottom: 4px } .isi { clear: both } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Contoh suara Ular Tangga Nusantara</h1>
+  <p>Pilih satu calon untuk tiap kejadian, lalu salin pilihannya. Yang sudah terpilih adalah saran awal.</p>
+  <p>Rekaman diputar langsung dari situs asalnya, jadi halaman ini perlu internet. Yang terlalu keras sudah dikecilkan supaya perbandingannya adil. Semua rekaman berlisensi CC0: bebas dipakai, juga untuk komersial, tanpa wajib mencantumkan nama.</p>
+</header>
+<main id="daftar"></main>
+<div class="kaki"><output id="kabar" aria-live="polite">Belum ada yang diputar</output><button id="salin" type="button">Salin pilihan</button></div>
+<script>
+const LOKAL = '../ular-tangga-nusantara/assets/suara/contoh/', FS = 'https://cdn.freesound.org/previews/', OGA = 'https://opengameart.org/sites/default/files/'
+// [nama, keterangan, berkas pratinjau, halaman sumber]
+const buatan = (n, k, f) => [n, k, LOKAL + f]
+const fs = (n, k, id, pemilik) => [n, k, `${FS}${Math.floor(id / 1000)}/${id}_${pemilik}-hq.mp3`, `https://freesound.org/s/${id}/`]
+const oga = (n, k, f, hal) => [n, k, OGA + f, `https://opengameart.org/content/${hal}`]
+const D = [
+  ['Musik', 'Rekaman CC0 dengan warna gamelan atau angklung hampir tidak ada. Calon di bawah adalah yang paling dekat.', [
+    ['M2', 'Papan santai', [
+      buatan('Buatan sendiri', 'Angklung, ukulele, kendang. 34 detik, dapat diperpanjang', 'm2-santai.mp3'),
+      fs('BirdFish Happy Loop', 'Marimba ceria, 18 detik', 425971, 8445580),
+      oga('Jungle Simple Style 1', 'Vibrafon dan marimba', 'audio_preview/junglesimplesyle1.ogg.mp3', 'jungle-simple-style-1'),
+      fs('Blue Sky', 'Ukulele, akordeon, silofon. 94 detik', 639933, 14100637)]],
+    ['M3', 'Papan gelut', [
+      oga('Krakatoa', 'Marimba dan perkusi bernuansa suku', 'audio_preview/Krakatoa.ogg.mp3', 'krakatoa'),
+      oga('Bamboo Blitz', 'Nuansa hutan dan suku', 'audio_preview/bamboo_blitz.ogg.mp3', 'bamboo-blitz'),
+      fs('Tribal Jungle Drum beat', 'Gendang saja, 48 detik', 575447, 2282212)]],
+    ['M1', 'Menu dan lobi', [
+      oga('Happy Vibes', 'Nuansa pulau, santai', 'ruskerdax_-_happy_vibes.mp3', 'happy-vibes'),
+      oga('Tropical Loop', 'Gendang Afrika dan conga', 'audio_preview/tropical.ogg.mp3', 'tropical-loop')]],
+    ['Bahan', 'Potongan gamelan Bali', [
+      fs('Bali Gamelan Xylophone 1', 'Bisa menjadi lapisan musik gelut, 9 detik', 854333, 71257),
+      fs('Bali Gamelan Xylophone 2', '9 detik', 854334, 71257)]]]],
+  ['Dadu dan gerak', '', [
+    ['D2', 'Dadu dikocok', [fs('Dice (3) shake in cup', 'Rekaman asli, 9 detik', 185978, 878622), buatan('Buatan sendiri', 'Dadu dalam batok', 'd2-dadu-kocok.mp3'), fs('dice_shake', 'Gelas plastik, 1 detik', 529816, 10736948)]],
+    ['D4', 'Dadu mendarat', [fs('Dice Roll On Wood', 'Satu dadu di atas kayu', 558204, 3921235), buatan('Buatan sendiri', 'Enam pantulan kayu', 'd4-dadu-mendarat.mp3'), fs('Dice Rolling, wood surface', 'Permukaan kayu', 342202, 3908740)]],
+    ['D5', 'Mendapat angka 6', [buatan('Buatan sendiri', 'Empat denting naik', 'd5-angka-enam.mp3')]],
+    ['B1', 'Lompat per petak', [buatan('Buatan sendiri', 'Enam langkah, nadanya naik', 'b1-lompat-enam-petak.mp3')]],
+    ['B4', 'Ditelan ular', [fs('Cartoon Gulp', 'Gaya kartun', 450624, 9159316), fs('Gulp (1)', 'Lebih pendek', 151234, 140737)]],
+    ['B6', 'Keluar dari ekor', [fs('Pop sound', 'Letupan bibir', 202230, 3725006), fs('Cork Pop', 'Sumbat botol', 882264, 19512113)]],
+    ['B7', 'Terpental', [fs('Boing 2', 'Harpa mulut', 540790, 11537497), fs('Cartoon Boing', 'Lebih panjang', 161122, 2750714)]],
+    ['B8', 'Koin berputar', [fs('Coin Spin 1', '1,9 detik', 485738, 6150892), fs('Spinning Coin', 'Di atas kayu, 2,9 detik', 209462, 3749131)]],
+    ['B10', 'Lidah ular', [fs('hiss2', '0,6 detik', 343927, 950925), fs('Snake Hiss', 'Desis lembut, 3,6 detik', 553374, 3940234)]]]],
+  ['Kartu', '', [
+    ['K1', 'Butiran emas', [fs('Cartoon wink sparkle', '1,3 detik', 511485, 6890478), fs('Sparkling Star 01', '2,8 detik', 462095, 6142149)]],
+    ['K2', 'Kartu didapat', [fs('flipCard', 'Dibalik di atas meja', 84322, 754949), fs('Card', 'Kartu diambil', 638697, 13383190)]],
+    ['K5', 'Kartu dibuka besar', [fs('Whoosh Fast Pass-By', 'Kibasan cepat', 877978, 19512113), fs('Whoosh DN', 'Kibasan pendek', 776017, 16333956)]],
+    ['K6', 'Tersandung', [fs('Cartoon Fall and Thud', 'Jatuh lalu mendarat', 882285, 19512113), fs('Body fall, dirt', 'Rekaman jatuh ke tanah', 504626, 4437257)]],
+    ['K7a', 'Bantal mendarat', [fs('Pillow Impact', '1 detik', 582114, 9756438)]],
+    ['K7b', 'Dengkuran', [fs('SnoreLoop', 'Dapat diulang', 472190, 10005243), fs('Snoring', '3,7 detik', 491961, 10630312)]],
+    ['K8a', 'Kerbau berlari', [fs('Horse Galloping', 'Kuda, nadanya akan diturunkan', 175356, 2861652), fs('Muffled Hooves', 'Kaki kuda teredam', 479691, 2524442)]],
+    ['K8b', 'Suara kerbau', [fs('Water Buffalo', 'Kerbau asli mendengus', 844327, 15895934)]],
+    ['A3', 'Hujan badai', [fs('Heavy Rain Loop', 'Dapat diulang, 15 detik', 624645, 12956617), fs('Heavy Rain Long', '46 detik', 241196, 1653321)]],
+    ['K10', 'Petir', [fs('Thunder Clap 1', 'Satu sambaran', 338091, 4535165), fs('Thunder Clap 2', 'Satu sambaran', 338090, 4535165), fs('Short Thunder Deep', 'Pendek dan dalam', 683420, 14670263)]],
+    ['K11', 'Portal', [fs('Portal Phase Jump', '1,5 detik', 494484, 10496813), fs('the portal', '2,3 detik', 132593, 1553758)]],
+    ['K13', 'Payung terbuka', [fs('Umbrella Open Sound', '1,1 detik', 256481, 2276808), fs('Umbrella Opening', 'Lebih keras', 148918, 2610233)]],
+    ['K14', 'Cermin', [fs('Glass Ting', 'Gelas dipukul', 170237, 3147897)]],
+    ['K15', 'Penawar', [fs('Bubbling Water', 'Tuangan dan gelembung', 875132, 17707799)]],
+    ['K16', 'Sepeda', [fs('Bike Bell', 'Bel sepeda', 81875, 791247), fs('Rotating Bicycle Bell', 'Bel sepeda anak', 188032, 3403708)]],
+    ['K17', 'Ojek', [fs('Scooter drive by', 'Motor lewat, 12 detik', 509522, 1665834), fs('Moped driving by', '15 detik', 166717, 231674), fs('Dirt bike pass by', '7 detik', 450024, 612689)]],
+    ['K18a', 'Peluit kereta', [fs('Steam Whistle', 'Lokomotif tua, 3 detik', 71778, 706955), fs('Steam Whistle, engine', '10 detik', 407394, 5385809)]],
+    ['K18b', 'Roda kereta', [fs('1912 locomotive loop', 'Dapat diulang', 199828, 2814100), fs('Steam Train In Motion', '15 detik', 179349, 544580)]],
+    ['K21', 'Joran', [fs('Fishing reel winding', '2,9 detik', 831928, 11611892), fs('Fly reel slow wind', '5,3 detik', 507077, 8682843)]]]],
+  ['Landmark dan duel', '', [
+    ['L1', 'Ombak Danau Toba', [fs('Ocean Wave', '7,5 detik', 442944, 71257)]],
+    ['L6', 'Mesin klotok', [fs('Diesel engine 1', 'Mesin diesel di feri', 328615, 1402315), fs('Ship Engine River', 'Kapal sungai', 530700, 2282212)]],
+    ['L8', 'Layar pinisi', [fs('Flag Rustle', 'Kain tebal tertiup angin', 870601, 18412227)]],
+    ['L9', 'Komodo', [fs('Crocodilian Growl', 'Tiruan geraman buaya', 825609, 17675403), fs('Alligator Growls', '9,9 detik', 527844, 11431915)]],
+    ['P1', 'Gong pembuka', [fs('Gong 80 cm', '10 detik', 853153, 16161296)]],
+    ['P2', 'Roda permainan', [fs('Bicycle hub ratchet', 'Detik melambat', 459463, 7872308), fs('Ratchet', 'Tiga putaran', 319996, 5440319)]],
+    ['P9', 'Fanfare', [fs('Tada Fanfare A', '1,7 detik', 397355, 4284968)]],
+    ['F1a', 'Pita putus', [fs('cloth rip', '0,5 detik', 507756, 9742122)]],
+    ['F1b', 'Sorakan', [fs('Small Audience Cheer', 'Penonton kecil', 863035, 15176424), fs('Small crowd cheering', 'Sekitar 300 orang', 400590, 3372256)]]]]]
+
+// Keras suara tiap berkas (LUFS, hasil ukur). Berkas yang keras dikecilkan supaya perbandingannya adil.
+const KERAS = {425971:-13.7,639933:-12.7,575447:-12.8,854333:-14.4,854334:-16.6,185978:-29.9,529816:-28.2,558204:-25.2,342202:-38.8,450624:-10.5,151234:-24.5,202230:-22.8,882264:-21.3,540790:-18.1,161122:-37.5,485738:-21.8,209462:-30.2,343927:-22.8,553374:-32.8,511485:-38.6,462095:-12.6,84322:-30.8,638697:-22.4,877978:-16.2,776017:-18.5,882285:-17.7,504626:-23.8,582114:-23,472190:-34,491961:-38.7,175356:-32.1,479691:-27.2,844327:-36,624645:-30.4,241196:-19,338091:-12.1,338090:-11.5,683420:-27.8,494484:-18.6,132593:-12,256481:-20.6,148918:-28.8,170237:-29.8,875132:-25.8,81875:-28.2,188032:-15.5,509522:-29.8,166717:-19.3,450024:-19.2,71778:-19,407394:-16.2,199828:-29.1,179349:-23.8,831928:-37.7,507077:-25.9,442944:-15.6,328615:-16.7,530700:-14.4,870601:-26.9,825609:-12.1,527844:-21.5,853153:-22.1,459463:-28.4,319996:-23.4,397355:-17.9,507756:-21.3,863035:-27.3,400590:-24.9,'m2-santai':-17.6,'d4-dadu-mendarat':-23.4,'d2-dadu-kocok':-21.1,'d5-angka-enam':-14.8,'b1-lompat-enam-petak':-17.8,'junglesimplesyle1.ogg':-34.8,'Krakatoa.ogg':-16.3,'bamboo_blitz.ogg':-16.4,'ruskerdax_-_happy_vibes':-9.7,'tropical.ogg':-9.3}
+const volume = url => Math.min(1, 10 ** ((-26 - KERAS[url.split('/').pop().replace('.mp3', '').replace(/_\d+-hq$/, '')]) / 20))
+const el = (t, a = {}, ...anak) => { const x = document.createElement(t); for (const k in a) k in x ? x[k] = a[k] : x.setAttribute(k, a[k]); x.append(...anak); return x }
+const kabar = document.getElementById('kabar'), A = new Audio()
+let kini = null
+const henti = () => { A.pause(); if (kini) { kini.b.textContent = 'Putar'; kini.b.setAttribute('aria-pressed', 'false') } kini = null }
+A.onplaying = () => { if (kini) kabar.textContent = 'Memutar ' + kini.n }
+A.onended = () => { const n = kini?.n; henti(); kabar.textContent = 'Selesai: ' + n }
+A.onerror = () => { const n = kini?.n; if (!n) return; henti(); kabar.textContent = n + ' gagal dimuat. Periksa internet, lalu coba lagi.' }
+for (const [judul, ket, baris] of D) {
+  const s = el('section', {}, el('h2', { textContent: judul })); if (ket) s.append(el('p', { textContent: ket }))
+  for (const [kode, nama, calon] of baris) {
+    const isi = el('div', { className: 'isi' })
+    calon.forEach(([n, k, url, hal], i) => {
+      const b = el('button', { type: 'button', textContent: 'Putar', 'aria-label': `Putar ${n} untuk ${nama}`, 'aria-pressed': 'false' })
+      b.onclick = () => { const sama = kini?.b === b; henti(); if (sama) { kabar.textContent = 'Dihentikan'; return } kini = { b, n }; b.textContent = 'Berhenti'; b.setAttribute('aria-pressed', 'true'); kabar.textContent = 'Memuat ' + n; A.src = url; A.volume = volume(url); A.play().catch(() => {}) }
+      const r = el('div', { className: 'baris' }, b, el('label', {}, el('input', { type: 'radio', name: kode, value: n, checked: !i }), el('span', {}, n, el('small', { textContent: k }))))
+      if (hal) r.append(el('a', { href: hal, target: '_blank', rel: 'noopener', textContent: 'Sumber', 'aria-label': `Sumber ${n}` }))
+      isi.append(r)
+    })
+    const tidak = el('div', { className: 'baris' }, el('label', {}, el('input', { type: 'radio', name: kode, value: 'cari lagi' }), el('span', { textContent: 'Tidak ada yang cocok' })))
+    isi.append(tidak); s.append(el('fieldset', {}, el('legend', {}, nama, el('small', { textContent: kode })), isi))
+  }
+  document.getElementById('daftar').append(s)
+}
+document.getElementById('salin').onclick = async () => {
+  const t = [...document.querySelectorAll('input:checked')].map(i => `${i.name}: ${i.value}`).join('\n')
+  try { await navigator.clipboard.writeText(t); kabar.textContent = 'Pilihan tersalin. Tempel di obrolan.' } catch { prompt('Salin teks ini:', t) }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Contoh suara putaran kedua: Ular Tangga Nusantara</title>
+<style>
+  :root { --krem: #FFF6E3; --krem-2: #F1E2C4; --tinta: #2E1F16; --tinta-2: #5E4F40; --garis: #C9B48F; --aksen: #A83A20 }
+  * { box-sizing: border-box }
+  body { margin: 0; background: var(--krem); color: var(--tinta); font: 500 16px/1.5 system-ui, sans-serif; padding-bottom: 96px }
+  header, main { max-width: 860px; margin: 0 auto; padding: 0 20px }
+  header { padding-top: 36px }
+  h1 { font-size: 30px; line-height: 1.15; margin: 0 0 8px; text-wrap: balance }
+  h2 { font-size: 21px; margin: 40px 0 6px }
+  p { margin: 0 0 8px; color: var(--tinta-2); max-width: 66ch }
+  fieldset { border: 0; border-top: 2px solid var(--garis); margin: 0; padding: 14px 0 10px; display: grid; grid-template-columns: 190px 1fr; gap: 4px 20px }
+  legend { float: left; padding: 0; font-weight: 700; grid-column: 1 } legend small { display: block; font-weight: 500; color: var(--tinta-2) }
+  .isi { grid-column: 2; min-width: 0 }
+  .baris { display: flex; align-items: center; gap: 8px; min-height: 52px }
+  button { font: 700 15px/1 system-ui, sans-serif; color: var(--tinta); background: var(--krem-2); border: 2px solid var(--tinta); border-radius: 10px; min-height: 44px; min-width: 92px; padding: 0 14px; cursor: pointer }
+  button:hover { background: #E5D0A5 } button:active { transform: translateY(2px) } button[aria-pressed="true"] { background: var(--tinta); color: var(--krem) }
+  :focus-visible { outline: 3px solid #1F5FBF; outline-offset: 2px }
+  label { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; min-height: 44px; cursor: pointer; overflow-wrap: anywhere } input { width: 20px; height: 20px; flex: none; accent-color: var(--aksen); cursor: pointer }
+  label small { display: block; color: var(--tinta-2); line-height: 1.35 } a { color: #1B4F9C; padding: 12px 4px; flex: none }
+  .kaki { position: fixed; inset: auto 0 0; background: var(--tinta); color: var(--krem); padding: 12px 20px; display: flex; gap: 14px; align-items: center; justify-content: center; flex-wrap: wrap } .kaki button { border-color: var(--krem) } .kaki output { min-width: 0 }
+  @media (max-width: 640px) { fieldset { display: block } legend { width: 100%; margin-bottom: 4px } .isi { clear: both } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Contoh suara putaran kedua</h1>
+  <p>Hanya kejadian yang di putaran pertama belum cocok. Pilih satu calon untuk tiap kejadian, lalu salin pilihannya. Yang sudah terpilih adalah saran awal.</p>
+  <p>Rekaman diputar langsung dari situs asalnya, jadi halaman ini perlu internet. Yang terlalu keras sudah dikecilkan supaya perbandingannya adil. Semua rekaman berlisensi CC0: bebas dipakai, juga untuk komersial, tanpa wajib mencantumkan nama.</p>
+</header>
+<main id="daftar"></main>
+<div class="kaki"><output id="kabar" aria-live="polite">Belum ada yang diputar</output><button id="salin" type="button">Salin pilihan</button></div>
+<script>
+const LOKAL = '../ular-tangga-nusantara/assets/suara/contoh/', FS = 'https://cdn.freesound.org/previews/', OGA = 'https://opengameart.org/sites/default/files/'
+// [nama, keterangan, berkas pratinjau, halaman sumber]
+const buatan = (n, k, f) => [n, k, LOKAL + f]
+const fs = (n, k, id, pemilik) => [n, k, `${FS}${Math.floor(id / 1000)}/${id}_${pemilik}-hq.mp3`, `https://freesound.org/s/${id}/`]
+const oga = (n, k, f, hal) => [n, k, OGA + f, `https://opengameart.org/content/${hal}`]
+const D = [
+  ['Musik tegang', 'Dua lagu buatan sendiri sudah terpasang di game, jadi bisa langsung dicoba di papan gelut dan saat duel.', [
+    ['M3', 'Papan gelut', [
+      buatan('Buatan sendiri', 'Gamelan tegang: bedug, bilah logam bersahutan, angklung. 30 detik', 'm3-gelut-tegang.mp3'),
+      fs('Taiko Body Vocal Beat', 'Bedug dan suara orang, 38 detik', 625518, 2282212),
+      oga('Bamboo Blitz', 'Pilihanmu di putaran pertama', 'audio_preview/bamboo_blitz.ogg.mp3', 'bamboo-blitz')]],
+    ['M4', 'Duel', [
+      buatan('Buatan sendiri', 'Detak jantung dan ketukan kayu cepat, nadanya makin naik. 25 detik', 'm4-duel-tegang.mp3'),
+      fs('Fight Music Synth Tense Loop', 'Synthesizer, 97 detik', 676998, 12064174),
+      fs('Taiko Drumloop 003', 'Bedug saja, 10 detik', 491279, 4882128)]],
+    ['K8a', 'Kerbau berlari', [
+      buatan('Buatan sendiri', 'Gendang makin rapat selama 5 detik, ditutup gong', 'k8a-kerbau-tegang.mp3'),
+      fs('Taiko Drumloop 001', 'Bedug, 8 detik', 491277, 4882128)]],
+    ['Bahan', 'Bilah gamelan Jawa asli', [
+      fs('demung 7', 'Rekaman demung, dapat menggantikan bilah buatan di musik gelut', 487743, 8348052),
+      fs('demung 5', '4,3 detik', 487741, 8348052),
+      fs('demung 1', '3,9 detik', 487736, 8348052)]]]],
+  ['Dadu dan kartu', '', [
+    ['D2', 'Dadu dikocok', [fs('Dice Shaking in Hand', 'Dua dadu di tangan, 1,1 detik', 629983, 12715066), fs('diceshake', 'Tiga dadu plastik di tangan, 1,1 detik', 147530, 2641011), fs('Shaking Dice handful', 'Segenggam dadu, 6,9 detik', 662324, 14526387)]],
+    ['K7a', 'Bantal mendarat', [fs('Pillow Flump', '0,6 detik', 728541, 15822518), fs('Loud Pillow Hit 2', 'Lebih keras', 388035, 7280678), fs('Soft Impact Pillow Hit', '0,4 detik', 872227, 19256798)]],
+    ['K7b', 'Dengkuran pendek', [fs('SNORING', 'Gaya kartun, 5,5 detik, akan dipotong', 774670, 13090201), fs('Fast Snore', 'Gaya kartun, cepat, 5 detik, akan dipotong', 108519, 1338699), fs('Ronquidos', 'Dengkuran asli, 0,7 detik', 392510, 7301889)]],
+    ['K8b', 'Napas berat kerbau', [fs('heavy_breathing_beast', 'Makhluk besar, 7 detik', 844096, 18419352), fs('Cow Breath 1', 'Sapi asli, 0,9 detik', 233138, 4056007), fs('Beast Breath', '0,8 detik', 676477, 2578040), fs('Mule Breaths', 'Bagal asli dari dekat, 5,3 detik', 832102, 15895934)]],
+    ['K15', 'Penawar: benda ditusuk', [fs('Knife Stab Melon', '1 detik', 344404, 4986214), fs('Large Swede Stab', '0,8 detik', 385966, 4705955), fs('Bell Pepper Stab', '1,3 detik', 757508, 6812548)]],
+    ['K18a', 'Pembuka pengumuman kereta', [buatan('Buatan sendiri', 'Empat nada bergema, 4 detik', 'k18a-pembuka-stasiun.mp3'), fs('Announcement Chime', 'Empat nada naik, 4,4 detik', 879805, 19512113), fs('Subway Station Chime', '2,7 detik', 419491, 4284968)]],
+    ['K18b', 'Sambungan rel', [fs('Train Track Joints Slow', 'Direkam di atas rel, dapat diulang', 474977, 10102903), fs('TravellingOnMetroTrain', 'Dari dalam kereta, 20 detik', 207134, 2568776)]]]],
+  ['Landmark, duel, dan akhir', '', [
+    ['L6', 'Mesin klotok', [fs('Generator Running Loop', 'Kasar dan bergetar, 16 detik', 883870, 19512113), fs('Tractor idling', 'Traktor diam', 149193, 2688492), fs('MB trac idle', 'Traktor diesel diam', 440508, 350569)]],
+    ['P1', 'Pembuka duel', [fs('Boxing Bell/Trip Gong', 'Lonceng ring asli, 3,7 detik', 871008, 8171873), fs('Magyar gong', 'Gong', 537206, 3797507), fs('Battle_horn_1', 'Terompet perang', 392180, 4478330)]],
+    ['F1b', 'Tepuk tangan saja', [fs('lightapplause', 'Direkam di studio, 6,5 detik', 455580, 8644110), fs('Small applause', '4,5 detik', 462362, 9159316), fs('Short applause', 'Anak-anak bertepuk tangan, 3,7 detik', 529455, 11653850)]]]]]
+
+// Keras suara tiap berkas (LUFS, hasil ukur). Berkas yang keras dikecilkan supaya perbandingannya adil.
+const KERAS = {108519:-30,147530:-11.1,149193:-21,207134:-26.8,233138:-25.2,344404:-42.9,385966:-23.5,388035:-22.3,392180:-18.8,392510:-40.8,419491:-19.2,440508:-22.7,455580:-19.1,462362:-20.1,474977:-23.1,487736:-22.3,487741:-18.8,487743:-15.7,491277:-18.3,491279:-17.5,529455:-19.1,537206:-9.9,625518:-12.2,629983:-31.9,662324:-26.4,676477:-18.8,676998:-14.2,728541:-14.8,757508:-21.5,774670:-34.7,832102:-36.3,844096:-22.2,871008:-14.6,872227:-28.7,879805:-19.7,883870:-19.6,'k8a-kerbau-tegang':-12.3,'m3-gelut-tegang':-13.1,'m4-duel-tegang':-12.9,'bamboo_blitz.ogg':-16.4,'k18a-pembuka-stasiun':-13.2}
+const volume = url => Math.min(1, 10 ** ((-26 - KERAS[url.split('/').pop().replace('.mp3', '').replace(/_\d+-hq$/, '')]) / 20))
+const el = (t, a = {}, ...anak) => { const x = document.createElement(t); for (const k in a) k in x ? x[k] = a[k] : x.setAttribute(k, a[k]); x.append(...anak); return x }
+const kabar = document.getElementById('kabar'), A = new Audio()
+let kini = null
+const henti = () => { A.pause(); if (kini) { kini.b.textContent = 'Putar'; kini.b.setAttribute('aria-pressed', 'false') } kini = null }
+A.onplaying = () => { if (kini) kabar.textContent = 'Memutar ' + kini.n }
+A.onended = () => { const n = kini?.n; henti(); kabar.textContent = 'Selesai: ' + n }
+A.onerror = () => { const n = kini?.n; if (!n) return; henti(); kabar.textContent = n + ' gagal dimuat. Periksa internet, lalu coba lagi.' }
+for (const [judul, ket, baris] of D) {
+  const s = el('section', {}, el('h2', { textContent: judul })); if (ket) s.append(el('p', { textContent: ket }))
+  for (const [kode, nama, calon] of baris) {
+    const isi = el('div', { className: 'isi' })
+    calon.forEach(([n, k, url, hal], i) => {
+      const b = el('button', { type: 'button', textContent: 'Putar', 'aria-label': `Putar ${n} untuk ${nama}`, 'aria-pressed': 'false' })
+      b.onclick = () => { const sama = kini?.b === b; henti(); if (sama) { kabar.textContent = 'Dihentikan'; return } kini = { b, n }; b.textContent = 'Berhenti'; b.setAttribute('aria-pressed', 'true'); kabar.textContent = 'Memuat ' + n; A.src = url; A.volume = volume(url); A.play().catch(() => {}) }
+      const r = el('div', { className: 'baris' }, b, el('label', {}, el('input', { type: 'radio', name: kode, value: n, checked: !i }), el('span', {}, n, el('small', { textContent: k }))))
+      if (hal) r.append(el('a', { href: hal, target: '_blank', rel: 'noopener', textContent: 'Sumber', 'aria-label': `Sumber ${n}` }))
+      isi.append(r)
+    })
+    const tidak = el('div', { className: 'baris' }, el('label', {}, el('input', { type: 'radio', name: kode, value: 'cari lagi' }), el('span', { textContent: 'Tidak ada yang cocok' })))
+    isi.append(tidak); s.append(el('fieldset', {}, el('legend', {}, nama, el('small', { textContent: kode })), isi))
+  }
+  document.getElementById('daftar').append(s)
+}
+document.getElementById('salin').onclick = async () => {
+  const t = [...document.querySelectorAll('input:checked')].map(i => `${i.name}: ${i.value}`).join('\n')
+  try { await navigator.clipboard.writeText(t); kabar.textContent = 'Pilihan tersalin. Tempel di obrolan.' } catch { prompt('Salin teks ini:', t) }
+}
+</script>
+</body>
+</html>

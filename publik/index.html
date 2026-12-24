@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<base href="/ular-tangga/">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Game Keluarga</title>
+<meta name="description" content="Main bersama 2 sampai 5 orang: papan di satu layar, kendali di HP masing-masing.">
+<link rel="icon" href="./png/siap/wajah-3.webp">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;700;800&display=block" rel="stylesheet">
+<link rel="stylesheet" href="kartu.css">
+<link rel="stylesheet" href="layar.css">
+<link rel="stylesheet" href="/utama.css">
+<script type="module" src="/utama.js"></script>
+</head>
+<body>
+<div id="papan"></div>
+<main id="layar" class="tv" aria-live="off"></main>
+<div id="putus" role="status" hidden>Koneksi terputus. Menyambung lagi.</div>
+<dialog id="cara" aria-labelledby="cara-judul"><h2 class="judul" id="cara-judul">Cara ikut dari HP</h2><ol><li>Tekan <b>Buat ruang main</b> di layar ini.</li><li>Pindai kode QR yang muncul dengan kamera HP.</li><li>Isi nama, lalu tekan <b>Gabung</b>. Pemain pertama menjadi ketua.</li></ol><form method="dialog"><button class="tbl emas">Mengerti</button></form></dialog>
+<dialog id="lain" aria-labelledby="lain-judul"><h2 class="judul" id="lain-judul">Tampilkan ruang yang sudah ada</h2><p>Untuk keluarga di rumah lain: papan yang sama tampil di layar ini.</p><form id="lain-isi"><label for="lain-kode">Kode ruang</label><input id="lain-kode" name="kode" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" required pattern="[A-Za-z]{4}"><p id="lain-salah" role="alert"></p><div><button class="tbl emas">Tampilkan papan</button><button class="tbl garis" type="button" id="lain-batal">Batal</button></div></form></dialog>
+<dialog id="tutorial" aria-label="Cara main"><button class="silang" type="button" id="tutorial-tutup" aria-label="Tutup cara main"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" fill="none" stroke="currentColor" stroke-width="3.500" stroke-linecap="round"/></svg></button>
+<div class="geser" tabindex="0" role="group" aria-label="Cara main, geser ke kiri atau kanan">
+  <section aria-label="Halaman 1 dari 3"><div class="peraga"><div class="laptop"><img alt="Layar laptop yang menampilkan papan ular tangga dan daftar pemain" width="1600" height="900" loading="lazy" src="/tutorial/papan.webp"></div></div><h2 class="judul">Laptop jadi papan bersama</h2><p>Papan dan semua kejadian tampil di layar ini. Taruh di tempat yang terlihat semua pemain, atau sambungkan ke TV.</p></section>
+  <section aria-label="Halaman 2 dari 3"><div class="peraga"><img class="ponsel" alt="Layar HP untuk mengisi nama" width="780" height="1560" loading="lazy" src="/tutorial/hp-gabung.webp"><img class="ponsel" alt="Layar HP untuk mengocok dadu" width="780" height="1560" loading="lazy" src="/tutorial/hp-dadu.webp"><img class="ponsel" alt="Layar HP untuk memakai atau menyimpan kartu" width="780" height="1560" loading="lazy" src="/tutorial/hp-kartu.webp"></div><h2 class="judul">HP jadi alat main tiap orang</h2><p>Pindai kode QR dengan kamera HP, lalu isi nama. Kocok dadu, pakai kartu, dan berduel dari HP masing-masing.</p></section>
+  <section aria-label="Halaman 3 dari 3"><div class="peraga"><div class="laptop"><img alt="Layar laptop yang menampilkan papan" width="1600" height="900" loading="lazy" src="/tutorial/papan.webp"></div><img class="ponsel" alt="Layar HP yang sedang mendapat giliran" width="780" height="1560" loading="lazy" src="/tutorial/hp-dadu.webp"></div><h2 class="judul">Kocok di HP, lihat di laptop</h2><p>HP bergetar saat giliranmu. Kocok dadu di HP, lalu lihat bidakmu berjalan di layar ini. Pemain pertama yang bergabung menjadi ketua, dan ia bisa memulai permainan dari HP.</p></section>
+</div>
+<div class="langkah"><button class="tbl garis" type="button" id="tutorial-kembali">Kembali</button><span class="titik" role="status"></span><button class="tbl emas" type="button" id="tutorial-lanjut" autofocus>Lanjut</button></div></dialog>
+<dialog id="keluar" aria-labelledby="keluar-judul" aria-describedby="keluar-teks"><h2 class="judul" id="keluar-judul"></h2><p id="keluar-teks"></p><div class="aksi"><button class="tbl akhiri" type="button" id="keluar-ya"></button><button class="tbl garis" type="button" id="keluar-batal"></button></div></dialog>
+</body>
+</html>

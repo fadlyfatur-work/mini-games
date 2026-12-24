@@ -1,0 +1,16 @@
+/* Muka kartu yang dipotret alat/muka-kartu.mjs. Warnanya dari publik/ular-tangga/kartu.css. Ukuran kartu 300 x 430; .kecil 168 x 286 untuk dua kartu berdampingan. */
+html, body { background: transparent !important; margin: 0; overflow: visible }
+.bingkai { position: absolute; left: 0; top: 0; padding: 10px } .bingkai.kecil { padding: 6px }
+.kartu, .kartu * { box-sizing: border-box }
+.kartu { --k: var(--bantu); --kt: var(--bantu-tua); --km: var(--bantu-muda); position: relative; width: 300px; height: 430px; border-radius: 24px; padding: 10px; background: var(--k); box-shadow: inset 0 -7px 0 var(--kt), 0 0 0 3px var(--garis-tinta) }
+.kartu.serang { --k: var(--serang); --kt: var(--serang-tua); --km: var(--serang-muda) }
+.kartu.tahan { --k: var(--tahan); --kt: var(--tahan-tua); --km: var(--tahan-muda) }
+.kartu.bencana { --k: var(--bencana); --kt: var(--bencana-tua); --km: var(--bencana-muda) }
+.isi { color: var(--tinta); height: calc(100% - 7px); border-radius: 16px; background: var(--krem); padding: 10px }
+.seni { position: relative; height: 236px; border-radius: 12px; background: var(--km); overflow: hidden } .seni img { width: 100%; height: 100%; display: block; object-fit: contain }
+.kelompok { position: absolute; left: 8px; top: 8px; padding: 3px 9px 4px; border-radius: 8px; background: var(--krem); color: var(--kt); font: 800 13px/1 Nunito, sans-serif }
+.nama { font: 400 31px/1 "Lilita One", system-ui, sans-serif; margin: 12px 4px 0; white-space: nowrap }
+.langka { position: absolute; right: -6px; top: 22px; padding: 5px 12px 6px 14px; border-radius: 8px 4px 4px 8px; background: var(--emas); color: #3A2405; font: 800 13px/1 Nunito, sans-serif; box-shadow: inset 0 -3px 0 var(--emas-tua), 0 0 0 2px var(--garis-tinta) }
+.kecil .kartu { width: 168px; height: 286px; border-radius: 15px; padding: 6px; box-shadow: inset 0 -5px 0 var(--kt), 0 0 0 2px var(--garis-tinta) }
+.kecil .isi { height: calc(100% - 4px); border-radius: 10px; padding: 5px } .kecil .seni { height: 84px; border-radius: 8px }
+.kecil .kelompok { left: 4px; top: 4px; padding: 2px 6px 3px; font-size: 11px } .kecil .langka { right: -4px; top: 12px; padding: 3px 7px 4px 8px; font-size: 11px } .kecil .nama { font-size: 18px; margin: 6px 2px 0 }

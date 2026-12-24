@@ -1,0 +1,10 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "mini-games",
+  "main": "src/worker.ts",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "publik", "binding": "ASSETS", "run_worker_first": ["/api/*", "/gabung", "/gabung/*", "/layar/*", "/nonton/*"] },
+  "durable_objects": { "bindings": [{ "name": "RUANG", "class_name": "Ruang" }] },
+  // paket gratis hanya menyediakan Durable Object berbasis SQLite
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Ruang"] }]
+}

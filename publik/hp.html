@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<base href="/ular-tangga/">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=overlays-content">
+<meta name="theme-color" content="#F4EEE3">
+<title>Game Keluarga di HP</title>
+<link rel="icon" href="./png/siap/wajah-3.webp">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kartu.css">
+<link rel="stylesheet" href="layar.css">
+<link rel="stylesheet" href="/hp.css">
+<script type="importmap">{ "imports": { "three": "/ular-tangga/vendor/three.module.js" } }</script>
+<script type="module" src="/hp.js"></script>
+</head>
+<body>
+<div class="hp" id="hp"><div class="layar">
+  <header class="atas"><span id="ruang">Game Keluarga</span><button type="button" id="jeda" hidden>Jeda</button><button type="button" id="keluar" hidden>Keluar</button><span id="sinyal"></span></header>
+  <main id="isi"></main>
+  <section id="dadu" aria-label="Kocok dadu" hidden>
+    <div id="dadu-kepala"></div>
+    <h1 class="judul" id="dadu-judul" aria-live="polite">Kocok dadumu</h1>
+    <p id="dadu-ket"></p>
+    <div class="nampan"><canvas id="kanvas" aria-hidden="true"></canvas><span id="dadu-angka" hidden></span>
+      <button type="button" id="tanya-tenaga" aria-label="Penjelasan bar tenaga" aria-haspopup="dialog">?</button>
+      <div class="tenaga" id="tenaga" role="img" aria-label="Bar tenaga: lemah di kiri, sedang di tengah, kuat di kanan"><span></span><span></span><span></span><i></i></div></div>
+    <button class="tombol utama kocok" id="kocok" type="button">Tahan untuk mengocok</button>
+  </section>
+  <div id="kabar-hp" role="status"></div>
+</div></div>
+<dialog id="apa-tenaga" aria-labelledby="judul-tenaga"><h2 class="judul" id="judul-tenaga">Bar tenaga</h2><p>Tahan dadu, lalu lepaskan saat penanda ada di warna yang kamu mau. Peluang angkanya bertambah 15%.</p><ul class="arti-tenaga"><li><i></i><b>Lemah</b>angka 1 dan 2</li><li><i></i><b>Sedang</b>angka 3 dan 4</li><li><i></i><b>Kuat</b>angka 5 dan 6</li></ul><form method="dialog"><button class="tombol emas">Mengerti</button></form></dialog>
+<dialog id="tanya-keluar" aria-labelledby="judul-keluar"><h2 class="judul" id="judul-keluar">Keluar dari permainan?</h2><p>Permainan tetap berjalan dan sistem memainkan bidakmu. Kamu bisa kembali kapan saja dari HP ini.</p><button class="tombol emas" type="button" id="tetap">Tetap bermain</button><button class="tombol kedua" type="button" id="ya-keluar">Keluar</button></dialog>
+</body>
+</html>

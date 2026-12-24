@@ -1,0 +1,26 @@
+/* Kartu power-up Ular Tangga Nusantara: dipakai kartu.html dan antarmuka.html */
+/* Warna kelompok: satu warna per kelompok kartu, karena kelompok menentukan aturan
+   (kartu Tahan hanya menjawab kartu Serang). Emas hanya untuk kelangkaan dan punggung kartu,
+   sama dengan kotak "?" di papan tempat kartu didapat. */
+:root {
+  --tinta: #3A2A1E; --tinta-2: #5A4636; --krem: #FFF6E0; --alas: #F4EEE3;
+  --serang: #D9553B; --serang-tua: #A63A25; --serang-muda: #FBE1D6;
+  --tahan: #3B86C6; --tahan-tua: #285F91; --tahan-muda: #DCEBF7;
+  --bantu: #4E9F3D; --bantu-tua: #35722A; --bantu-muda: #DFF0D6;
+  --bencana: #6B57A5; --bencana-tua: #46367A; --bencana-muda: #E4DEF2;  /* ungu badai: satu-satunya rona yang belum dipakai kelompok lain */
+  --emas: #F2B632; --emas-tua: #B9780F;
+  --garis-tinta: #2E1F16;  /* sama dengan garis tepi model 3D (finishing.js); hanya untuk lempeng yang bisa dipegang: kartu, tombol, panel */
+}
+/* kartu: mukanya satu gambar (alat/muka-kartu.mjs) dengan tepi 10 di sekeliling kartu 300 x 430, atau 6 di sekeliling 168 x 286 untuk .kecil. Di atasnya hanya teks efek. */
+.kartu, .kartu *, .punggung { box-sizing: border-box }
+.kartu { --kt: var(--bantu-tua); position: relative; width: 300px; height: 430px; border-radius: 24px; background: var(--krem) }
+.kartu.serang { --kt: var(--serang-tua) } .kartu.tahan { --kt: var(--tahan-tua) } .kartu.bencana { --kt: var(--bencana-tua) }
+.muka-kartu { position: absolute; left: calc(100% * -10 / 300); top: calc(100% * -10 / 430); width: calc(100% * 320 / 300); height: calc(100% * 450 / 430); max-width: none; display: block }
+.kartu > .teks { position: absolute; left: 8%; right: 8%; top: 70.7%; bottom: 5.6%; display: flex; flex-direction: column; text-align: left }
+.efek { margin: 0; color: var(--tinta-2); font-size: 15.5px; line-height: 1.38 }
+.catatan { margin: auto 0 0; color: var(--kt); font: 800 13px/1.2 Nunito, sans-serif }
+.kartu.kecil { width: 100%; height: auto; aspect-ratio: 168 / 286; border-radius: 15px }
+.kecil .muka-kartu { left: calc(100% * -6 / 168); top: calc(100% * -6 / 286); width: calc(100% * 180 / 168); height: calc(100% * 298 / 286) }
+.kartu.kecil .teks { left: 8%; right: 7%; top: 43.5%; bottom: 5.5% } .kartu.kecil .efek { font-size: 13px; line-height: 1.2 } .kartu.kecil .catatan { font-size: 12px }
+
+.punggung { width: 300px; height: 430px; border-radius: 24px; display: block; box-shadow: 0 0 0 3px var(--garis-tinta) }

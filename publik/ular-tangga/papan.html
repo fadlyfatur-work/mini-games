@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Ular Tangga Nusantara · Papan</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;700;800&display=block" rel="stylesheet">
+<style>
+  html, body { margin: 0; background: #8FC96B; overflow: hidden }
+  canvas { display: block; touch-action: none }
+  #suasana { position: fixed; inset: 0; pointer-events: none; display: none }
+  .gelut #suasana { display: block; background: radial-gradient(ellipse 62% 78% at 50% 50%, rgba(0,0,0,0) 62%, rgba(10,18,16,0.35) 82%, rgba(6,12,10,0.7) 100%) }
+</style>
+<link rel="icon" href="data:,">
+<script type="importmap">{ "imports": { "three": "./vendor/three.module.js" } }</script>
+</head>
+<body data-gambar="siap">
+<canvas id="c"></canvas>
+<div id="suasana"></div>
+<script type="module">
+// Papan permainan, dibuka di dalam index.html. Bentuk papan dimuat dari aset/papan/*.glb.gz (dibuat bengkel.html); berkas ini hanya
+// memasang cahaya, kamera, pemain, dan animasi. Alamat: ?mode=santai|gelut &papan=1..4 &laju=N (mempercepat jam, untuk uji)
+import * as THREE from 'three'
+import { layarMuat, NAMA } from './muat.js'
+import { muatPapan } from './muat-papan.js'
+import { hemat, resolusi } from './hemat.js'
+import { roundedProfile } from './alat-bentuk.js'
+
+const kabari = m => { if (window.parent !== window) window.parent.postMessage({ papan: m }, location.origin) }
+for (const j of ['error', 'unhandledrejection']) addEventListener(j, () => { if (!window.PAPAN) kabari({ gagal: true }) })
+const PEMAIN = window.parent.PEMAIN_PAPAN ?? [1, 3, 5].map(i => ({ nama: NAMA[i], karakter: i }))   // dari halaman induk, bukan alamat, supaya nama tidak tersimpan di riwayat
+const MUAT = layarMuat(PEMAIN.map(p => NAMA[p.karakter])), TAHAP = window.TAHAP = []
+async function tahap(persen) { TAHAP.push([Math.round(persen), Math.round(performance.now())]); kabari({ muat: persen }); (await MUAT).maju(persen); await new Promise(r => setTimeout(r, 20)) }
+const Q = new URLSearchParams(location.search), MODE = Q.get('mode') === 'gelut' ? 'gelut' : 'santai', NOMOR = Math.min(4, Math.max(1, +Q.get('papan') || 1)), SEMBUNYI = MODE === 'gelut'
+document.body.classList.toggle('gelut', SEMBUNYI)
+const V = (x, y, z) => new THREE.Vector3(x, y, z)
+
+// ---------- penggambar ----------
+const R3 = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true, powerPreference: 'high-performance' })
+R3.outputColorSpace = THREE.SRGBColorSpace; R3.toneMapping = THREE.NoToneMapping
+R3.shadowMap.enabled = true; R3.shadowMap.type = THREE.PCFSoftShadowMap
+const scene = new THREE.Scene(); scene.background = new THREE.Color(SEMBUNYI ? '#1B261D' : '#8FC96B')
+
+// lingkungan lembut untuk pantulan vinil: langit biru muda di atas, tanah hangat di bawah
+{
+  const env = new THREE.Scene(), g = new THREE.SphereGeometry(10, 48, 24), col = []
+  const top = new THREE.Color('#BFE2FF'), mid = new THREE.Color('#FFFFFF'), bot = new THREE.Color('#D8C6A4')
+  const p = g.attributes.position
+  for (let i = 0; i < p.count; i++) {
+    const y = p.getY(i) / 10, c = y > 0 ? mid.clone().lerp(top, Math.min(1, y * 1.4)) : mid.clone().lerp(bot, Math.min(1, -y * 2))
+    col.push(c.r, c.g, c.b)
+  }
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3))
+  env.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide })))
+  scene.environment = new THREE.PMREMGenerator(R3).fromScene(env, 0.04).texture
+}
+
+
+const vinyl = (color, o = {}) => new THREE.MeshPhysicalMaterial({ color, roughness: 0.5, metalness: 0, clearcoat: 0.35, clearcoatRoughness: 0.35, envMapIntensity: SEMBUNYI ? 0.35 : 0.55, ...o })
+
+// ---------- papan dari GLB ----------
+await tahap(4)
+const [X] = await Promise.all([muatPapan(scene, `${MODE}-${NOMOR}`, k => { (async () => (await MUAT).maju(4 + 26 * k))() }), document.fonts.load('64px "Lilita One"')])
+const { COLS, NROWS, HIGH_FOV, ZOOM_MAX, FRAME_PTS, TOKENS, PATHS } = X
+const P3 = (x, y, h) => V(x - COLS / 2, h, -(y - NROWS / 2))   // x ke kanan, y ke atas papan, h tinggi dari permukaan petak
+const center = n => { const r = Math.floor((n - 1) / COLS), c = (n - 1) % COLS; return [(r % 2 ? COLS - 1 - c : c) + 0.5, r + 0.5] }
+// petak: satu nomor, atau kumpulan nomor (Set) yang jalurnya sudah terbuka. Di mode santai semua jalur selalu terlihat.
+function showPath(petak) {
+  for (const P of PATHS) {
+    const on = !SEMBUNYI || P.petak === petak || !!petak?.has?.(P.petak)
+    scene.traverse(o => { if (o.isMesh && o.userData.tag === P.owner) o.visible = on })
+    for (const k of TOKENS) if (k.owner === P.owner) for (const m of k.meshes) m.visible = !on
+  }
+}
+
+// ---------- cahaya ----------
+// gelut: langit mendung (cahaya dingin, redup, bayangan lebih lembut)
+const GLOOM = SEMBUNYI
+scene.add(GLOOM ? new THREE.HemisphereLight('#A9B8C6', '#2B3326', 0.55) : new THREE.HemisphereLight('#EAF5FF', '#D9C8A3', 0.6))
+const sun = GLOOM ? new THREE.DirectionalLight('#D3DCE6', 1.2) : new THREE.DirectionalLight('#FFE6C4', 1.75)
+// dari kiri atas: bayangan ular yang lewat di atas tangga jatuh tepat di batang tangga
+sun.position.set(-9, 12, 3)
+sun.castShadow = true
+Object.assign(sun.shadow.camera, { left: -13.5, right: 13.5, top: 13.5, bottom: -13.5, near: 2, far: 45 })
+// bias kecil + normalBias kecil: tanpa bintik pada permukaan melengkung, tanpa garis putus di tepi petak
+sun.shadow.mapSize.set(4096, 4096); sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.012
+scene.add(sun)
+
+// ---------- kamera: miring dari kiri depan, sisi START; zoom 1 memuat seluruh bingkai ----------
+const HIGH_DIR = V(-7, 7, 11).normalize(), HIGH_YAW = Math.atan2(-7, 11)
+const groundAt = (cam, nx, ny) => { const r = new THREE.Raycaster(); r.setFromCamera(new THREE.Vector2(nx, ny), cam); return r.ray.intersectPlane(new THREE.Plane(V(0, 1, 0), 0), V(0, 0, 0)) }
+/** m = 0: miring dari kiri depan (mengikuti pemain). m = 1: tegak lurus dari sisi depan papan, menunduk 45 derajat (seluruh papan). */
+const NAIK = Math.asin(HIGH_DIR.y), arahKamera = m => { const p = HIGH_YAW * (1 - m), n = NAIK + (Math.PI / 4 - NAIK) * m; return V(Math.sin(p) * Math.cos(n), Math.sin(n), Math.cos(p) * Math.cos(n)) }
+function placeHigh(cam, t, D, arah = HIGH_DIR) {
+  cam.fov = HIGH_FOV; cam.up.set(0, 1, 0); cam.position.copy(t).addScaledVector(arah, D); cam.lookAt(t)
+  cam.updateProjectionMatrix(); cam.updateMatrixWorld()
+}
+function highFit(aspect) {
+  const cam = new THREE.PerspectiveCamera(HIGH_FOV, aspect, 0.05, 300)
+  let t = V(0, 0, 0), D = 20
+  for (let it = 0; it < 6; it++) {
+    let lo = 2, hi = 80
+    for (let k = 0; k < 40; k++) {
+      const m = (lo + hi) / 2; placeHigh(cam, t, m)
+      if (FRAME_PTS.every(p => { const q = p.clone().project(cam); return Math.abs(q.x) <= 0.9 && Math.abs(q.y) <= 0.88 })) hi = m; else lo = m
+    }
+    D = hi; placeHigh(cam, t, D)
+    let x0 = 9, x1 = -9, y0 = 9, y1 = -9
+    for (const p of FRAME_PTS) { const q = p.clone().project(cam); x0 = Math.min(x0, q.x); x1 = Math.max(x1, q.x); y0 = Math.min(y0, q.y); y1 = Math.max(y1, q.y) }
+    t = groundAt(cam, (x0 + x1) / 2, (y0 + y1) / 2)
+  }
+  return { t, D }
+}
+// seluruh papan dan antrean pemain masuk di antara panel giliran (atas) dan tepi bawah layar
+const RUANG_PAPAN = { x: 0.95, bawah: -0.9, atas: 0.7 }
+function papanFit(aspect) {
+  const cam = new THREE.PerspectiveCamera(HIGH_FOV, aspect, 0.05, 300), arah = arahKamera(1), B = RUANG_PAPAN, titik = [...FRAME_PTS, ...X.TUNGGU], kotak = () => { const b = [9, -9, 9, -9]; for (const p of titik) { const q = p.clone().project(cam); b[0] = Math.min(b[0], q.x); b[1] = Math.max(b[1], q.x); b[2] = Math.min(b[2], q.y); b[3] = Math.max(b[3], q.y) } return b }
+  let t = V(0, 0, 0), D = 20
+  for (let it = 0; it < 10; it++) {
+    let lo = 2, hi = 120; for (let k = 0; k < 40; k++) { const m = (lo + hi) / 2; placeHigh(cam, t, m, arah); const b = kotak(); if (b[1] - b[0] <= 2 * B.x && b[3] - b[2] <= B.atas - B.bawah) hi = m; else lo = m }
+    D = hi; placeHigh(cam, t, D, arah); const b = kotak(); t.add(groundAt(cam, (b[0] + b[1]) / 2, (b[2] + b[3]) / 2)).sub(groundAt(cam, 0, (B.atas + B.bawah) / 2))
+  }
+  return { t, D }
+}
+function highCamera(cam, zoom = 1, tx = 0, tz = 0, m = 0) {
+  if (!cam.userData.fit || cam.userData.fitAspect !== cam.aspect) { cam.userData.fit = highFit(cam.aspect); cam.userData.fitPapan = papanFit(cam.aspect); cam.userData.fitAspect = cam.aspect }
+  const A = cam.userData.fit, P = cam.userData.fitPapan, t = A.t.clone().lerp(P.t, m), D = A.D ** (1 - m) * P.D ** m
+  placeHigh(cam, V(t.x + tx, 0, t.z + tz), D / zoom, arahKamera(m))
+  return t
+}
+const cam = new THREE.PerspectiveCamera(30, innerWidth / innerHeight, 0.05, 300), view = { zoom: 1, x: 0, z: 0, m: 0 }
+const ZOOM_MIN = 0.6, KAMERA = { view, draw, lepas() {}, tinggi: () => false }   // lepas: orang menggeser sendiri. tinggi: selama terkunci, zoom hanya mengubah ketinggian kamera
+let HEMAT = null, SIAP = false   // sebelum semua shader tersusun tidak ada yang digambar: menggambar lebih awal memaksa shader disusun satu per satu
+const RESOLUSI = Q.has('tetap') ? { kalibrasi() {}, jaga() {} } : resolusi(R3)
+function draw() {
+  if (!SIAP || window.PAPAN?.henti) return
+  view.zoom = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, view.zoom)); const t0 = highCamera(cam, view.zoom, 0, 0, view.m)
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
+  view.x = clamp(view.x, -COLS / 2 - 1 - t0.x, COLS / 2 + 1 - t0.x)
+  view.z = clamp(view.z, -NROWS / 2 - 2 - t0.z, NROWS / 2 + 1.2 - t0.z)   // sampai ke barisan pemain yang menunggu di depan papan
+  highCamera(cam, view.zoom, view.x, view.z, view.m)
+  KAMERA.lintasan?.(cam, V(t0.x + view.x, 0, t0.z + view.z))   // gerak kamera khusus, misalnya kamera pembuka
+  if (window.PAPAN) RESOLUSI.jaga(performance.now()); HEMAT?.(cam); R3.render(scene, cam)
+}
+const ukuran = () => { R3.setSize(innerWidth, innerHeight); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix() }
+ukuran(); addEventListener('resize', ukuran)
+
+// roda tetikus atau cubit memperbesar, seret menggeser
+{
+let raf = 0
+const ask = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; draw() }) }
+const ground = (cx, cy) => {
+  const r = R3.domElement.getBoundingClientRect()
+  const ray = new THREE.Raycaster(); ray.setFromCamera(new THREE.Vector2((cx - r.left) / r.width * 2 - 1, -((cy - r.top) / r.height) * 2 + 1), cam)
+  return ray.ray.intersectPlane(new THREE.Plane(V(0, 1, 0), 0), V(0, 0, 0))
+}
+const zoomAt = (cx, cy, f) => {
+  if (KAMERA.tinggi(f)) return; const a = ground(cx, cy); view.zoom *= f; draw()
+  const b = ground(cx, cy); if (a && b) { view.x += a.x - b.x; view.z += a.z - b.z } ask()
+}
+KAMERA.perbesar = f => zoomAt(innerWidth / 2, innerHeight / 2, f)
+const el = R3.domElement, pts = new Map()
+el.addEventListener('wheel', e => { e.preventDefault(); zoomAt(e.offsetX, e.offsetY, Math.exp(-e.deltaY * 0.0015)) }, { passive: false })
+el.addEventListener('pointerdown', e => { el.setPointerCapture(e.pointerId); pts.set(e.pointerId, { x: e.offsetX, y: e.offsetY }) })
+const up = e => pts.delete(e.pointerId)
+el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up)
+el.addEventListener('pointermove', e => {
+  const p = pts.get(e.pointerId); if (!p) return
+  if (pts.size === 1) {
+    const a = ground(p.x, p.y), b = ground(e.offsetX, e.offsetY)
+    if (a && b) { KAMERA.lepas(); view.x += a.x - b.x; view.z += a.z - b.z; ask() }
+  } else if (pts.size === 2) {
+    const [o] = [...pts.entries()].filter(([id]) => id !== e.pointerId).map(([, q]) => q)
+    const d0 = Math.hypot(p.x - o.x, p.y - o.y), d1 = Math.hypot(e.offsetX - o.x, e.offsetY - o.y)
+    if (d0 > 0) zoomAt((e.offsetX + o.x) / 2, (e.offsetY + o.y) / 2, d1 / d0)
+  }
+  p.x = e.offsetX; p.y = e.offsetY
+})
+}
+
+await tahap(30); if (Q.has('periksa')) { SIAP = true; draw(); window.ADEGAN3D = { scene, cam, R3, HIGH_DIR }; await new Promise(() => {}) }   // uji/mutu.mjs: papan saja, tanpa pemain
+highCamera(cam); await tahap(34)
+const PAPAN_MAIN = await (await import('./adegan.js')).default({ ...X, scene, R3, cam, KAMERA, P3, center, showPath, SEMBUNYI, MODE, HIGH_YAW, HIGH_DIR, roundedProfile, vinyl, Q, SPECIES: { sanca: 'sanca', sawah: 'sawah' }, PEMAIN, tahap, kabari })
+HEMAT = Q.has('tanpahemat') ? null : hemat({ scene, R3, sun })
+R3.debug.checkShaderErrors = false; await tahap(94); await PAPAN_MAIN.susunShader(); SIAP = true; RESOLUSI.kalibrasi(draw)
+await tahap(98)
+await (await MUAT).selesai()
+if (Q.has('ukur')) (await import('./ukur.js')).default({ scene, cam, R3 })
+window.PAPAN = Q.has('tetap') ? Object.assign(PAPAN_MAIN, { R3, cam }) : PAPAN_MAIN; document.title = 'Papan siap'; kabari({ siap: true })
+</script>
+</body>
+</html>
