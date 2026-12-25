@@ -427,8 +427,8 @@ export default async function pasang(X) {
   async function hasilDuel(k) {
     const { p, q, n, c } = D; D.L.hapus(); D = null; kabari({ duel: false }); fokus({ pos: tempat(max(1, n - (k.menang === null ? 2 : 1))) }, 2.6)
     const mundur = async ({ p: i, ke }, d) => { const b = pemain[i], m = n - ke, t = tempat(ke).sub(b.pos), sb = V(t.z, 0, -t.x).normalize(); b.petak = 0; b.petak = ke; await lompat(b, tempat(ke), d, { h: m > 1 ? 0.6 : 0.3, guling: m > 1 ? 1 : 0, sumbu: sb }); b.guling.quaternion.identity(); await mendarat(b); putarKe(b, 0, 0.2) }
-    if (k.menang === null) { papanTeks('Seri, keduanya mundur'); p.a.main('takut'); q.a.main('takut'); await tunggu(0.5); p.petak = q.petak = 0; if (larut.has(n)) kotakKembali(n); await Promise.all(k.mundur.map((x, i) => mundur(x, 0.75 + 0.15 * i))); await Promise.all([p, q].some(meluncur) ? [p, q].filter(meluncur).map(murung) : [murung(p), murung(q)]); return }
-    const M = pemain[k.menang], K = M === p ? q : p; papanTeks('Pemenang duel'); bunyi('gulung'); await tunggu(0.86); M.a.main('senang'); K.a.main('takut'); bunyi('fanfare'); papanTeks(`${M.nama} menang duel`, `${K.nama} mundur ${n - k.mundur[0].ke} petak`); await mundur(k.mundur[0], 0.45); const lanjut = meluncur(K), a = M.pos.clone(); murung(K); await jalankan(0.3, e => M.pos.lerpVectors(a, c, lembut(e))); M.pos.copy(c); putarKe(M, 0, 0.2); const girang = M.a.main('senang'); if (!lanjut) await girang
+    if (k.menang === null) { kabari({ sorot: PUTAR.ke }); papanTeks('Seri, keduanya mundur'); p.a.main('takut'); q.a.main('takut'); await tunggu(0.5); p.petak = q.petak = 0; if (larut.has(n)) kotakKembali(n); await Promise.all(k.mundur.map((x, i) => mundur(x, 0.75 + 0.15 * i))); await Promise.all([p, q].some(meluncur) ? [p, q].filter(meluncur).map(murung) : [murung(p), murung(q)]); return }
+    const M = pemain[k.menang], K = M === p ? q : p; papanTeks('Pemenang duel'); bunyi('gulung'); await tunggu(0.86); M.a.main('senang'); K.a.main('takut'); kabari({ sorot: PUTAR.ke }); bunyi('fanfare'); papanTeks(`${M.nama} menang duel`, `${K.nama} mundur ${n - k.mundur[0].ke} petak`); await mundur(k.mundur[0], 0.45); const lanjut = meluncur(K), a = M.pos.clone(); murung(K); await jalankan(0.3, e => M.pos.lerpVectors(a, c, lembut(e))); M.pos.copy(c); putarKe(M, 0, 0.2); const girang = M.a.main('senang'); if (!lanjut) await girang
   }
 
   // ---------- bonus landmark ----------
@@ -736,7 +736,7 @@ export default async function pasang(X) {
   }
   // ---------- podium: bidak yang sama berdiri di tempat yang ditentukan halaman induk ----------
   let pentas = null
-  /** L: urutan juara, tiap isi { i, x, y, tinggi, balok } dalam piksel layar; y = tempat berpijak. Empat atau lima pemain: tiga pertama bersorak. Dua atau tiga pemain: hanya juara 1. Sisanya sedih. */
+  /** L: urutan juara, tiap isi { i, x, y, tinggi } dalam piksel layar; y = tempat berpijak. Empat atau lima pemain: tiga pertama bersorak. Dua atau tiga pemain: hanya juara 1. Sisanya sedih. */
   async function podium(L) {
     if (!pentas) {
       bersihkan(); R3.setPixelRatio(min(2, max(1, devicePixelRatio))); await document.fonts.load('700 24px Nunito'); const s = new THREE.Scene(), k = new THREE.OrthographicCamera(); s.background = new THREE.Color('#F4EEE3'); s.environment = scene.environment; s.add(new THREE.HemisphereLight('#FFFFFF', '#D9C8A3', 0.6)); const l = new THREE.DirectionalLight('#FFE6C4', 1.75); l.position.set(-2, 5, 4); s.add(l); k.position.set(0, 2.5, 14); k.lookAt(0, 0, 0); k.updateMatrixWorld()
@@ -750,22 +750,11 @@ export default async function pasang(X) {
           const sorak = p.a.main('senang'); for (let j = 0; j < 3; j++) { await jalankan(0.5, q => { p.pos.copy(dasar()).y += lambung(0.14, 0.86, q, 0.16 * ini.L[n].besar); p.pampat(max(0, 1 - abs(q - 0.06) / 0.1) * 0.5 + max(0, 1 - abs(q - 0.93) / 0.1) * 0.5) }) } p.pampat(0); p.pos.copy(dasar()); await sorak; await p.a.main('khas'); await tunggu(0.4)
         }
       })
-    } else { L.forEach((o, n) => { o.papan = pentas.L[n].papan }); Object.assign(pentas.L, L); susunPodium() }
-  }
-  // balok digambar di adegan 3D, karena peringkat 4 dan 5 berdiri di depannya
-  function gambarBalok(o) {
-    const { w, h, warna, nomor, nama, petak, kecil } = o.balok, T = 12, c = document.createElement('canvas'), r = h / o.balok.h0, k = min(2, 1.5 * max(1, devicePixelRatio)), q = o.papan?.material.map; c.width = (w + 2 * T) * k; c.height = (h + 2 * T) * k
-    const g = c.getContext('2d'); g.scale(k, k); g.translate(T, T); const kotak = () => { g.beginPath(); g.roundRect(0, 0, w, h, 28 * r) }
-    kotak(); g.lineWidth = 10 * r; g.strokeStyle = '#2E1F16'; g.stroke(); g.save(); kotak(); g.clip(); g.fillStyle = '#E3D2B2'; g.fillRect(0, 0, w, h); g.fillStyle = '#FFF6E0'; g.beginPath(); g.roundRect(0, 0, w, h - 12 * r, 28 * r); g.fill(); g.fillStyle = warna; g.fillRect(0, 0, w, 16 * r); g.restore()
-    g.textAlign = 'center'; g.textBaseline = 'middle'; const tulis = (t, y, s, font, isi) => { g.fillStyle = isi; g.font = `${font.replace('#', s * r)}`; g.fillText(t, w / 2, y * r, w - 24 * r) }, b = kecil ? 56 : 78
-    tulis(nomor, 24 + b / 2, b, '400 #px "Lilita One"', '#3A2A1E'); tulis(nama, 24 + b + 22, 36, '400 #px "Lilita One"', '#3A2A1E'); tulis(petak, 24 + b + 60, 24, '700 #px Nunito', '#5A4636')
-    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; q?.dispose(); o.papan ??= new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ transparent: true, toneMapped: false })); o.papan.material.map = t; o.papan.scale.set((w + 2 * T) / 100, (h + 2 * T) / 100, 1); pentas.s.add(o.papan)
+    } else { Object.assign(pentas.L, L); susunPodium() }
   }
   function susunPodium() {
-    const { k, L } = pentas, S = 100, w = innerWidth / S, h = innerHeight / S; Object.assign(k, { left: -w / 2, right: w / 2, top: h / 2, bottom: -h / 2, near: 0.1, far: 60 }); k.updateProjectionMatrix(); const kanan = V(1, 0, 0).applyQuaternion(k.quaternion), atas = V(0, 1, 0).applyQuaternion(k.quaternion), depan = V(0, 0, 1).applyQuaternion(k.quaternion)
-    for (const o of L) { const p = pemain[o.i]; o.besar = o.tinggi / S / PAWN_TOP; o.alas = kanan.clone().multiplyScalar((o.x - innerWidth / 2) / S).addScaledVector(atas, (innerHeight / 2 - o.y) / S); p.g.scale.setScalar(o.besar)
-      if (o.balok) { gambarBalok(o); const b = o.balok; o.papan.quaternion.copy(k.quaternion); o.papan.position.copy(kanan).multiplyScalar((b.x + b.w / 2 - innerWidth / 2) / S).addScaledVector(atas, (innerHeight / 2 - b.y - b.h / 2) / S).addScaledVector(depan, 2) } else o.alas.addScaledVector(depan, 5)
-      p.pos.copy(o.alas) }
+    const { k, L } = pentas, S = 100, w = innerWidth / S, h = innerHeight / S; Object.assign(k, { left: -w / 2, right: w / 2, top: h / 2, bottom: -h / 2, near: 0.1, far: 60 }); k.updateProjectionMatrix(); const kanan = V(1, 0, 0).applyQuaternion(k.quaternion), atas = V(0, 1, 0).applyQuaternion(k.quaternion)
+    for (const o of L) { const p = pemain[o.i]; o.besar = o.tinggi / S / PAWN_TOP; o.alas = kanan.clone().multiplyScalar((o.x - innerWidth / 2) / S).addScaledVector(atas, (innerHeight / 2 - o.y) / S); p.g.scale.setScalar(o.besar); p.pos.copy(o.alas) }
   }
   const gambar = () => { if (pentas?.siap) return R3.render(pentas.s, pentas.k); KAMERA.draw(); if (!isiLapis.children.length) return; camLapis.fov = cam.fov; camLapis.aspect = cam.aspect; camLapis.updateProjectionMatrix(); R3.autoClear = false; R3.clearDepth(); R3.render(lapis, camLapis); R3.autoClear = true }
 

@@ -17,7 +17,7 @@ const RUANG_BASI = 6 * 3600_000
 const HITUNG_MUNDUR = 3000   // setelah jeda, permainan berjalan lagi setelah hitungan ini
 const SELISIH_HP = 1500        // Uji Otak: paling banyak selisih waktu menjawab di HP dengan jam server yang masih dipercaya
 const DORONG = 2.5, ROBOT_PER_DETIK = 4, KETUK_MAKS = 16   // Uji Cepat: dorongan persen per ketukan, ketukan per detik
-const SOROT: Kejadian['j'][] = ['pakai', 'percuma', 'tahan', 'tersandung', 'tidur', 'pulang', 'kerbau', 'bencana', 'pintas', 'tukar', 'teleport', 'rebut', 'intip', 'dadu']   // kartu yang dipakai dan akibatnya: tampil di semua HP bersamaan dengan animasinya di layar
+const SOROT: Kejadian['j'][] = ['pakai', 'percuma', 'tahan', 'tersandung', 'tidur', 'pulang', 'kerbau', 'bencana', 'pintas', 'tukar', 'teleport', 'rebut', 'intip', 'dadu', 'duelSelesai']   // kartu yang dipakai dan akibatnya: tampil di semua HP bersamaan dengan animasinya di layar
 const MAKS_BOT = MAKS_PEMAIN - 1, DETAK_BOT = 400   // selalu ada tempat untuk satu orang; jarak pembaruan meter saat bot ikut Uji Cepat
 
 type Orang = { kunci: string; nama: string; karakter: number | null; sinyal: number; masuk?: number; keluar?: boolean; bot?: boolean }

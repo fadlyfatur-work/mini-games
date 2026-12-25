@@ -113,14 +113,14 @@ test('Intip: pemakai membaca kartu lawan dulu, baru mengocok dadu, dari tangan m
   const g = new Permainan(opsi(3, 'gelut', 3)), lalu = (x: G, j: Jawab = {}) => x.next(j).value as { jenis: string; detik: number }; g.s.pemain.forEach((d, i) => { d.petak = 5 + i * 3 }); g.s.pemain[0].kartu = ['intip']; g.s.pemain[1].kartu = ['ojek']
   const x = (g as unknown as X).giliran(0); assert.equal(lalu(x).jenis, 'giliran'); const t = lalu(x, { 0: { a: 'kartu', i: 0, sasaran: 1 } }); assert.equal(t.jenis, 'intip'); assert.equal(t.detik, 5)
   g.tanya = { jenis: 'intip', pemain: [0], detik: 5 }; assert.ok(g.sah(0, { a: 'selesai' }) && !g.sah(0, { a: 'kocok' }) && !g.sah(1, { a: 'selesai' }) && g.sah(0, g.otomatis(0)))
-  assert.equal(lalu(x).jenis, 'giliran'); assert.equal(g.s.pemain[0].mengintip, 1)   // waktu habis juga lanjut ke dadu
+  assert.equal(g.s.pemain[0].mengintip, 1); assert.equal(lalu(x).jenis, 'giliran'); assert.equal(g.s.pemain[0].mengintip, null)   // waktu habis juga lanjut ke dadu
   const y = (g as unknown as X).pakai(0, 'intip', true, 1); assert.equal(lalu(y).jenis, 'intip'); assert.ok(y.next({}).done)
 })
-test('Intip hanya memperlihatkan kartu satu lawan yang dipilih, sampai giliran berikutnya', () => {
+test('Intip hanya memperlihatkan kartu satu lawan yang dipilih, sampai selesai dibaca', () => {
   const g = new Permainan(opsi(5, 'gelut', 4)), x = g as unknown as { sasaran(p: number, k: Kartu): number[]; pakai(p: number, k: Kartu, l: boolean, q?: number): Generator<unknown, void, Jawab>; giliran(p: number): Generator<unknown, void, Jawab> }
   g.s.pemain.forEach((d, i) => { d.petak = 5 + i * 3 }); g.s.pemain[1].kartu = ['ojek']; g.s.pemain[3].kartu = ['payung', 'rebut']; assert.deepEqual(x.sasaran(0, 'intip'), [1, 3])   // yang tidak memegang kartu tidak bisa dipilih
   g.ambil(); const y = x.pakai(0, 'intip', false, 3); y.next(); const K = g.ambil(), isi = K.filter(k => k.j === 'intipan'); assert.deepEqual(isi.map(k => k.j === 'intipan' && [k.untuk, k.isi]), [[0, [{ p: 3, kartu: ['payung', 'rebut'] }]]])
-  assert.ok(K.some(k => k.j === 'intip' && k.p === 0 && k.q === 3)); assert.equal(g.s.pemain[0].mengintip, 3); x.giliran(0).next(); assert.equal(g.s.pemain[0].mengintip, null)
+  assert.ok(K.some(k => k.j === 'intip' && k.p === 0 && k.q === 3)); assert.equal(g.s.pemain[0].mengintip, 3); y.next({ 0: { a: 'selesai' } }); assert.equal(g.s.pemain[0].mengintip, null)
 })
 test('kartu tanpa efek tetap boleh dipakai, habis, lalu dikabarkan sebabnya', () => {
   type X = { pakai(p: number, k: Kartu, l: boolean, q?: number): Generator<{ jenis: string }, void, Jawab>; bisa(p: number, k: Kartu): boolean }

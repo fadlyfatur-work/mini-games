@@ -71,7 +71,7 @@ export type Kejadian = { untuk?: number } & (
   | { j: 'pintas'; p: number; dari: number; bawah: number; atas: number }
   | { j: 'tukar' | 'teleport'; p: number; q: number; petakP: number; petakQ: number }
   | { j: 'rebut'; p: number; q: number; buang: boolean }
-  | { j: 'intip'; p: number; q: number } | { j: 'intipan'; isi: { p: number; kartu: Kartu[] }[] } | { j: 'intipHabis' }
+  | { j: 'intip'; p: number; q: number } | { j: 'intipan'; isi: { p: number; kartu: Kartu[] }[] }
   | { j: 'landmark'; p: number; landmark: number } | { j: 'dipilih'; p: number; landmark: number; n: number }
   | { j: 'landmarkTutup'; p: number; landmark: number; sebab: Tutup; oleh?: number }   // oleh: pemakainya; landmark muncul lagi di giliran pemain itu
   | { j: 'landmarkMuncul'; landmark: number[] }
@@ -85,7 +85,7 @@ export type Kejadian = { untuk?: number } & (
   | { j: 'duelSelesai'; p: number; q: number; menang: number | null; mundur: Pindah[] }
   | { j: 'selesai'; urutan: number[] })
 
-export type Pemain = { petak: number; gagal: number; kartu: Kartu[]; tidur: 0 | 1 | 2 | 3; duaDadu: number; mengintip: number | null }   // mengintip: pemain yang kartunya masih terlihat sampai giliran berikutnya
+export type Pemain = { petak: number; gagal: number; kartu: Kartu[]; tidur: 0 | 1 | 2 | 3; duaDadu: number; mengintip: number | null }   // mengintip: pemain yang kartunya sedang dibaca, sampai tombol Selesai ditekan atau waktunya habis
 /** Banyak giliran yang akan terlewat. tidur 1: tidak ada lagi, tetapi bidaknya baru bangun saat pemainnya mengocok dadu. */
 export const lewat = (d: Pemain) => Math.max(0, d.tidur - 1)
 export type Keadaan = { giliran: number; pemain: Pemain[]; terbuka: number[]; kotakHilang: number[]; istirahat: { landmark: number; p: number }[]; urutan: number[] | null; stat: Stat[]; medali: Medali[][] }   // istirahat: landmark yang baru dipakai p, sampai giliran p berikutnya
@@ -225,7 +225,6 @@ export class Permainan {
   private *giliran(p: number): Generator<Pertanyaan, void, Jawab> {
     const d = this.di(p); this.kali = 1; this.dobel = false; this.akhiri = false; this.sudahKartu = false
     const pulih = this.s.istirahat.filter(x => x.p === p).map(x => x.landmark); if (pulih.length) { this.s.istirahat = this.s.istirahat.filter(x => x.p !== p); this.kirim({ j: 'landmarkMuncul', landmark: pulih }) }
-    if (d.mengintip !== null) { d.mengintip = null; this.kirim({ untuk: p, j: 'intipHabis' }) }
     if (d.tidur > 1) { d.tidur = d.tidur === 3 ? 2 : 1; this.kirim({ j: 'terlewat', p }); return }
     const masukOtomatis = !d.petak && d.gagal >= 3
     this.kirim({ j: 'giliran', p, ...(masukOtomatis ? { masukOtomatis } : {}) })
@@ -334,7 +333,7 @@ export class Permainan {
       d.petak = b; this.di(x).petak = a; this.kirim({ j: 'tukar', p, q: x, petakP: b, petakQ: a }); this.tertutup(p); this.tertutup(x); return   // isi petak tidak berlaku saat bertukar
     }
     if (k === 'teleport') { const a = d.petak, b = this.di(q!).petak; d.petak = b; this.di(q!).petak = a; this.kirim({ j: 'teleport', p, q: q!, petakP: b, petakQ: a }); this.tertutup(p); this.tertutup(q!); return }   // sama seperti Tukar Tempat: tidak bisa ditahan, dan isi petak tidak berlaku
-    if (k === 'intip') { d.mengintip = q!; this.kirim({ j: 'intip', p, q: q! }); this.intipan(p, q!); yield { jenis: 'intip', pemain: [p], detik: 5 }; return }
+    if (k === 'intip') { d.mengintip = q!; this.kirim({ j: 'intip', p, q: q! }); this.intipan(p, q!); yield { jenis: 'intip', pemain: [p], detik: 5 }; d.mengintip = null; return }
     if (k === 'kerbau') return this.kerbau(p)
     yield* this.serang(p, q!, k, milik)
   }

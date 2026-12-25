@@ -24,7 +24,7 @@ export const KARTU = [
   { id: 'teleport', k: 'bantu', nama: 'Teleport', langka: 'Super langka', efek: 'Bertukar tempat dengan pemain yang kamu pilih.' },
   { id: 'dobel', k: 'bantu', nama: 'Dadu Dobel', efek: 'Lempar dua dadu untuk satu giliran.' },
   { id: 'duadadu', k: 'bantu', nama: 'Dua Dadu', efek: 'Lempar dua dadu selama 3 giliran berikutnya.', catatan: 'Hanya di mode gelut' },
-  { id: 'intip', k: 'bantu', nama: 'Intip', efek: 'Pilih satu lawan dan lihat kartunya selama satu putaran.' },
+  { id: 'intip', k: 'bantu', nama: 'Intip', efek: 'Pilih satu lawan dan lihat kartunya.' },
   { id: 'longsor', k: 'bencana', nama: 'Longsor', langka: 'Super langka', efek: 'Semua pemain turun ke baris di bawahnya. Yang berada di baris pertama aman.', catatan: 'Langsung terjadi, tidak bisa ditahan' },
   { id: 'gempa', k: 'bencana', nama: 'Gempa Bumi', langka: 'Super langka', efek: 'Semua pemain terlempar 2 sampai 10 petak, ke depan atau ke belakang.', catatan: 'Langsung terjadi, tidak bisa ditahan' },
   { id: 'beliung', k: 'bencana', nama: 'Puting Beliung', langka: 'Super langka', efek: 'Satu pemain acak mundur 10 sampai 20 petak.', catatan: 'Langsung terjadi, tidak bisa ditahan' },

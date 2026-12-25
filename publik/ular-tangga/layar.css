@@ -214,13 +214,6 @@ button:focus-visible { outline: 4px solid var(--tinta); outline-offset: 3px }
 .sasaran b { font: 400 19px/1 "Lilita One", sans-serif; display: block }
 .sasaran span { font-size: 13px; color: var(--tinta-2) }
 .sasaran .pk { margin-left: auto; width: 24px; height: 34px; border-radius: 4px }
-.juara { text-align: center; margin-top: 30px }
-.juara b { display: block; font: 400 54px/1 "Lilita One", sans-serif }
-.juara .muka { width: 120px; height: 120px; margin: 16px auto; border-width: 6px }
-.urut { margin-top: 10px }
-.urut div { display: flex; align-items: center; gap: 10px; padding: 8px 4px; border-top: 2px solid var(--krem-2); font-size: 15px }
-.urut div i { font: 400 20px/1 "Lilita One", sans-serif; font-style: normal; width: 22px }
-.urut div em { margin-left: auto; font-style: normal; color: var(--tinta-2) }
 
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important } }
 
