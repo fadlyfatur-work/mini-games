@@ -7,7 +7,7 @@ import { buatItem } from './item.js'
 import { buatRobot } from './robot.js'
 import { GERAK, naik, pose, pulsa } from './animasi.js'
 
-const { sin, cos, min, max, PI } = Math, T = PI * 2
+const { sin, cos, min, max, floor, PI } = Math, T = PI * 2
 const acak = i => { const v = sin(i * 127.1 + 3.7) * 43758.5453; return v - Math.floor(v) }
 const campur = (a, b, u) => a + (b - a) * u, antara = (t, a, b) => min(1, max(0, (t - a) / (b - a)))
 const tembus = (warna, o) => new THREE.MeshBasicMaterial({ color: warna, transparent: true, opacity: o, depthWrite: false, toneMapped: false })
@@ -39,14 +39,14 @@ function abaLantai(g, petak, warna) {
   const b = tembus(warna, 0.5), B = petak.map(([x, z]) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.9), b); m.rotation.x = -PI / 2; m.position.set(x, 0.02, z); g.add(m); return m })
   return (t, a) => { const nyala = t < a ? 0.25 + 0.3 * Math.abs(sin(t * 20)) : 0.55 * (1 - antara(t, a, a + 0.45)); b.opacity = nyala; B.forEach(m => { m.visible = nyala > 0.01 }) }
 }
-function tulisanMelayang(g, teks, warna) {
-  const c = document.createElement('canvas'); c.width = 512; c.height = 192; const x = c.getContext('2d'); x.font = '900 120px "Arial Black", Arial'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineWidth = 22; x.lineJoin = 'round'; x.strokeStyle = '#2E1F16'; x.strokeText(teks, 256, 100); x.fillStyle = warna; x.fillText(teks, 256, 100)
+export function tulisanMelayang(g, teks, warna) {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 192; const x = c.getContext('2d'); let ukuran = 120; x.font = `900 ${ukuran}px "Arial Black", Arial`; while (x.measureText(teks).width > 470) x.font = `900 ${ukuran -= 4}px "Arial Black", Arial`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineWidth = 22; x.lineJoin = 'round'; x.strokeStyle = '#2E1F16'; x.strokeText(teks, 256, 100); x.fillStyle = warna; x.fillText(teks, 256, 100)
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthTest: false })); s.scale.set(1.2, 0.45, 1); g.add(s); return s
 }
 function not(g, warna) { const n = kelompok(g); lepas(bola(n, 0.055, warna, { nyala: 0.8 })); lepas(kotak(n, 0.022, 0.2, 0.022, warna, { x: 0.045, y: 0.1, nyala: 0.8 })); lepas(kotak(n, 0.09, 0.04, 0.022, warna, { x: 0.085, y: 0.19, nyala: 0.8 })); return n }
 /** Hitamkan robot (baru kena) lalu pulihkan; bagian yang menyala seperti mata dibiarkan. */
-function gosong(robot, ya) {
+export function gosong(robot, ya) {
   robot.traverse(m => {
     if (!m.isMesh || m.material.isMeshBasicMaterial || !m.material.color || (m.material.emissiveIntensity && m.material.emissive?.getHex())) return
     const u = m.userData
@@ -55,10 +55,86 @@ function gosong(robot, ya) {
   })
 }
 /** Salinan robot dari bahan tembus pandang: hologram dan bayangan lari. */
-function hantu(id, warna, o) {
+export function hantu(id, warna, o) {
   const r = buatRobot(id), b = tembus(warna, o), buang = []
   r.traverse(m => { if (m.isSprite) buang.push(m); else if (m.isMesh) { if (m.material.isMeshBasicMaterial) buang.push(m); else { m.material = b; lepas(m) } } })
   buang.forEach(m => m.removeFromParent()); r.userData.bahan = b; return r
+}
+
+export function buatKotakTameng(g) {
+  const k = kelompok(g), W = '#C99356', o = { kasar: 0.92, tekstur: 'kardus' }
+  const sisi = [[0, -0.4, 0.86, 0.07], [0, 0.4, 0.86, 0.07], [-0.4, 0, 0.07, 0.86], [0.4, 0, 0.07, 0.86]].map(([x, z, w, d]) => { const s = kelompok(k, x, 0, z); kotak(s, w, 0.82, d, W, { y: 0.41, ...o }); kotak(s, w > d ? 0.16 : w + 0.02, 0.83, w > d ? d + 0.02 : 0.16, '#E7C98A', { y: 0.41 }); return s })
+  const tutup = kelompok(k, 0, 0.82, 0); kotak(tutup, 0.94, 0.09, 0.94, '#BD8549', o); kotak(tutup, 0.18, 0.1, 0.95, '#E7C98A')
+  return { k, sisi, tutup }
+}
+
+/** Benda khas saat menang, per robot. */
+const PIALA = {
+  paket(g) {
+    const B = [0, 1, 2].map(i => { const k = kelompok(g); lepas(kotak(k, 0.24, 0.2, 0.24, '#C99356', { kasar: 0.92, tekstur: 'kardus' })); lepas(kotak(k, 0.06, 0.205, 0.25, '#E9D29A')); return k })
+    return t => B.forEach((k, i) => { const a = T * 2 * t / 2.4 + i * T / 3; k.position.set(0.5 * cos(a), 1.45 + 0.55 * sin(a), 0.3); k.rotation.set(a * 2, a, 0) })
+  },
+  horeg(g) {
+    const R = [0, 1, 2].map(i => lepas(cincin(g, 1, 0.022, i % 2 ? '#F0288C' : '#00C7A0', { rx: PI / 2, y: 0.06, nyala: 0.9 }))), N = [0, 1, 2, 3].map(i => not(g, i % 2 ? '#F0288C' : '#00C7A0'))
+    const U = [-1, 0, 1].flatMap(x => [-1, 0, 1].map(z => { const m = lepas(kotak(g, 0.46, 0.012, 0.46, '#FFFFFF', {})); m.material = tembus('#F0288C', 0.55); m.position.set(x * 0.48, 0.008, z * 0.48); return { m, i: (x + 1) * 3 + z + 1 } }))
+    return t => {
+      const ketuk = floor(t / 0.3)
+      U.forEach(({ m, i }) => m.material.color.set(['#F0288C', '#00C7A0', '#FFB000', '#7C5BFF'][(i + ketuk) % 4]))
+      R.forEach((m, i) => { const v = (t / 0.6 + i / 3) % 1; m.scale.setScalar(0.4 + 0.9 * v); m.visible = v < 0.92 })
+      N.forEach((n, i) => { const v = (t / 1.2 + i / 4) % 1; n.position.set((i % 2 ? 1 : -1) * (0.6 + 0.2 * v), 0.8 + v * 1.1, 0.2 * sin(v * 9 + i)); n.scale.setScalar(1.5 * sin(PI * v)) })
+    }
+  },
+  pelari(g, warna) {
+    const p = kelompok(g), emas = { logam: 0.85, kasar: 0.3, nyala: 0.25 }
+    lepas(silinder(p, 0.17, 0.09, 0.24, '#FFC93D', { y: 0.22, ...emas })); lepas(silinder(p, 0.03, 0.03, 0.1, '#FFC93D', { y: 0.06, ...emas })); lepas(kotak(p, 0.18, 0.06, 0.18, '#7A4A1E', { y: -0.01 })); for (const s of [-1, 1]) lepas(cincin(p, 0.075, 0.018, '#FFC93D', { x: s * 0.18, y: 0.23, ...emas }))
+    const S = Array.from({ length: 10 }, () => lepas(kotak(g, 0.022, 0.022, 0.34, '#FFB000', { nyala: 1 })))
+    return t => {
+      const angkat = pulsa(t, 1.45, 1.7, 2.15, 2.4), lari = pulsa(t, 0, 0.18, 1.3, 1.48), a = T * naik(t, 0, 1.45)
+      p.visible = angkat > 0.02; p.scale.setScalar(angkat * 1.15); p.position.set(0, 1.85 + 0.25 * angkat + 0.22 * max(0, sin(T * (t - 1.7) / 0.45)) * angkat, 0.05); p.rotation.y = t * 3
+      S.forEach((m, i) => { const b = a - 0.25 - i * 0.13; m.visible = lari > 0.3 && b > -0.2; m.position.set(0.42 * sin(b), 0.2 + acak(i) * 0.9, 0.42 * (cos(b) - 1)); m.rotation.y = b + PI / 2; m.scale.z = 1 - i / 12 })
+    }
+  },
+  streamer(g) {
+    const H = [-1, 1].map(s => { const h = hantu('streamer', '#00B8D9', 0.55); h.position.set(s * 0.85, 0, -0.35); h.scale.setScalar(0.82); g.add(h); return { h, s } })
+    const C = Array.from({ length: 7 }, () => { const c = kelompok(g); for (const s of [-1, 1]) lepas(kotak(c, 0.085, 0.14, 0.05, '#FF2E7E', { x: s * 0.032, rz: -s * 0.75, r: 0.035, nyala: 0.6 })); return c }), gg = tulisanMelayang(g, 'GG!', '#7FEFFF')
+    return t => {
+      const ada = pulsa(t, 0.1, 0.45, 2.0, 2.35)
+      H.forEach(({ h, s }) => { h.visible = ada > 0.05 && !(ada < 0.8 && floor(t * 30) % 2); pose(h, 'streamer', 'menang', t + (s > 0 ? 0.3 : 0)); h.userData.bahan.opacity = 0.55 * ada })
+      C.forEach((c, i) => { const v = (t / 1.2 + i / 7) % 1; c.position.set((acak(i) - 0.5) * 1.8, 0.5 + v * 1.7, 0.4 * (acak(i + 3) - 0.5)); c.scale.setScalar(sin(PI * v) * 1.1) })
+      const v = pulsa(t, 0.6, 0.75, 1.7, 1.95); gg.visible = v > 0.02; gg.position.set(0, 2.05, 0); gg.scale.set(0.95 * v, 0.36 * v, 1)
+    }
+  },
+  pendaki(g) {
+    const gunung = kelompok(g), o = { kasar: 0.95, tekstur: 'beton' }
+    for (const [w, h, y, ry] of [[1.15, 0.18, 0.09, 0.2], [0.86, 0.16, 0.25, -0.25], [0.62, 0.14, 0.39, 0.15]]) lepas(kotak(gunung, w, h, w, '#8B8274', { y, ry, r: 0.06, ...o }))
+    const rumput = lepas(kotak(gunung, 0.56, 0.05, 0.56, '#5BAE4E', { y: 0.47, ry: 0.15 }))
+    const tiang = lepas(silinder(g, 0.022, 0.022, 1.35, '#7A5233', {})), ujung = lepas(bola(g, 0.04, '#FFC93D', { nyala: 0.6 }))
+    const kain = Array.from({ length: 5 }, (_, i) => lepas(kotak(g, 0.1, 0.3, 0.02, i === 2 ? '#F3F0E8' : '#2E9E4F', { r: 0.005 })))
+    const P = Array.from({ length: 6 }, () => { const p = kelompok(g); lepas(kotak(p, 0.13, 0.045, 0.045, '#12B84C', { nyala: 0.55 })); lepas(kotak(p, 0.045, 0.13, 0.045, '#12B84C', { nyala: 0.55 })); return p })
+    return (t, robot) => {
+      const u = pulsa(t, 0.15, 0.6, 2.05, 2.35); gunung.visible = u > 0.02; gunung.scale.set(0.5 + 0.5 * u, max(0.02, u), 0.5 + 0.5 * u)
+      const p = tangan(robot, g), atas = p.y + 0.85
+      tiang.visible = ujung.visible = u > 0.5; tiang.position.set(p.x, p.y + 0.17, p.z); ujung.position.set(p.x, atas, p.z)
+      kain.forEach((m, i) => { m.visible = u > 0.5; m.position.set(p.x + 0.07 + i * 0.095, atas - 0.19 + 0.035 * sin(t * 11 - i) * (i / 4), p.z + 0.06 * sin(t * 9 - i * 0.9) * (i / 4)) })
+      P.forEach((x, i) => { const v = (t / 1.2 + i / 6) % 1; x.visible = u > 0.6; x.position.set((i % 2 ? 1 : -1) * (0.55 + 0.2 * acak(i)), 0.5 + v * 1.3, 0.3 * sin(i * 2)); x.scale.setScalar(sin(PI * v)) })
+    }
+  },
+  mancing(g) {
+    const ikan = kelompok(g), badan = '#3E8FD0'
+    lepas(kotak(ikan, 0.72, 0.34, 0.2, badan, { r: 0.1 })); lepas(kotak(ikan, 0.6, 0.12, 0.21, '#CFE8F7', { y: -0.1, r: 0.05 })); lepas(kotak(ikan, 0.2, 0.1, 0.05, '#FF9F2E', { x: -0.02, y: 0.2, rz: 0.25 }))
+    for (const s of [-1, 1]) { lepas(bola(ikan, 0.05, '#FFFFFF', { x: 0.23, y: 0.05, z: s * 0.1 })); lepas(bola(ikan, 0.025, '#14161C', { x: 0.245, y: 0.05, z: s * 0.14 })) }
+    const ekor = kelompok(ikan, -0.36, 0, 0); for (const s of [-1, 1]) lepas(kotak(ekor, 0.22, 0.12, 0.05, '#FF9F2E', { x: -0.08, y: s * 0.08, rz: -s * 0.6, r: 0.02 }))
+    const kolam = lepas(silinder(g, 0.42, 0.42, 0.015, '#2F9BE0', { y: 0.009, z: 0.75, sisi: 18 })), riak = lepas(cincin(g, 0.45, 0.02, '#CFE8F7', { y: 0.03, z: 0.75, rx: PI / 2, nyala: 0.5 }))
+    const air = debu(g, 0, 0.75, 0.5, 0.5, 0.75, '#8FD3FF'), strike = tulisanMelayang(g, 'STRIKE!', '#FFD23F')
+    return t => {
+      const loncat = antara(t, 0.5, 0.85), turunLagi = antara(t, 2.05, 2.35)
+      kolam.visible = riak.visible = t < 0.9 || t > 2.05; riak.scale.setScalar(1 + 0.12 * sin(t * 14))
+      ikan.visible = t > 0.5 && t < 2.35
+      ikan.position.set(0, campur(campur(0.05, 1.72 + 0.11 * Math.abs(sin(T * 4 * t / 2.4)), loncat), 0.05, turunLagi) + 0.45 * sin(PI * loncat), campur(campur(0.75, 0.02, loncat), 0.75, turunLagi))
+      ikan.rotation.set(0, 0, (1 - loncat) * 1.3 + 0.07 * sin(t * 22)); ekor.rotation.y = 0.6 * sin(t * 20); air(t)
+      const v = pulsa(t, 0.8, 0.95, 1.7, 1.95); strike.visible = v > 0.02; strike.position.set(0, 2.3, 0); strike.scale.set(1.15 * v, 0.43 * v, 1)
+    }
+  },
 }
 
 const BUAT = {
@@ -122,16 +198,18 @@ const BUAT = {
       d(t)
     } }
   },
-  menang(g) {
-    const W = ['#E02F34', '#FFC93D', '#35B56A', '#2F9BE0', '#FF5BA8'], K = Array.from({ length: 44 }, (_, i) => lepas(kotak(g, 0.07, 0.012, 0.05, W[i % 5], { nyala: 0.35 })))
-    return { atur(t) { K.forEach((m, i) => { const v = (t / 1.4 + acak(i)) % 1; m.position.set((acak(i + 40) - 0.5) * 1.7 + 0.1 * sin(v * T * 2 + i), 2.3 * (1 - v), (acak(i + 80) - 0.5) * 1.5); m.rotation.set(v * T * 2 + i, i, v * T + i) }) } }
+  menang(g, id, warna) {
+    const W = ['#E02F34', '#FFC93D', '#35B56A', '#2F9BE0', '#FF5BA8'], K = Array.from({ length: 36 }, (_, i) => lepas(kotak(g, 0.07, 0.012, 0.05, W[i % 5], { nyala: 0.35 })))
+    const khas = PIALA[id](g, warna)
+    return { atur(t, robot) {
+      K.forEach((m, i) => { const v = (t / 2.4 + acak(i)) % 1; m.position.set((acak(i + 40) - 0.5) * 1.9 + 0.1 * sin(v * T * 2 + i), 2.5 * (1 - v), (acak(i + 80) - 0.5) * 1.6); m.rotation.set(v * T * 2 + i, i, v * T + i) })
+      khas(t, robot)
+    } }
   },
 
   // ---------- skill ----------
   tameng(g, id, warna) {
-    const k = kelompok(g), W = '#C99356', o = { kasar: 0.92, tekstur: 'kardus' }
-    const sisi = [[0, -0.4, 0.86, 0.07], [0, 0.4, 0.86, 0.07], [-0.4, 0, 0.07, 0.86], [0.4, 0, 0.07, 0.86]].map(([x, z, w, d]) => { const s = kelompok(k, x, 0, z); kotak(s, w, 0.82, d, W, { y: 0.41, ...o }); kotak(s, w > d ? 0.16 : w + 0.02, 0.83, w > d ? d + 0.02 : 0.16, '#E7C98A', { y: 0.41 }); return s })
-    const tutup = kelompok(k, 0, 0.82, 0); kotak(tutup, 0.94, 0.09, 0.94, '#BD8549', o); kotak(tutup, 0.18, 0.1, 0.95, '#E7C98A')
+    const { k, sisi, tutup } = buatKotakTameng(g)
     const lingkar = lepas(cincin(g, 0.66, 0.02, warna, { y: 0.03, z: 1, rx: PI / 2, nyala: 1.2 })), d = debu(g, 0, 1, 0.6, 0.45, 0.95)
     return { atur(t) {
       const u = antara(t, 0.34, 0.6), bangun = naik(t, 0.6, 0.82), roboh = naik(t, 4.32, 4.6), lewat = sin(PI * antara(t, 0.74, 0.96))

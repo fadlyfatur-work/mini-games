@@ -17,7 +17,7 @@ export const GERAK = {
   terpeleset: { nama: 'Terpeleset kulit pisang', lama: 1.3, jauh: true },
   gugur: { nama: 'Gugur', lama: 1.6, tetap: true },
   pisang: { nama: 'Lempar kulit pisang', lama: 0.8, jauh: true },
-  menang: { nama: 'Menang', lama: 1.4, ulang: true },
+  menang: { nama: 'Menang', lama: 2.4, ulang: true, tinggi: true },
   tameng: { nama: 'Kotak tameng', lama: 4.6, aba: 0.4 },
   gelombang: { nama: 'Gelombang suara', lama: 1.6, aba: 0.5 },
   kebal: { nama: 'Lari kebal', lama: 2.5 },
@@ -51,6 +51,41 @@ function ubah(S, n, { x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, sx = 1, sy = 
 /** Kedua lengan sekaligus. buka: menjauh dari badan. rx negatif: tangan ke depan lalu ke atas. */
 const lengan = (S, { rx = 0, buka = 0, siku = 0 }) => { ubah(S, 'bahuKi', { rx, rz: -buka }); ubah(S, 'bahuKa', { rx, rz: buka }); ubah(S, 'sikuKi', { rx: siku }); ubah(S, 'sikuKa', { rx: siku }) }
 const tapakJalan = (S, jarak) => S.tapak?.forEach(m => { m.position.z = (((m.position.z + jarak + 0.275) % 0.55) + 0.55) % 0.55 - 0.275 })
+
+/** Gaya menang tiap robot, terkait skill atau sifatnya. Semuanya berputar tiap 2,4 detik; w = sudut putaran itu. */
+const MENANG = {
+  paket(S, t, w) {   // juggling paket, lalu berputar di roda tanknya
+    const a = sin(4 * w); ubah(S, 'bahuKi', { rx: -1.25 - 0.65 * a }); ubah(S, 'bahuKa', { rx: -1.25 + 0.65 * a }); ubah(S, 'sikuKi', { rx: -0.3 }); ubah(S, 'sikuKa', { rx: -0.3 })
+    ubah(S, 'badan', { ry: T * naik(t, 1.7, 2.3), y: 0.04 * abs(sin(4 * w)) }); ubah(S, 'atas', { rz: 0.07 * sin(2 * w) }); ubah(S, 'kepala', { rx: -0.22, ry: 0.25 * sin(2 * w) }); ubah(S, 'ekor', { sy: 1 + 0.12 * abs(sin(4 * w)) }); tapakJalan(S, 0.55 * t / 0.6)
+  },
+  horeg(S, t, w) {   // nge-DJ: satu tangan ke headphone, satu tangan menghentak, speaker ikut berdentum
+    const ketuk = max(0, sin(8 * w))
+    ubah(S, 'bahuKi', { rz: -2.5, rx: -0.3 }); ubah(S, 'sikuKi', { rx: -1.4 }); ubah(S, 'bahuKa', { rx: -1.5 - 1.2 * abs(sin(4 * w)), rz: 0.35 }); ubah(S, 'sikuKa', { rx: -0.4 })
+    ubah(S, 'badan', { y: 0.07 * ketuk, ry: 0.3 * sin(w) }); ubah(S, 'atas', { rz: 0.1 * sin(4 * w) }); ubah(S, 'kepala', { rx: 0.3 * ketuk }); ubah(S, 'ekor', { sx: 1 + 0.22 * ketuk, sy: 1 + 0.22 * ketuk, sz: 1 + 1.1 * ketuk })
+    ubah(S, 'kakiKi', { y: 0.06 * max(0, sin(4 * w)) }); ubah(S, 'kakiKa', { y: 0.06 * max(0, -sin(4 * w)) })
+  },
+  pelari(S, t, w) {   // satu putaran kemenangan, lalu angkat piala sambil melompat
+    const u = naik(t, 0, 1.45), a = T * u, lari = pulsa(t, 0, 0.18, 1.3, 1.48), angkat = pulsa(t, 1.45, 1.7, 2.15, 2.4), ayun = sin(T * 4 * t) * lari
+    ubah(S, 'badan', { x: 0.42 * sin(a), z: 0.42 * (cos(a) - 1), ry: a + PI / 2 * lari, y: 0.08 * abs(ayun) + 0.22 * max(0, sin(T * (t - 1.7) / 0.45)) * angkat })
+    ubah(S, 'atas', { rx: 0.4 * lari }); ubah(S, 'kakiKi', { rx: 1.1 * ayun }); ubah(S, 'kakiKa', { rx: -1.1 * ayun }); ubah(S, 'ekor', { rx: 0.9 * lari })
+    ubah(S, 'bahuKi', { rx: -1.3 * ayun - 2.9 * angkat, rz: -0.25 * angkat }); ubah(S, 'bahuKa', { rx: 1.3 * ayun - 2.9 * angkat, rz: 0.25 * angkat }); ubah(S, 'kepala', { rx: -0.2 * angkat })
+  },
+  streamer(S, t, w) {   // joget siaran bareng dua hologramnya
+    const a = sin(4 * w)
+    ubah(S, 'bahuKi', { rz: -1.2 - 1.3 * max(0, a), rx: -0.3 }); ubah(S, 'bahuKa', { rz: 1.2 + 1.3 * max(0, -a), rx: -0.3 }); ubah(S, 'sikuKi', { rx: -0.5 }); ubah(S, 'sikuKa', { rx: -0.5 })
+    ubah(S, 'badan', { x: 0.1 * sin(2 * w), y: 0.09 * abs(a), ry: 0.35 * sin(2 * w) }); ubah(S, 'kepala', { rz: 0.24 * a }); ubah(S, 'kakiKi', { rz: -0.3 * max(0, -a) }); ubah(S, 'kakiKa', { rz: 0.3 * max(0, a) }); ubah(S, 'atas', { sy: 1 + 0.05 * cos(8 * w) })
+  },
+  pendaki(S, t, w) {   // puncak gunung muncul di bawah kaki, bendera diangkat
+    const naikPuncak = pulsa(t, 0.15, 0.6, 2.05, 2.35), lompat = pulsa(t, 0.6, 0.75, 0.8, 0.95)
+    ubah(S, 'badan', { y: 0.46 * naikPuncak + 0.16 * lompat, ry: 0.22 * sin(w) }); ubah(S, 'bahuKa', { rx: -2.75 * naikPuncak, rz: 0.35 * naikPuncak }); ubah(S, 'sikuKa', { rx: -0.2 * naikPuncak })
+    ubah(S, 'bahuKi', { rz: -0.7 * naikPuncak }); ubah(S, 'sikuKi', { rz: 1.2 * naikPuncak }); ubah(S, 'kakiKa', { rx: -0.7 * naikPuncak, y: 0.07 * naikPuncak }); ubah(S, 'kepala', { rx: -0.2 * naikPuncak, ry: 0.3 * sin(2 * w) }); ubah(S, 'ekor', { rz: 0.05 * sin(3 * w) })
+  },
+  mancing(S, t, w) {   // STRIKE: tarik kuat-kuat, ikan raksasa diangkat di atas kepala
+    const tarik = pulsa(t, 0, 0.2, 0.45, 0.62), angkat = pulsa(t, 0.55, 0.85, 2.05, 2.35), gulung = sin(T * 7 * t) * tarik
+    lengan(S, { rx: -1.1 * tarik - 3 * angkat, buka: 0.32 * angkat, siku: -0.25 * angkat }); ubah(S, 'sikuKi', { rx: 0.4 * gulung }); ubah(S, 'atas', { rx: -0.3 * tarik - 0.08 * angkat })
+    ubah(S, 'badan', { y: -0.06 * tarik + 0.11 * abs(sin(4 * w)) * angkat, z: -0.1 * tarik, ry: 0.22 * sin(2 * w) * angkat }); ubah(S, 'kakiKa', { rx: -0.35 * tarik }); ubah(S, 'kepala', { rz: 0.16 * sin(4 * w) * angkat, rx: -0.2 * angkat })
+  },
+}
 
 const POSE = {
   diam(S, t, id) {
@@ -125,11 +160,7 @@ const POSE = {
     ubah(S, 'bahuKa', { rx: 1.3 * siap - 2.1 * lepas }); ubah(S, 'sikuKa', { rx: -0.3 * siap }); ubah(S, 'atas', { ry: -0.35 * siap + 0.25 * lepas, rx: 0.2 * siap - 0.1 * lepas })
     ubah(S, 'kepala', { rz: 0.25 * lepas }); ubah(S, 'badan', { y: 0.12 * busur(t, 0.34, 0.62) })
   },
-  menang(S, t) {
-    const u = t / 1.4, lompat = max(0, sin(T * u * 2))
-    ubah(S, 'badan', { y: 0.3 * lompat, ry: T * naik(u, 0.5, 1) }); lengan(S, { buka: 2.5 + 0.3 * sin(T * u * 4), siku: -0.15 })
-    ubah(S, 'kepala', { rz: 0.18 * sin(T * u) }); ubah(S, 'kakiKi', { rx: -0.45 * lompat }); ubah(S, 'kakiKa', { rx: 0.25 * lompat }); ubah(S, 'atas', { sy: 1 + 0.05 * sin(T * u * 4) })
-  },
+  menang(S, t, id) { MENANG[id](S, t, T * t / 2.4) },
 
   // ---------- skill ----------
   tameng(S, t) {   // tepuk tas, lalu ayun dua tangan: kotak terlempar ke depan dan berdiri
@@ -170,6 +201,19 @@ const POSE = {
     ubah(S, 'kakiKa', { rx: -0.3 * tarik }); ubah(S, 'kepala', { rx: -0.15 * aba })
     if (S.ekor && t > 0.04 && t < 1.9) S.ekor.visible = false   // joran pindah dari punggung ke tangan (digambar oleh efeknya)
   },
+}
+
+/** Adegan ledakan (isi adegannya di adegan-ledak.js). */
+export const LEDAK = {
+  'ledak-sumbu': { nama: 'Sumbu, menghindar, meledak', lama: 5.6 },
+  'ledak-hancur': { nama: 'Api tertahan pagar dan tumpukan', lama: 3 },
+  'ledak-rantai': { nama: 'Ledakan berantai', lama: 4 },
+  'ledak-kena': { nama: 'Kena ledakan lalu kebal', lama: 3.4 },
+  'ledak-gugur': { nama: 'Gugur lalu pindah ke pinggir', lama: 4.8 },
+  'ledak-armor': { nama: 'Armor menahan ledakan', lama: 2.8 },
+  'ledak-tahan': { nama: 'Kotak tameng menahan api', lama: 3 },
+  'ledak-klonpecah': { nama: 'Klon terkena ledakan', lama: 2.8 },
+  'ledak-batal': { nama: 'Healing batal terkena ledakan', lama: 3.4 },
 }
 
 /** Atur sikap robot (dari buatRobot) untuk gerakan `nama` pada detik ke-t. */

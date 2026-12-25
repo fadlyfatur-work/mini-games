@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 // @ts-expect-error three tanpa berkas tipe
 import { Group } from 'three'
 // @ts-expect-error berkas peramban tanpa tipe
-import { GERAK, pose, SENDI, SKILL } from '../publik/perang-petasan/animasi.js'
+import { GERAK, LEDAK, pose, SENDI, SKILL } from '../publik/perang-petasan/animasi.js'
 
 const ROBOT = ['paket', 'horeg', 'pelari', 'streamer', 'pendaki', 'mancing']
 function tiruan() {
@@ -41,3 +41,15 @@ test('waktu yang sama memberi sikap yang sama, tidak menumpuk', () => {
   const g = tiruan(); pose(g, 'paket', 'jalan', 0.15); const satu = sikap(g); pose(g, 'paket', 'jalan', 0.15); assert.deepEqual(sikap(g), satu)
 })
 test('gugur tetap rebah', () => { const g = tiruan(); pose(g, 'horeg', 'gugur', 99); assert.ok(g.userData.sendi.badan.rotation.x < -1) })
+test('nama adegan ledakan tidak menimpa nama gerakan', () => { assert.ok(Object.keys(LEDAK).length >= 9); for (const n of Object.keys(LEDAK)) assert.ok(!(n in GERAK), n) })
+test('tiap robot punya gaya menang sendiri', () => {
+  const rekam = (id: string) => JSON.stringify([0.15, 0.35, 0.55, 0.75].map(f => { const g = tiruan(); pose(g, id, 'menang', GERAK.menang.lama * f); return sikap(g) }))
+  assert.equal(new Set(ROBOT.map(rekam)).size, ROBOT.length)
+})
+test('gaya menang berputar tanpa loncat di ujung', () => {
+  for (const id of ROBOT) {
+    const a = tiruan(), b = tiruan(); pose(a, id, 'menang', 0); pose(b, id, 'menang', GERAK.menang.lama - 1e-3)
+    const x = sikap(a).flat(), y = sikap(b).flat()
+    x.forEach((v: number, i: number) => { const d = Math.abs(v - y[i]) % (Math.PI * 2); assert.ok(Math.min(d, Math.PI * 2 - d) < 0.08, `${id} ${SENDI[Math.floor(i / 10)]} ${d}`) })
+  }
+})

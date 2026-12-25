@@ -82,6 +82,8 @@ const TEMA = {
   },
 }
 export const ARENA = Object.entries(TEMA).map(([id, t]) => ({ id, nama: t.nama }))
+/** Satu benda arena sendirian ('pagar' atau 'tumpukan'), dipakai adegan contoh. */
+export const benda = (id, jenis, biji = 3) => { const g = kelompok(null); TEMA[id][jenis](g, pengacak(biji)); return g }
 
 function rak(g, a) { for (const x of [-0.46, 0.46]) kotak(g, 0.07, 1.6, 0.6, '#3D70AB', { x, y: 0.94, z: -0.6 }); for (const y of [0.55, 1.05, 1.55]) { kotak(g, 1, 0.06, 0.62, '#F07C2E', { y, z: -0.6 }); for (const x of [-0.23, 0.23]) if (a() < 0.8 && y < 1.5) kotak(g, 0.34, 0.24 + a() * 0.16, 0.4, pilih(a, ['#C99356', '#BD8549', '#D6A265']), { x, y: y + 0.18, z: -0.6, kasar: 0.92, tekstur: 'kardus' }) } }
 function forklift(g, x, z, ry) { const f = kelompok(g, x, 0, z); f.rotation.y = ry; kotak(f, 0.9, 0.45, 1.2, '#F2B632', { y: 0.42 }); kotak(f, 0.8, 0.3, 0.4, GELAP, { y: 0.78, z: -0.4 }); for (const s of [-1, 1]) { for (const w of [-0.4, 0.4]) roda(f, s * 0.48, 0.2, w, 0.2); kotak(f, 0.06, 0.8, 0.06, GELAP, { x: s * 0.36, y: 1.05 }); kotak(f, 0.08, 1.5, 0.08, ABU, { x: s * 0.24, y: 0.85, z: 0.66 }); kotak(f, 0.13, 0.05, 0.6, ABU, { x: s * 0.24, y: 0.2, z: 0.96 }) } kotak(f, 0.84, 0.06, 0.7, GELAP, { y: 1.46 }); kotak(f, 0.56, 0.42, 0.5, '#C99356', { y: 0.45, z: 0.98 }) }

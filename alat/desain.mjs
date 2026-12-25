@@ -37,9 +37,10 @@ else {
 async function rekam(saring) {
   const HASIL = join(FOTO, 'gerak'), FPS = 18, SKILL = ['tameng', 'gelombang', 'kebal', 'klon', 'pulih', 'pancing'], temuan = []
   mkdirSync(HASIL, { recursive: true }); const ch = await bukaChrome()
-  const { GERAK } = await import('../publik/perang-petasan/animasi.js')
-  for (const nama of Object.keys(GERAK).filter(n => n.startsWith(saring))) {
-    const skill = SKILL.includes(nama), p = await ch.perangkat(`${ALAMAT.replace('bengkel', 'gerak')}?g=${nama}&foto`, { w: skill ? 800 : 900, h: skill ? 520 : GERAK[nama].jauh ? 720 : 600, hp: false })
+  const { GERAK, LEDAK } = await import('../publik/perang-petasan/animasi.js')
+  // saring: awalan nama, mis. 'ledak' untuk semua adegan ledakan
+  for (const nama of Object.keys({ ...GERAK, ...LEDAK }).filter(n => n.startsWith(saring))) {
+    const skill = SKILL.includes(nama) || nama in LEDAK, p = await ch.perangkat(`${ALAMAT.replace('bengkel', 'gerak')}?g=${nama}&foto`, { w: skill ? 800 : 900, h: skill ? 520 : GERAK[nama]?.jauh || GERAK[nama]?.tinggi ? 720 : 600, hp: false })
     const dir = mkdtempSync(join(tmpdir(), 'gerak-'))
     try {
       await p.sampai("document.title === 'siap'", 60000)
