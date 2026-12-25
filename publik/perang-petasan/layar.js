@@ -1,0 +1,57 @@
+// Layar TV: membuat ruang, menampilkan kode dan daftar pemain, lalu menggambar posisi yang dikirim server.
+import qrcode from '/vendor/qrcode.js'
+import { sambung, simpanan, tetapMenyala } from '/sambungan.js'
+import { buatJam, buatJejak } from './sinkron.js'
+import { buatAdegan } from './gambar.js'
+
+const $ = s => document.querySelector(s)
+const adegan = buatAdegan($('#c')), jam = buatJam(), J = []
+let orang = []
+
+const status = teks => { $('#status').textContent = teks }
+const sekarang = () => performance.now() / 1000
+
+function daftar() {
+  $('#nama').replaceChildren(...orang.map((o, i) => {
+    const li = document.createElement('li'); li.style.setProperty('--warna', adegan.warna(i)); li.textContent = o.nama
+    if (!o.ada) { const s = document.createElement('small'); s.textContent = 'terputus'; li.append(s) }
+    return li
+  }))
+  status(orang.length ? '' : 'Belum ada pemain.')
+}
+
+function pesan(m) {
+  if (m.t === 'ruang') { orang = m.orang; daftar() }
+  else if (m.t === 'keadaan') { jam.terima(m.w, sekarang()); m.R.forEach(([x, z, hadap], i) => (J[i] ??= buatJejak()).tambah(m.w, { x, z, hadap })) }
+  else if (m.t === 'tutup' && m.sebab === 'tidakAda') location.replace(location.pathname)
+}
+
+/** Ruang dari ?kode= dipakai lagi bila masih ada, supaya memuat ulang tidak mengusir pemain. */
+async function ruang() {
+  let kode = new URLSearchParams(location.search).get('kode')?.toUpperCase()
+  if (kode && /^[A-Z]{4}$/.test(kode) && (await (await fetch(`/api/petasan/${kode}`)).json()).ada) return { kode, kunci: simpanan.ambil(`petasan:${kode}`) ?? '' }
+  const res = await fetch('/api/petasan', { method: 'POST' }); if (!res.ok) throw new Error('gagal')
+  const baru = await res.json(); simpanan.taruh(`petasan:${baru.kode}`, baru.kunci); history.replaceState(null, '', `?kode=${baru.kode}`)
+  return baru
+}
+
+async function mulai() {
+  $('#ulang').hidden = true; status('Menyiapkan ruang...')
+  let kode, kunci
+  try { ({ kode, kunci } = await ruang()) } catch { status('Ruang belum bisa dibuat. Periksa sambungan, lalu coba lagi.'); $('#ulang').hidden = false; return }
+  const tautan = `${location.origin}/perang-petasan/gabung/${kode}`, q = qrcode(0, 'M'); q.addData(tautan); q.make()
+  $('#qr').innerHTML = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); $('#kode').textContent = kode
+  if (['localhost', '127.0.0.1'].includes(location.hostname)) $('#ajakan').textContent = 'Supaya HP bisa masuk, buka halaman ini lewat alamat IP laptop.'
+  daftar()
+  sambung({ kode, jenis: 'layar', kunci, api: 'petasan', pesan, sinyal: tingkat => { if (!tingkat) status('Sambungan terputus, menyambung lagi...'); else if ($('#status').textContent.startsWith('Sambungan')) daftar() } })
+}
+
+function putar() {
+  const t = jam.kini(sekarang())
+  J.forEach((j, i) => adegan.robot(i, orang[i] ? j.di(t) : null))
+  adegan.gambar(); requestAnimationFrame(putar)
+}
+
+$('#ulang').onclick = mulai
+new ResizeObserver(() => adegan.ukur()).observe($('#c'))
+tetapMenyala(); adegan.ukur(); requestAnimationFrame(putar); mulai()

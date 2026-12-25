@@ -39,3 +39,12 @@ export function buatJejak(tunda = 0.1) {
     },
   }
 }
+
+/** Perkiraan jam server dari jam setempat (detik). Pesan yang paling cepat sampai paling mendekati; turun pelan supaya bisa mengikuti bila sambungan berubah. */
+export function buatJam() {
+  let selisih = null
+  return {
+    terima(w, kini) { selisih = selisih === null ? w - kini : Math.max(selisih - 0.001, w - kini) },
+    kini: kini => kini + (selisih ?? 0),
+  }
+}

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 // @ts-expect-error berkas peramban tanpa tipe
 import { gerak, muncul } from '../publik/perang-petasan/aturan.js'
 // @ts-expect-error berkas peramban tanpa tipe
-import { buatJejak, buatPrediksi } from '../publik/perang-petasan/sinkron.js'
+import { buatJam, buatJejak, buatPrediksi } from '../publik/perang-petasan/sinkron.js'
 
 const jarak = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x - b.x, a.z - b.z)
 
@@ -52,4 +52,10 @@ test('jejak habis menahan posisi terakhir', () => {
 test('arah hadap dihaluskan lewat jalan terpendek', () => {
   const J = buatJejak(0); J.tambah(0, { x: 1, z: 1, hadap: 3 }); J.tambah(1, { x: 1, z: 1, hadap: -3 })
   assert.ok(Math.abs(J.di(0.5).hadap) > 3)
+})
+
+test('jam mengikuti pesan yang paling cepat sampai', () => {
+  const J = buatJam(); J.terima(100, 10); assert.equal(J.kini(10.5), 100.5)
+  J.terima(100.05, 10.25); assert.ok(Math.abs(J.kini(10.25) - 100.249) < 0.002, 'pesan yang tersendat tidak memundurkan jam')
+  J.terima(100.6, 10.55); assert.equal(J.kini(10.55), 100.6)
 })
