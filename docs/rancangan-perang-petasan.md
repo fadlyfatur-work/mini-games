@@ -226,3 +226,11 @@ Tampilan dibuat di `bengkel.html`: tekstur kanvas (`tekstur.js`), tata cahaya pe
 ## Layar HP dan TV
 
 Prototipe di `publik/perang-petasan/rancangan.html` (data contoh, aturan tiruan). HP: gabung, pilih robot, bermain, menit terakhir, gugur, sambungan putus, hasil. TV: lobi, bermain, hasil. Gabung dan pilih robot boleh tegak; layar "Putar HP" hanya muncul saat bermain. Hasil pemeriksaan: `docs/desain/gerbang-antislop.md`.
+
+## Gerakan
+
+Semua gerakan ada di `publik/perang-petasan/animasi.js` (sikap robot) dan `efek-gerak.js` (benda dan efek). Keduanya fungsi waktu, jadi hasil yang sama bisa dipakai permainan, halaman `/perang-petasan/gerak.html`, dan rekaman GIF (`node alat/desain.mjs gif`, butuh ffmpeg).
+
+- Umum: diam, jalan, taruh, lempar, tendang, ambil item, kena ledakan, lambat, ditarik, terpeleset, gugur, lempar pisang, menang.
+- Skill: kotak tameng dilempar dari tas lalu berdiri; speaker DJ Horeg menghentak sesudah aba-aba 0,5 detik; Si Pelari condong dengan bayangan susul; klon hologram berlari lalu bertukar tempat; Pendaki duduk dengan lingkaran pengisi 2 detik; joran diayun sesudah aba-aba 0,4 detik.
+- Usulan untuk aturan main (belum diputuskan): animasi hanya tampilan. Perintah berlaku seketika di server, animasi mengikuti, supaya tombol tidak terasa terlambat.

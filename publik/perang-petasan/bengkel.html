@@ -33,7 +33,7 @@ import { buatApi, buatBahaya, buatPetasan, buatSisa, gosongkan } from './efek.js
 
 const q = new URL(location).searchParams, lihat = q.get('lihat') ?? 'robot', idArena = q.get('arena') ?? 'gudang', kamera = q.get('kamera') ?? 'atas'
 if (q.has('foto')) document.body.classList.add('foto')
-document.querySelector('nav').innerHTML = `<a href="?lihat=robot">Robot</a><a href="?lihat=ledakan">Petasan dan ledakan</a><a href="?lihat=item">Item</a><a href="?lihat=penonton">Penonton</a><a href="rancangan.html">Layar HP dan TV</a>` + ARENA.map(a => `<a href="?lihat=peta&arena=${a.id}">${a.nama} (TV)</a><a href="?lihat=peta&arena=${a.id}&kamera=hp">HP</a>`).join('')
+document.querySelector('nav').innerHTML = `<a href="?lihat=robot">Robot</a><a href="?lihat=ledakan">Petasan dan ledakan</a><a href="?lihat=item">Item</a><a href="?lihat=penonton">Penonton</a><a href="gerak.html">Gerakan</a><a href="rancangan.html">Layar HP dan TV</a>` + ARENA.map(a => `<a href="?lihat=peta&arena=${a.id}">${a.nama} (TV)</a><a href="?lihat=peta&arena=${a.id}&kamera=hp">HP</a>`).join('')
 
 const r = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true })
 r.setPixelRatio(Math.min(2, devicePixelRatio)); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.08

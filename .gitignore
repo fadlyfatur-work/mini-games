@@ -6,3 +6,4 @@ ular-tangga-nusantara/assets/
 
 # tangkapan layar desain, dibuat ulang dengan: node alat/desain.mjs foto
 docs/desain/**/*.png
+docs/desain/**/*.gif
