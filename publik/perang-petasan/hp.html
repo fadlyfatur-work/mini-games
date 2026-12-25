@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="data:,">
+<title>Perang Petasan</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/ular-tangga/kartu.css">
+<link rel="stylesheet" href="/perang-petasan/hp.css">
+<script type="importmap">{ "imports": { "three": "/ular-tangga/vendor/three.module.js" } }</script>
+<script type="module" src="/perang-petasan/hp.js"></script>
+</head>
+<body class="hp">
+<canvas id="c" aria-hidden="true"></canvas>
+<main>
+  <form id="gabung" class="plat">
+    <h1>Perang Petasan</h1>
+    <label id="label-kode" for="kode" hidden>Kode di TV</label>
+    <input id="kode" name="kode" maxlength="4" autocomplete="off" autocapitalize="characters" hidden>
+    <label for="nama">Namamu</label>
+    <input id="nama" name="nama" maxlength="12" autocomplete="nickname">
+    <button type="submit">Ikut bermain</button>
+    <p id="status" role="status">Menyambung...</p>
+  </form>
+  <div id="main" hidden>
+    <p class="atas"><span id="siapa"></span><span id="putus" role="status"></span></p>
+    <p id="ukur" hidden></p>
+    <div id="gerak" class="analog" role="application" aria-label="Analog gerak"><i></i><b>gerak</b></div>
+    <div id="bidik" class="analog" role="application" aria-label="Analog arah, hanya menampilkan panah"><i><span class="panah" aria-hidden="true"></span></i><b>arah</b></div>
+  </div>
+</main>
+<div id="tegak" role="status"><div class="hp-ikon" aria-hidden="true"></div><h2>Putar HP</h2><p>Permainan memakai layar mendatar. Matikan kunci rotasi bila layar tidak ikut berputar.</p></div>
+</body>
+</html>

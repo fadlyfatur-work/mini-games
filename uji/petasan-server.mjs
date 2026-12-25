@@ -52,4 +52,7 @@ await uji('pemain keenam ditolak', async () => {
 await uji('asal lain ditolak', async () => {
   assert.equal((await fetch(ALAMAT + '/api/petasan', { method: 'POST', headers: { origin: 'https://contoh.test' } })).status, 403)
 })
+await uji('alamat gabung menyajikan halaman HP', async () => {
+  const r = await fetch(ALAMAT + '/perang-petasan/gabung/ABCD'); assert.equal(r.status, 200); assert.match(await r.text(), /id="gabung"/)
+})
 buka.forEach(o => o.putus())
