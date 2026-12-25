@@ -237,3 +237,6 @@ Semua gerakan ada di `publik/perang-petasan/animasi.js` (sikap robot) dan `efek-
 - Menang, khas tiap robot: Si Paket juggling paket; DJ Horeg nge-DJ di lantai disko; Si Pelari lari memutar lalu angkat piala; Streamer joget bareng dua hologramnya; Pendaki berdiri di puncak dengan bendera; Mancing Mania mengangkat ikan raksasa.
 - Adegan ledakan (`adegan-ledak.js`, `efek-ledak.js`): sumbu 3 detik, api tertahan pagar dan tumpukan, ledakan berantai, kena lalu kebal, gugur, armor, kotak tameng, klon pecah, healing batal.
 - Aturan jangkauan dan rantai sudah ditulis di `aturan.js` (`ledakan`, `rantai`) dan diuji di `uji/petasan-ledakan.test.ts`. Dua angka masih usulan: jeda antar ledakan berantai 0,12 detik, dan seluruh rantai dihitung terhadap arena sebelum ledakan pertama (api tidak menembus tumpukan yang baru hancur).
+- Kena ledakan: bagian depan badan robot berjelaga, memudar di detik terakhir, hilang sesudah 5 detik (`kuatJelaga`).
+- Gugur: mata robot jadi "x" dan mulutnya sedih, tetap begitu di pinggir arena.
+- Penonton (`gaya-penonton.js`): santai, kaget saat ada ledakan, menyayangkan yang gugur, menyoraki pemenang. Tiap bentuk punya gaya sendiri; `buatArena().penonton(jam, suasana, mulai)` menggerakkannya.

@@ -5,10 +5,10 @@ import { bahan, cincin, kelompok, kotak } from './bentuk.js'
 import { buatPetasan, buatBahaya } from './efek.js'
 import { buatRobot, penanda, ROBOT } from './robot.js'
 import { benda } from './arena.js'
-import { naik, pose, pulsa } from './animasi.js'
-import { buatEfek, buatKotakTameng, gosong, hantu, tulisanMelayang } from './efek-gerak.js'
+import { mukaSedih, naik, pose, pulsa } from './animasi.js'
+import { buatEfek, buatKotakTameng, hantu, jelaga, tulisanMelayang } from './efek-gerak.js'
 import { barHP, buatLedakan, pecahan } from './efek-ledak.js'
-import { KEBAL_SESUDAH, KERUSAKAN, ledakan, pagar, rantai, SUMBU } from './aturan.js'
+import { KEBAL_SESUDAH, KERUSAKAN, kuatJelaga, ledakan, pagar, rantai, SUMBU } from './aturan.js'
 
 const { sin, min, max, floor, PI } = Math, T = PI * 2
 const warnaRobot = id => ROBOT.find(r => r.id === id).warna
@@ -81,25 +81,25 @@ export const ADEGAN = {
     }
   } },
   'ledak-kena': { bidik: [4, 2.2, 0.72], siapkan(s) {
-    papan(s); const robot = aktor(s, 'pelari', 4, 2, -PI / 2), bom = petasanDi(s, 2, 2, 'horeg'), bom2 = petasanDi(s, 6, 2, 'streamer')
+    papan(s); const robot = aktor(s, 'pelari', 4, 2, -0.45), bom = petasanDi(s, 2, 2, 'horeg'), bom2 = petasanDi(s, 6, 2, 'streamer')
     const h = ledakan(2, 2, 2, () => null), h2 = ledakan(6, 2, 2, () => null), b1 = bahayaDi(s, h.petak), b2 = bahayaDi(s, h2.petak), l = ledakanDi(s, h, 31), l2 = ledakanDi(s, h2, 47)
     const hp = hpDi(s, robot), min35 = teks(s, '-35', '#FF5A4F'), aman = teks(s, 'KEBAL', '#9CD3FF'), kebal = cincinKebal(s)
     return t => {
       const u = t - 0.9, u2 = t - 2.15; bom(-u); b1(-u); l.atur(u); bom2(-u2); b2(u > 0.5 ? -u2 : 0); l2.atur(u2)
-      pose(robot, 'pelari', u > 0 && u < 1.2 ? 'kena' : 'diam', u > 0 && u < 1.2 ? u : t); gosong(robot, u > 0.08); kedip(robot, u)
+      pose(robot, 'pelari', u > 0 && u < 1.2 ? 'kena' : 'diam', u > 0 && u < 1.2 ? u : t); jelaga(robot, kuatJelaga(u - 0.08)); kedip(robot, u)
       hp(...turun(u, 100)); min35(u, 4.9, 2, 1.1); aman(u2 - 0.05, 2.9, 2, 1.1, 0.7); kebal(u, robot.position.x, robot.position.z)
       const [ax, ay] = l.guncang(u), [bx, by] = l2.guncang(u2); return [ax + bx * 0.5, ay + by * 0.5]
     }
   } },
   'ledak-gugur': { bidik: [1.1, 2.3, 0.86], siapkan(s) {
-    papan(s); const robot = aktor(s, 'streamer', 3, 2, -PI / 2), bom = petasanDi(s, 4, 2, 'mancing'), h = ledakan(4, 2, 2, () => null), b = bahayaDi(s, h.petak), l = ledakanDi(s, h, 13)
+    papan(s); const robot = aktor(s, 'streamer', 3, 2, -0.45), bom = petasanDi(s, 4, 2, 'mancing'), h = ledakan(4, 2, 2, () => null), b = bahayaDi(s, h.petak), l = ledakanDi(s, h, 13)
     const batang = barHP(s), hp = hpDi(s, robot, batang), min35 = teks(s, '-35', '#FF5A4F'), kata = teks(s, 'GUGUR', '#FF5A4F'), lempar = buatEfek('pisang', 'streamer', '#fff'); s.add(lempar.objek)
     const asapAwal = pecahan(s, { x: 3, z: 2, y: 0.5, warna: ['#B4B1BA', '#8D8A93'], jumlah: 18, ukuran: [0.18, 0.18, 0.18], laju: 0.8, tinggi: 2, biji: 2 }), asapTiba = pecahan(s, { x: -1, z: 2, y: 0.4, warna: ['#B4B1BA', '#E8E6EE'], jumlah: 14, ukuran: [0.15, 0.15, 0.15], laju: 0.7, tinggi: 2, biji: 6 })
     return t => {
       const u = t - 0.9, pindah = 3.0, lemparMulai = 3.45; bom(-u); b(-u); l.atur(u)
-      if (t < pindah) { robot.position.set(3, 0, 2); robot.rotation.y = -PI / 2; pose(robot, 'streamer', u > 0 ? 'gugur' : 'diam', u > 0 ? u : t) }
+      if (t < pindah) { robot.position.set(3, 0, 2); robot.rotation.y = -0.45; pose(robot, 'streamer', u > 0 ? 'gugur' : 'diam', u > 0 ? u : t) }
       else { robot.position.set(-1, 0, 2); robot.rotation.y = PI / 2; pose(robot, 'streamer', t > lemparMulai && t < lemparMulai + 0.8 ? 'pisang' : 'diam', t > lemparMulai && t < lemparMulai + 0.8 ? t - lemparMulai : t) }
-      gosong(robot, u > 0.08 && t < pindah); hp(...turun(u, 30, 30)); if (t >= pindah) batang.sprite.visible = false; min35(u, 3.9, 2, 1.1); kata(u - 0.55, 3, 2, 0.9, 1.3)
+      jelaga(robot, kuatJelaga(u - 0.08)); if (t >= pindah) mukaSedih(robot, true); hp(...turun(u, 30, 30)); if (t >= pindah) batang.sprite.visible = false; min35(u, 3.9, 2, 1.1); kata(u - 0.55, 3, 2, 0.9, 1.3)
       asapAwal(t > pindah - 0.05 && t < pindah + 0.5 ? t - pindah + 0.05 : -1); asapTiba(t > pindah && t < pindah + 0.55 ? t - pindah : -1)
       lempar.objek.visible = t > lemparMulai; if (lempar.objek.visible) { lempar.objek.position.set(-1, 0, 2); lempar.objek.rotation.y = PI / 2; lempar.atur(min(t - lemparMulai, 1.2), robot) }
       return l.guncang(u)
@@ -137,14 +137,14 @@ export const ADEGAN = {
     }
   } },
   'ledak-batal': { bidik: [3.3, 2.1, 0.68], siapkan(s) {
-    papan(s); const robot = aktor(s, 'pendaki', 4, 2, -PI / 2), bom = petasanDi(s, 2, 2, 'paket'), h = ledakan(2, 2, 2, () => null), b = bahayaDi(s, h.petak), l = ledakanDi(s, h, 37)
-    const isi = buatEfek('pulih', 'pendaki', warnaRobot('pendaki')); isi.objek.position.set(4, 0, 2); isi.objek.rotation.y = -PI / 2; s.add(isi.objek)
+    papan(s); const robot = aktor(s, 'pendaki', 4, 2, -0.45), bom = petasanDi(s, 2, 2, 'paket'), h = ledakan(2, 2, 2, () => null), b = bahayaDi(s, h.petak), l = ledakanDi(s, h, 37)
+    const isi = buatEfek('pulih', 'pendaki', warnaRobot('pendaki')); isi.objek.position.set(4, 0, 2); isi.objek.rotation.y = -0.45; s.add(isi.objek)
     const pecah = pecahan(s, { x: 4, z: 2, y: 0.1, warna: ['#12B84C', '#2BD566'], jumlah: 24, ukuran: [0.12, 0.04, 0.09], laju: 1.6, tinggi: 2.4, biji: 41 })
     const hp = hpDi(s, robot), min35 = teks(s, '-35', '#FF5A4F'), kata = teks(s, 'BATAL', '#FFD23F')
     return t => {
       const meledak = 1.5, u = t - meledak; bom(-u); b(-u); l.atur(u)
       if (u < 0) { pose(robot, 'pendaki', 'pulih', t); isi.atur(t, robot) } else pose(robot, 'pendaki', u < 1.2 ? 'kena' : 'diam', u < 1.2 ? u : t)
-      isi.objek.visible = u < 0; pecah(u); gosong(robot, u > 0.08); kedip(robot, u); hp(...turun(u, 65)); min35(u, 4.9, 2, 1.1); kata(u - 0.25, 3.1, 2, 1.1, 1.1); return l.guncang(u)
+      isi.objek.visible = u < 0; pecah(u); jelaga(robot, kuatJelaga(u - 0.08)); kedip(robot, u); hp(...turun(u, 65)); min35(u, 4.9, 2, 1.1); kata(u - 0.25, 3.1, 2, 1.1, 1.1); return l.guncang(u)
     }
   } },
 }

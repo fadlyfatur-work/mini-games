@@ -14,7 +14,19 @@ const GELAP = '#2B2E37', ABU = '#8C94A3', PUTIH = '#F3F0E8', R = { r: 0.04 }
 /** Layar wajah gelap dengan mata menyala; bentuk matanya beda tiap robot. */
 function wajah(induk, w, h, z, y, warna, mata) {
   kotak(induk, w, h, 0.03, '#161A22', { r: 0.015, y, z, kasar: 0.08 }); pendar(induk, warna, w * 1.15, { y, z: z + 0.05, kuat: 0.09 })
-  lukisan(induk, w * 0.92, h * 0.9, (g, cw, ch) => { g.strokeStyle = g.fillStyle = warna; g.lineWidth = ch * 0.11; g.lineCap = 'round'; mata(g, cw, ch) }, { y, z: z + 0.017, nyala: 0.9 })
+  const coret = gambar => lukisan(induk, w * 0.92, h * 0.9, goresan(warna, gambar), { y, z: z + 0.017, nyala: 0.9 })
+  duaMuka(induk, [coret(mata)], coret(mataSilang))
+}
+const goresan = (warna, gambar) => (g, cw, ch) => { g.strokeStyle = g.fillStyle = warna; g.lineWidth = ch * 0.11; g.lineCap = 'round'; gambar(g, cw, ch) }
+/** Muka biasa dan muka gugur disimpan di kepala; animasi.js yang menukarnya. */
+function duaMuka(kepala, biasa, sedih) {
+  sedih.visible = false
+  kepala.parent.userData.muka = [{ set visible(v) { for (const m of biasa) m.visible = v }, get visible() { return biasa[0].visible } }, sedih]
+}
+/** Mata silang dan mulut melengkung turun. */
+const mataSilang = (c, w, h) => {
+  for (const x of [0.3, 0.7]) { c.beginPath(); for (const s of [-1, 1]) { c.moveTo(w * x - h * 0.14, h * (0.38 - 0.14 * s)); c.lineTo(w * x + h * 0.14, h * (0.38 + 0.14 * s)) } c.stroke() }
+  lengkung(c, w, h, 0.5, 0.86, 0.15)
 }
 const titik = (g, w, h, x, r) => { g.beginPath(); g.arc(w * x, h * 0.45, h * r, 0, 7); g.fill() }
 const lengkung = (g, w, h, x, y, r, atas = true) => { g.beginPath(); g.arc(w * x, h * y, h * r, atas ? Math.PI : 0, atas ? 0 : Math.PI); g.stroke() }
@@ -64,7 +76,8 @@ const BUAT = {
     speaker(0, 0.55, 0.2, neon, sendi(S, 'ekor', atas, 0, 0.55, 0.25)); speaker(-0.22, 0.86, 0.095, pink); speaker(0.22, 0.86, 0.095, pink)
     const kepala = sendi(S, 'kepala', atas, 0, 1.06)
     kotak(kepala, 0.38, 0.26, 0.32, w, { r: 0.06, y: 1.19 })
-    kotak(kepala, 0.34, 0.09, 0.03, '#12141B', { y: 1.21, z: 0.165, r: 0.01, kasar: 0.15 }); for (const x of [-0.09, 0.09]) kotak(kepala, 0.11, 0.035, 0.01, pink, { x, y: 1.215, z: 0.183, nyala: 1 }); kotak(kepala, 0.16, 0.025, 0.01, neon, { y: 1.11, z: 0.162, nyala: 1 })
+    kotak(kepala, 0.34, 0.09, 0.03, '#12141B', { y: 1.21, z: 0.165, r: 0.01, kasar: 0.15 })
+    duaMuka(kepala, [...[-0.09, 0.09].map(x => kotak(kepala, 0.11, 0.035, 0.01, pink, { x, y: 1.215, z: 0.183, nyala: 1 })), kotak(kepala, 0.16, 0.025, 0.01, neon, { y: 1.11, z: 0.162, nyala: 1 })], lukisan(kepala, 0.3, 0.17, goresan(pink, mataSilang), { y: 1.17, z: 0.187, nyala: 1 }))
     kotak(kepala, 0.4, 0.08, 0.34, GELAP, { r: 0.04, y: 1.35 }); kotak(kepala, 0.3, 0.03, 0.18, pink, { y: 1.325, z: -0.24 })
     for (const s of [-1, 1]) {   // corong toa di bahu
       const toa = kelompok(atas, s * 0.34, 1.14, -0.02); toa.rotation.set(0, s * 0.35, 0)

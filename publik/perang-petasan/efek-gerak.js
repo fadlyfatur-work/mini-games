@@ -45,13 +45,31 @@ export function tulisanMelayang(g, teks, warna) {
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthTest: false })); s.scale.set(1.2, 0.45, 1); g.add(s); return s
 }
 function not(g, warna) { const n = kelompok(g); lepas(bola(n, 0.055, warna, { nyala: 0.8 })); lepas(kotak(n, 0.022, 0.2, 0.022, warna, { x: 0.045, y: 0.1, nyala: 0.8 })); lepas(kotak(n, 0.09, 0.04, 0.022, warna, { x: 0.085, y: 0.19, nyala: 0.8 })); return n }
-/** Hitamkan robot (baru kena) lalu pulihkan; bagian yang menyala seperti mata dibiarkan. */
-export function gosong(robot, ya) {
+/** Salinan bahan dengan jelaga di permukaan yang menghadap depan, berbintik supaya tidak rata seperti cat. */
+function berjelaga(asli, U) {
+  const b = asli.clone()
+  b.onBeforeCompile = s => {
+    Object.assign(s.uniforms, { uJelaga: U.kuat, uDepan: U.depan })
+    s.vertexShader = 'uniform vec3 uDepan;\nvarying float vDepan;\nvarying vec3 vBintik;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvBintik = position; vDepan = dot(normalize(mat3(modelMatrix) * objectNormal), uDepan);')
+    s.fragmentShader = 'uniform float uJelaga;\nvarying float vDepan;\nvarying vec3 vBintik;\n' + s.fragmentShader
+      .replace('#include <color_fragment>', '#include <color_fragment>\nfloat jelaga = uJelaga * smoothstep(0.15, 0.65, vDepan) * (0.86 + 0.09 * sin(vBintik.x * 9.0 + 1.3) * sin(vBintik.y * 11.0 + 0.6) + 0.05 * sin(vBintik.z * 8.0 + vBintik.y * 6.0));\ndiffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.012, 0.009, 0.008), jelaga);')
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 1.0, jelaga);')
+      .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n#ifdef USE_CLEARCOAT\nmaterial.clearcoat *= 1.0 - jelaga;\n#endif')
+  }
+  return b
+}
+/** Jelaga bekas ledakan di bagian depan robot, kuat 0..1. Bagian yang menyala seperti layar muka dibiarkan. */
+export function jelaga(robot, kuat) {
+  const U = robot.userData.jelaga ??= { kuat: { value: 0 }, depan: { value: new THREE.Vector3() }, terpasang: false }
+  U.kuat.value = kuat; if (kuat <= 0) return
+  ;(robot.userData.sendi.atas ?? robot).getWorldDirection(U.depan.value)   // ikut badan, juga saat rebah
+  if (U.terpasang) return
+  U.terpasang = true
+  const salinan = new Map()
   robot.traverse(m => {
     if (!m.isMesh || m.material.isMeshBasicMaterial || !m.material.color || (m.material.emissiveIntensity && m.material.emissive?.getHex())) return
-    const u = m.userData
-    if (!u.asli) { u.asli = m.material; u.hangus = m.material.clone(); u.hangus.color.lerp(new THREE.Color('#1B1716'), 0.7); u.hangus.roughness = 1 }
-    m.material = ya ? u.hangus : u.asli
+    if (!salinan.has(m.material)) salinan.set(m.material, berjelaga(m.material, U))
+    m.material = salinan.get(m.material)
   })
 }
 /** Salinan robot dari bahan tembus pandang: hologram dan bayangan lari. */
@@ -167,7 +185,7 @@ const BUAT = {
   kena(g) {
     const api = buatApi({ pusat: true, lampu: false }); g.add(api); const A = Array.from({ length: 7 }, (_, i) => lepas(kotak(g, 0.16, 0.14, 0.16, i % 2 ? '#8D8A93' : '#5F5C66', { kasar: 1 })))
     return { atur(t, robot) {
-      gosong(robot, t > 0.25); api.visible = t < 0.42; api.scale.setScalar(campur(0.3, 1.05, naik(t, 0, 0.14)) * (1 - 0.6 * naik(t, 0.26, 0.42)))
+      jelaga(robot, t > 0.25 ? 1 : 0); api.visible = t < 0.42; api.scale.setScalar(campur(0.3, 1.05, naik(t, 0, 0.14)) * (1 - 0.6 * naik(t, 0.26, 0.42)))
       A.forEach((m, i) => { const v = antara(t, 0.3 + i * 0.05, 1.0 + i * 0.03); m.visible = v > 0 && v < 1; m.position.set((acak(i) - 0.5) * 0.9, 0.5 + v * (0.8 + acak(i + 9) * 0.5), (acak(i + 4) - 0.5) * 0.7); m.scale.setScalar(sin(PI * v) * 1.2); m.rotation.set(v * 3, v * 2, 0) })
     } }
   },
@@ -187,6 +205,7 @@ const BUAT = {
     const B = Array.from({ length: 5 }, () => lepas(kotak(g, 0.09, 0.09, 0.09, '#FFD23F', { nyala: 1.4 }))), d = debu(g, 0, -0.2, 0.68, 0.5, 0.8), p = new THREE.Vector3()
     return { atur(t, robot) {
       robot.updateMatrixWorld(true); g.worldToLocal(robot.userData.sendi.kepala.getWorldPosition(p))
+      jelaga(robot, t > 0.1 ? 1 : 0)
       B.forEach((m, i) => { const s = t * 4 + i / 5 * T; m.visible = t > 0.75; m.position.set(p.x + cos(s) * 0.38, p.y + 0.42 + 0.07 * sin(s * 2), p.z + sin(s) * 0.38); m.rotation.set(s, s, 0.6) }); d(t)
     } }
   },

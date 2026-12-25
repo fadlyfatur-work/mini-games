@@ -53,3 +53,13 @@ test('gaya menang berputar tanpa loncat di ujung', () => {
     x.forEach((v: number, i: number) => { const d = Math.abs(v - y[i]) % (Math.PI * 2); assert.ok(Math.min(d, Math.PI * 2 - d) < 0.08, `${id} ${SENDI[Math.floor(i / 10)]} ${d}`) })
   }
 })
+
+test('gugur mengganti muka jadi mata silang dan mulut sedih', () => {
+  const g = tiruan(), muka = [{ visible: true }, { visible: false }], tampak = () => muka.map(m => m.visible)
+  g.userData.sendi.kepala.userData.muka = muka
+  for (const id of ROBOT) {
+    pose(g, id, 'gugur', 0.5); assert.deepEqual(tampak(), [false, true], id)
+    pose(g, id, 'gugur', 9); assert.deepEqual(tampak(), [false, true], id)
+    pose(g, id, 'diam', 0.5); assert.deepEqual(tampak(), [true, false], id)
+  }
+})

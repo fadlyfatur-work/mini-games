@@ -106,6 +106,7 @@ export function buatArena(id, biji = 7, kosong = []) {
     if (pagar(kx, kz)) { petak.set(`${kx},${kz}`, 'pagar'); bayang(k, 1.6, 1.6, { z: 0.08, x: 0.08 }); t.pagar(k, a) }
     else if (!TITIK_MUNCUL.some(([x, z]) => Math.abs(kx - x) + Math.abs(kz - z) <= 1) && a() < 0.62 && !kosong.some(([x, z]) => x === kx && z === kz)) { petak.set(`${kx},${kz}`, 'tumpuk'); bayang(k, 1.45, 1.45, { x: 0.07, z: 0.07 }); t.tumpukan(k, a) }
   }
-  t.lantaiHias(g, a); t.hiasan(g); pasangTribun(g, t.tribun, a)
-  return { adegan: g, cahaya: t.cahaya, petak }
+  t.lantaiHias(g, a); t.hiasan(g)
+  const penonton = pasangTribun(g, t.tribun, a)
+  return { adegan: g, cahaya: t.cahaya, petak, penonton }
 }

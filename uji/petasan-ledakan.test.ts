@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 // @ts-expect-error berkas peramban tanpa tipe
-import { JEDA_RANTAI, KERUSAKAN, ledakan, rantai, SUMBU } from '../publik/perang-petasan/aturan.js'
+import { JELAGA, kuatJelaga, JEDA_RANTAI, KERUSAKAN, ledakan, rantai, SUMBU } from '../publik/perang-petasan/aturan.js'
 
 type Petak = { kx: number; kz: number; jarak: number }
 const kunci = (l: Petak[]) => l.map(p => `${p.kx},${p.kz}`).sort()
@@ -30,4 +30,10 @@ test('petasan yang terkena ikut meledak berurutan', () => {
   const h = rantai(bom, 0, kosong)
   assert.deepEqual(h.map((x: { i: number }) => x.i), [0, 1, 2]); assert.deepEqual(h.map((x: { t: number }) => x.t), [0, JEDA_RANTAI, 2 * JEDA_RANTAI])
   assert.equal(rantai(bom, 3, kosong).length, 1)
+})
+
+test('jelaga di badan hilang sesudah 5 detik', () => {
+  assert.equal(JELAGA, 5)
+  assert.equal(kuatJelaga(-0.1), 0); assert.equal(kuatJelaga(0), 1); assert.equal(kuatJelaga(4), 1)
+  assert.equal(kuatJelaga(4.5), 0.5); assert.equal(kuatJelaga(5), 0); assert.equal(kuatJelaga(9), 0)
 })

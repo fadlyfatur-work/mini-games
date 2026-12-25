@@ -71,3 +71,7 @@ export function rantai(petasan, pemicu, isi) {
   }
   return hasil
 }
+
+/** Jelaga di badan robot sesudah kena: penuh, memudar di detik terakhir, hilang di detik ke-5. */
+export const JELAGA = 5
+export const kuatJelaga = u => (u < 0 ? 0 : Math.min(1, Math.max(0, JELAGA - u)))

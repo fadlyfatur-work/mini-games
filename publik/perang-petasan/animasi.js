@@ -208,7 +208,7 @@ export const LEDAK = {
   'ledak-sumbu': { nama: 'Sumbu, menghindar, meledak', lama: 5.6 },
   'ledak-hancur': { nama: 'Api tertahan pagar dan tumpukan', lama: 3 },
   'ledak-rantai': { nama: 'Ledakan berantai', lama: 4 },
-  'ledak-kena': { nama: 'Kena ledakan lalu kebal', lama: 3.4 },
+  'ledak-kena': { nama: 'Kena ledakan lalu kebal', lama: 6.6 },
   'ledak-gugur': { nama: 'Gugur lalu pindah ke pinggir', lama: 4.8 },
   'ledak-armor': { nama: 'Armor menahan ledakan', lama: 2.8 },
   'ledak-tahan': { nama: 'Kotak tameng menahan api', lama: 3 },
@@ -216,9 +216,15 @@ export const LEDAK = {
   'ledak-batal': { nama: 'Healing batal terkena ledakan', lama: 3.4 },
 }
 
+/** Tukar muka biasa dengan mata silang dan mulut sedih. */
+export function mukaSedih(robot, ya) {
+  const m = robot.userData.sendi.kepala?.userData.muka
+  if (m) { m[0].visible = !ya; m[1].visible = ya }
+}
+
 /** Atur sikap robot (dari buatRobot) untuk gerakan `nama` pada detik ke-t. */
 export function pose(robot, id, nama, t) {
-  const g = GERAK[nama]; sikapAsal(robot)
+  const g = GERAK[nama]; sikapAsal(robot); mukaSedih(robot, nama === 'gugur')
   if (g.ulang) t = ((t % g.lama) + g.lama) % g.lama
   else if (g.tetap) t = min(t, g.lama)
   else if (t >= g.lama || t <= 0) return
