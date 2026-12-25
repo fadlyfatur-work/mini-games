@@ -21,8 +21,11 @@
 <script type="module" src="gerak.js"></script>
 </head>
 <body>
+<main>
 <canvas id="c" role="img" aria-label="Contoh gerakan robot"></canvas>
-<h1 id="judul"></h1>
+<h1 id="judul">Memuat gerakan...</h1>
+</main>
+<script>addEventListener('error', () => { document.getElementById('judul').textContent = 'Gerakan gagal dimuat. Muat ulang halaman.' }, true)</script>
 <nav aria-label="Pilih gerakan"></nav>
 </body>
 </html>
