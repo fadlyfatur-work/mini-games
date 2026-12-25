@@ -172,7 +172,7 @@ button:focus-visible { outline: 4px solid var(--tinta); outline-offset: 3px }
 .pilih-kgb canvas { width: 92px; height: 92px }
 .ronde { display: flex; gap: 8px; align-items: center; justify-content: center; font-size: 14px; color: var(--tinta-2) }
 .ronde i { width: 26px; height: 26px; border-radius: 50%; border: 3px solid var(--garis); display: grid; place-items: center; color: #FFF; font: 800 14px/1 Nunito, sans-serif; font-style: normal }
-.ronde i.ya { background: var(--bantu-tua); border-color: var(--bantu-tua) } .ronde i.tidak { background: var(--serang-tua); border-color: var(--serang-tua) }
+.ronde i.ya { background: var(--bantu-tua); border-color: var(--bantu-tua) } .ronde i.tidak { background: var(--serang-tua); border-color: var(--serang-tua) } .ronde i.seri { background: #7A644B; border-color: #7A644B }
 .soal { font: 400 64px/1 "Lilita One", sans-serif; text-align: center; margin: 26px 0 }
 .opsi { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; width: 100% }
 .opsi > button { height: 118px; display: grid; place-items: center; border-radius: 18px; background: var(--krem); border: 4px solid var(--garis-tinta); font: 400 50px/1 "Lilita One", sans-serif }
@@ -248,3 +248,9 @@ button:hover:enabled:not(.tbl) { filter: brightness(1.03) } button:active:enable
 /* kabar singkat di kedua halaman, misalnya setelah menyalin tautan */
 #kabar { position: fixed; left: 50%; top: 16px; transform: translateX(-50%); width: max-content; max-width: min(560px, calc(100vw - 32px)); padding: 12px 18px; border-radius: 14px; background: var(--tinta); color: var(--krem); font: 800 17px/1.35 Nunito, sans-serif; text-align: center; overflow-wrap: anywhere; z-index: 20; visibility: hidden }
 #kabar.tampil { visibility: visible } @media (min-width: 700px) { #kabar { left: auto; right: 24px; top: max(16px, 8vw); transform: none } }
+
+/* statistik akhir permainan, dipakai layar utama dan HP (medali.js) */
+.baca { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
+.stat-ringkas { display: flex; flex-wrap: wrap; gap: 6px 36px; margin: 0 0 12px } .stat-ringkas dt { color: var(--tinta-2); font-size: .85em } .stat-ringkas dd { margin: 0; font: 400 1.35em/1.2 "Lilita One", sans-serif }
+.stat-tv .stat-ringkas { font-size: 24px } .stat { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums } .stat td, .stat thead th { text-align: center; padding: 3px 4px } .stat thead .inisial { margin: 0 auto 2px } .stat small { display: block; font-weight: 700; color: var(--tinta-2) }
+.stat th[scope=row] { text-align: left; font-weight: 700; padding: 3px 8px 3px 0 } .stat th[scope=row] svg { width: 1.45em; height: 1.75em; vertical-align: middle; margin-right: .45em } .stat tbody tr { border-top: 2px solid var(--krem-2) } .stat .total { color: var(--tinta-2) } .stat .juara { font-weight: 800 } .stat td.juara { background: var(--emas); color: var(--emas-teks); border-radius: 8px }

@@ -22,7 +22,7 @@ const BENDA = {
   cepat(g) { g.beginPath(); g.ellipse(0, 18, 46, 26, 0, 0, 7); g.fillStyle = TINTA; g.fill(); g.beginPath(); g.ellipse(0, 4, 40, 24, 0, 0, 7); g.fillStyle = '#D9553B'; g.fill(); g.lineWidth = 5; g.strokeStyle = TINTA; g.stroke() },
 }
 export function benda(g, id, x, y, s = 1) { g.save(); g.translate(x, y); g.scale(s, s); g.lineJoin = 'round'; BENDA[id](g); g.restore() }
-function tanda(g, ok, x, y, r) { g.save(); g.translate(x, y); g.beginPath(); g.arc(0, 0, r, 0, 7); g.fillStyle = ok ? BENAR : SALAH; g.fill(); g.lineWidth = r * 0.28; g.lineCap = g.lineJoin = 'round'; g.strokeStyle = '#FFFFFF'; g.beginPath(); if (ok) { g.moveTo(-r * 0.45, 0); g.lineTo(-r * 0.1, r * 0.38); g.lineTo(r * 0.48, -r * 0.36) } else { g.moveTo(-r * 0.36, -r * 0.36); g.lineTo(r * 0.36, r * 0.36); g.moveTo(r * 0.36, -r * 0.36); g.lineTo(-r * 0.36, r * 0.36) } g.stroke(); g.restore() }
+function tanda(g, ok, x, y, r) { g.save(); g.translate(x, y); g.beginPath(); g.arc(0, 0, r, 0, 7); g.fillStyle = ok === 'seri' ? '#8A745A' : ok ? BENAR : SALAH; g.fill(); g.lineWidth = r * 0.28; g.lineCap = g.lineJoin = 'round'; g.strokeStyle = '#FFFFFF'; g.beginPath(); if (ok === 'seri') { g.moveTo(-r * 0.42, 0); g.lineTo(r * 0.42, 0) } else if (ok) { g.moveTo(-r * 0.45, 0); g.lineTo(-r * 0.1, r * 0.38); g.lineTo(r * 0.48, -r * 0.36) } else { g.moveTo(-r * 0.36, -r * 0.36); g.lineTo(r * 0.36, r * 0.36); g.moveTo(r * 0.36, -r * 0.36); g.lineTo(-r * 0.36, r * 0.36) } g.stroke(); g.restore() }
 
 function roda(g, W, { putar, hasil, k }) {   // putar: sudut roda; k: 0..1 kemunculan
   const x = W / 2, y = 405, R = 215 * k; if (R < 2) return

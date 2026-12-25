@@ -43,7 +43,7 @@ Isi kartu hanya dikirim ke HP pemiliknya. Layar utama dan HP lain hanya menerima
 ## Koneksi
 
 - Pemain dikenali dari kunci acak yang disimpan di HP-nya, jadi bisa masuk lagi setelah terputus.
-- Pemain yang terputus lebih dari 5 detik, atau memilih keluar, dimainkan otomatis oleh sistem sampai ia kembali. Peran ketua pindah sementara ke pemain lain.
+- Pemain yang terputus lebih dari 5 detik, atau memilih keluar, dimainkan otomatis oleh sistem sampai ia kembali. Di Tampilan Bersih namanya diberi ikon putus yang berkedip, dan bot diberi ikon robot. Peran ketua pindah sementara ke pemain lain.
 - Sesi disimpan di HP. Saat kembali, HP meminta babak yang terlewat (`sinkron`), server mengirim ringkasannya (`susul`), lalu permainan dilanjutkan dari keadaan terbaru.
 - HP mengirim `ping` setiap 3 detik dan menampilkan sinyal serta waktunya. Server menjawab otomatis tanpa membangunkan ruang.
 - Ruang yang tidak dipakai 6 jam dihapus.
@@ -78,22 +78,33 @@ Isi kartu hanya dikirim ke HP pemiliknya. Layar utama dan HP lain hanya menerima
 - Tombol pojok kanan: Jeda (hanya pembuat ruang), lalu tiga kelompok. **Kamera** berisi kunci, Tampilan Bersih, dan zoom. **Musik** berisi musik dan efek suara. **Keluar** langsung membuka konfirmasi: pembuat ruang mengakhiri permainan untuk semua dan kembali ke lobi, penonton hanya berhenti menonton. `node uji/keluar.mjs <folder>` memeriksanya.
 - Selama tombol ditekan, layar utama dan HP tidak mengganti tombolnya, karena peramban membuang klik bila tombolnya berubah sebelum dilepas. `node uji/tekan.mjs` memeriksanya.
 - **Tampilan Bersih**: hanya wajah dan nama pemain di kiri atas, serta satu baris kegiatan dengan sisa waktu di tengah atas.
+- **Kamus Game** (`publik/kamus.js`): ikon buku di sebelah Musik, di lobi, pilih karakter, dan layar akhir. Lima bagian: karakter, kartu, landmark, ular, aturan. Teks kartu dan landmark berasal dari `data.js`; teks ular dan aturan ditulis di `kamus.js`, jadi ubah juga di sana bila aturannya berubah. `node uji/kamus.mjs <folder>` memeriksanya.
 - Zoom hanya mengubah ketinggian kamera. Kunci lepas bila papan digeser; menekan ikon kunci lagi mengembalikan ketinggian bawaan.
 - Kode ruang dan kejadian terakhir tertutup sampai ditekan. Selama duel semua panel dan kartu di atas bidak disembunyikan.
 - Podium memakai bidak 3D. Empat atau lima pemain: tiga teratas bersorak, sisanya sedih di depan podium. Dua atau tiga pemain: hanya juara 1 yang bersorak. Baloknya ikut digambar di adegan 3D (`gambarBalok`), karena ada bidak yang berdiri di depannya.
+- Medali di layar akhir (`publik/medali.js`): Si Umpan Ular (paling banyak dimakan ular), Si Paling Panjat (naik tangga), Si Paling Wisata (landmark), Si Galak (menyerang), Si Samsak (diserang), Si Kolektor (Kartu Misteri), Si Jago (menang duel), Si Maksimal (total angka dadu). Nilai tertinggi yang sama berarti medalinya dibagi; nilai 0 tidak mendapat medali. Paling banyak tiga medali per pemain yang tampil, dipilih acak oleh server. Peringkat 4 dan 5 memakainya di kaki. Medali yang ditekan dijelaskan di satu tempat di bawah judul selama 3 detik.
+- Tombol Statistik membuka tabel semua pemain: delapan kategori medali, jumlah kocokan, angka 6, giliran, duel, kartu dipakai, serangan ditahan, dan waktu permainan tanpa jeda. HP punya tabel yang sama. Angkanya dihitung server di `hitung` (`aturan.ts`) dari kejadian yang sama dengan animasinya.
 - Gerakan ular (`publik/ular-tangga/ular.js`) dihitung di shader, jadi berkas papan tidak berubah. Paling banyak satu ular bergerak pada satu waktu, dengan jeda acak 3 sampai 8 detik.
+- Pohon merunduk ke tanah bila terlalu dekat dengan kamera atau berdiri di antara kamera dan bidak mana pun, termasuk yang masih menunggu di luar papan (`rundukkanPohon`).
+- Landmark digambar 1,5 kali lebih besar daripada ukuran di data papan, paling lebar 0,98 petak (`DIAM` di `adegan.js`). Landmark memudar sampai 28 persen selama ada bidak di dalamnya atau di belakangnya dilihat dari kamera (`samarkanLandmark`).
+- Selama pemain memilih petak dari landmark, kamera mundur sampai semua petak pilihannya terlihat dan petaknya menyala kuning (merah bila mundur). Setelah dipilih, kamera kembali ke bidaknya.
+- Saat ular atau tangga gelut pertama kali terbuka, koinnya berputar cepat 0,9 detik lalu hilang, baru ular atau tangganya muncul.
 - Koin gelut naik turun 0,14 petak setiap 3,6 detik, tidak serempak, dan diam bila perangkat meminta gerakan dikurangi. `node uji/koin.mjs <folder>` memeriksanya.
 
 ## Dadu dan kartu
 
 - Bar tenaga menambah peluang 15 persen untuk pasangan angkanya: lemah 1 dan 2, sedang 3 dan 4, kuat 5 dan 6. HP hanya mengirim areanya; angkanya tetap ditentukan server.
 - Urutan main diacak setiap permainan dimulai, juga saat main lagi (`mulaiMain()` di `src/ruang.ts`). Ketua tetap orang yang paling awal masuk ruang dan masih tersambung.
-- Waktu giliran santai 15, 20, atau 25 detik, gelut 10, 15, atau 20 detik. Waktu keputusan lain dan duel sama di kedua mode.
-- Bila kartu sudah penuh, pemain memilih: pakai kartu baru, simpan dan ganti kartu lama, atau buang kartu baru. Bila waktunya habis, kartu baru disimpan dan kartu terlama dibuang.
+- Waktu giliran santai 15, 20, atau 25 detik, gelut 10, 15, atau 20 detik. Waktu keputusan lain dan duel sama di kedua mode, kecuali memilih bonus landmark.
+- Bila kartu sudah penuh, pemain harus membuang satu dulu: salah satu kartu lama atau kartu barunya. Sesudah kartu lama dibuang, kartu baru boleh langsung dipakai atau disimpan. Bila waktunya habis, kartu terlama dibuang dan kartu baru disimpan.
+- Di luar papan, peluang angka 6 tepat 25% di santai dan 20% di gelut, apa pun tenaganya. Setelah masuk papan peluangnya kembali seperti biasa.
+- Dengan satu dadu, angka 6 memberi satu kocokan lagi. Dengan dua dadu, yang memberi kocokan lagi adalah angka kembar, bukan jumlah 6. Keduanya paling banyak tiga kocokan: yang ketiga hangus, bidak tidak berjalan dan giliran selesai. Jumlah dadu ditentukan di awal giliran.
 
-- Kotak misteri: 15 di papan santai, 26 di papan gelut. `alat/tambah-kotak.mjs` menambah kotak pada data papan; setelah itu papan perlu dipanggang ulang.
+- Papan disusun `alat/buat-papan.mjs`: santai 9 ular, 8 tangga, 12 Kartu Misteri; gelut 13 ular, 11 tangga, 26 Kartu Misteri. Dua mulut (kaki tangga atau kepala ular) tidak pernah di nomor berurutan. Ular dan tangga boleh bersilangan. Di gelut, tiga petak sebelum finis bebas dari apa pun. Pinisi selalu di tiga petak pertama barisnya. Setelah menyusun papan baru, panggang ulang semuanya.
 - Kartu hanya bisa dipakai di giliran sendiri, satu kali per giliran, baik dari tangan maupun langsung dari kotak misteri. Bila pemain sampai di kotak misteri karena efek pemain lain, karena terdorong duel, atau sudah memakai kartu di giliran itu, kartunya hanya bisa disimpan atau dibuang. Kartu Tahan tidak dihitung: bekerja sendiri kapan saja, dan langsung disimpan bila tangan belum penuh.
-- Intip: begitu dipakai, HP pemakainya menampilkan nama dan kartu semua lawan selama 5 detik, atau sampai ia menekan Selesai. Setelah itu baru giliran dadu, dengan waktu giliran penuh. Daftarnya tetap tampil di luar gilirannya sampai giliran berikutnya, juga saat papan bergerak.
+- Intip: pemakainya memilih satu lawan yang memegang kartu. Kartu lawan itu tampil di HP-nya bersamaan dengan animasi di layar utama, lalu 5 detik lagi atau sampai ia menekan Selesai. Setelah itu baru giliran dadu, dengan waktu giliran penuh. Kartunya tetap tampil di luar gilirannya sampai giliran berikutnya.
+- Rebut termasuk Kartu Serang, jadi bisa ditahan. Payung: Rebut gagal dan kartu lain pemiliknya aman. Cermin: pemilik Cermin yang mengambil satu kartu acak dari pemakai Rebut; bila pemakainya tidak punya kartu lain, Rebut tidak berefek.
+- Kartu yang dipakai tampil di semua HP bersamaan dengan animasinya (pesan `sorot`), lalu hasilnya: berhasil, ditahan, atau tidak berefek. Tampilannya hilang 5 detik sesudah hasil terakhir. HP yang harus menjawab langsung menampilkan pertanyaannya, supaya waktunya tidak terpotong.
 - Semua kartu selain Kartu Tahan boleh dipakai di giliran sendiri, juga bila efeknya tidak mengenai siapa pun. Saat memilih, HP hanya menampilkan kartu dan efeknya, tanpa petunjuk siapa yang akan kena. Kartunya tetap habis, lalu kejadian `percuma` menampilkan sebabnya di layar utama dan di HP pemakainya: Intip dan Rebut bila lawan tidak memegang kartu, Jalan Pintas tanpa tangga di depan, Kerbau Lepas tanpa pemain di 30 petak di depan, Dadu Dobel saat Dua Dadu berlaku, Tersandung dan Pulang Kampung ke pemain di petak 1, Ketiduran ke pemain yang sudah tertidur, Tukar Tempat bila semua di petak yang sama, dan kartu bersasaran bila belum ada lawan di papan. Bot dan sistem tidak memakai kartu yang percuma.
 - Muka kartu adalah satu gambar WebP: bingkai, kelompok, ilustrasi, nama, dan label langka (`png/kartu/<id>.webp`, dan `<id>-kecil.webp` untuk dua kartu berdampingan). HP dan papan memakai gambar yang sama. Hanya teks efek, kilau, dan putaran yang tetap HTML dan CSS. Setelah nama, label, atau model kartunya berubah, jalankan `node alat/muka-kartu.mjs [id ...]` dengan server menyala.
 - Semua kartu berlabel langka (Langka, Sangat langka, Super langka, dan bencana) berkilau di HP pemiliknya. Saat baru didapat, kartunya berputar dari punggungnya selama 1,6 detik. Efeknya mati bila HP meminta gerakan dikurangi.
@@ -122,7 +133,8 @@ Peluang di tabel berlaku untuk tiap kartu. Salah satu dari empat bencana muncul 
 
 - Terjadi begitu kotaknya dibuka, juga bila pembukanya sampai di sana karena efek pemain lain. Tidak ditanyakan, tidak bisa disimpan, dibuang, atau ditahan Payung dan Cermin, dan tidak dihitung sebagai pemakaian kartu di giliran itu.
 - Pembuka kotak bisa ikut kena. Pemain yang masih di luar papan aman.
-- Seperti Kerbau Lepas, tidak ada efek berantai: bidak pindah ke petak kosong, tanpa duel, dan isi petaknya tidak berlaku. Kotak misteri di petak itu hilang tanpa dibuka.
+- Bidak pindah ke petak kosong, tanpa duel. Kotak misteri di petak itu hilang tanpa dibuka, dan bonus landmark tidak muncul.
+- Ular dan tangga di petak tujuan berlaku untuk Longsor, Gempa Bumi, dan Puting Beliung (`terbawa()` di `aturan.ts`), dan Penawar tetap menahan ular. Bila ujungnya terisi pemain lain, bidak pindah ke petak kosong acak di dekatnya, paling jauh 3 petak bila ada. Korban Kerbau Lepas, Tukar Tempat, dan Teleport tidak terkena ular atau tangga.
 - **Longsor**: semua turun ke petak tepat di bawahnya. Baris pertama aman. Bila petak itu terisi, dipakai petak kosong terdekat di bawahnya.
 - **Gempa Bumi**: tiap pemain terlempar 2 sampai 10 petak, ke depan atau ke belakang, tidak pernah sampai ke petak terakhir.
 - **Puting Beliung**: satu pemain acak mundur 10 sampai 20 petak, paling jauh ke petak 1.
@@ -138,8 +150,25 @@ Peluang di tabel berlaku untuk tiap kartu. Salah satu dari empat bencana muncul 
 
 ## Landmark
 
-- Bonus landmark hanya muncul bila bidak sampai lewat langkah dadu: kocokan giliran, kocokan tambahan, kartu dadu, dan kocokan dari landmark lain. Bila bidak sampai lewat ular, tangga, kartu, duel, atau bonus maju tetap (Danau Toba, Rumah Gadang, Kapal Pinisi, Candi Bentar), bonusnya tidak muncul dan tetap tersedia untuk kunjungan berikutnya.
-- Komodo mengejar pemain terdekat di depan tanpa batas jarak. Bila tidak ada, ia mencari sampai 5 petak ke belakang. Sasarannya mundur 3 petak. Di animasinya komodo membesar sampai sepanjang satu petak, lalu berjalan 0,5 detik per petak ke mangsanya.
+| Landmark | Bonus |
+| --- | --- |
+| Danau Toba | Maju 10 petak. Lawan yang dilewati mundur 1 petak ke petak kosong, tanpa duel dan tanpa isi petak. Lawan di petak tujuan tetap berduel. |
+| Rumah Gadang | Maju 5 petak. Lawan yang ada sampai 5 petak di belakang Rumah Gadang ikut maju 2 petak. |
+| Monas | Melihat isi 6 petak di depan (ular, tangga, Kartu Misteri, lawan, landmark), lalu memilih maju 1 sampai 6 petak. |
+| Angklung | Semua lawan di papan kehilangan 1 kartu acak. Payung dan Cermin tidak menahannya. Pemakainya maju 3 petak untuk tiap kartu yang jatuh, paling sedikit 3. |
+| Borobudur | Kocok satu dadu lagi, langkahnya dikali 3. |
+| Perahu Klotok | Kocok satu dadu, lalu pilih maju atau mundur. |
+| Candi Bentar | Pilih maju 1, 2, atau 3 petak. |
+| Kapal Pinisi | Maju sampai ujung baris. Bila di ujungnya ada kepala ular, kapal berhenti sebelum petak itu. |
+| Komodo | Lawan terdekat di depan mundur 3 sampai 6 petak (acak), lalu pemakainya maju sebanyak itu. Bila tidak ada, dicari sampai 10 petak di belakang. |
+| Honai | Kocok dua dadu, lalu pilih satu angkanya. |
+
+- Bonus landmark hanya aktif bila bidak tiba lewat langkah dadu: kocokan giliran, kocokan tambahan, dan kartu dadu. Langkah dari bonus landmark tidak mengaktifkan landmark lain, begitu juga ular, tangga, kartu, duel, dan bencana. Isi petak lain (ular, tangga, Kartu Misteri, duel) tetap berlaku.
+- Setelah dipakai, landmark istirahat satu putaran untuk semua pemain: ia larut menjadi butiran emas, lalu muncul lagi saat giliran pemakainya datang lagi, juga bila giliran itu terlewat karena tidur. Selain itu tidak ada batas berapa kali satu pemain memakainya (`istirahat` di `aturan.ts`).
+- Bila landmark tidak bisa dipakai, atau Komodo tidak menemukan mangsa, alasannya tampil di HP pemain itu selama 7 detik (kejadian `landmarkTutup`). Bila ia masih mengocok dadu, alasannya tampil di layar dadu.
+- Isi petak dari Monas hanya dikirim ke HP pemakainya (`isi` di pertanyaan, dibuang oleh `tanyaUmum()` di `src/ruang.ts`), dan di gelut petaknya tetap tertutup untuk pemain lain.
+- Waktu memilih bonus (Monas, Perahu Klotok, Candi Bentar, Honai) 10 detik di santai dan 5 detik di gelut.
+- Di animasinya komodo membesar sampai sepanjang satu petak, lalu berjalan 0,5 detik per petak ke mangsanya.
 
 ## Tautan
 
@@ -173,6 +202,8 @@ Setelah mengubah bentuk papan, landmark, atau hiasan di `publik/ular-tangga`, pa
 | Halaman HP terbuka | 0,7 detik di 4G, 1,8 detik di sinyal lemah |
 
 - Resolusi papan dipilih sekali di layar muat, mengikuti kerapatan layar sampai 1,5 kali (`resolusi()` di `hemat.js`). Yang dipilih adalah resolusi paling tajam yang masih 60 FPS, tetapi tidak di bawah 1 selama 30 FPS masih tercapai, karena di bawah 1 karakter tampak buram. Hanya perangkat yang lebih lemah lagi yang turun, paling rendah 0,7. Diukur 24 Desember 2026 dengan listrik tersambung di 1920 x 1080: resolusi 90 sampai 100 persen, rata-rata 47 sampai 52 FPS. Angka papan di tabel diukur sebelumnya, di 60 persen. Tulisan dan panel tetap tajam karena digambar halaman, bukan papan.
+- Komodo di papan adalah satu bentuk utuh. Saat disapa dan saat mengejar, salinannya diberi rangka tulang (`komodo.js`): leher, kepala, lidah, lima ruas ekor, dan tiga sendi di tiap kaki. Letak tulangnya mengikuti ukuran di `landmark.js`, jadi ubah keduanya bersama.
+- Pohon hutan gelut yang lebih dari 3,2 petak dari papan digambar sebagai gambar buram (`buram.js`), dibuat sekali di layar muat. Bentuk aslinya hanya dipakai untuk bayangan. Diukur 25 Desember 2026, 1920 x 1080, listrik tersambung: 12 sampai 17 persen lebih sedikit segitiga dan sampai 1 milidetik lebih cepat dari sekitar 17 sampai 22 milidetik per gambar, jadi FPS hampir sama. Layar muat bertambah sekitar 0,9 detik.
 - Semua shader disusun di layar muat lewat `susunShader`. Benda baru dengan bahan baru perlu ditambahkan ke sana, kalau tidak layar membeku sebentar saat benda itu pertama muncul.
 
 ## Mencoba di lokal

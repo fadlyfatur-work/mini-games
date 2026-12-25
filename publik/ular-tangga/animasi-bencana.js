@@ -5,6 +5,9 @@ import { vinyl } from './alat-bentuk.js'
 import { kartunkan } from './finishing.js'
 import { batu, corong, kuman } from './bencana.js'
 
+// Batas efek yang isinya bertebaran di seluruh papan: selalu tergambar di kamera, tetapi tidak saat hemat.js memperbarui bayangan.
+const SELURUH = new THREE.Sphere(new THREE.Vector3(), 100)
+
 const PI = Math.PI, { min, max, sin, cos, abs, floor, hypot } = Math, campur = (a, b, k) => a + (b - a) * k, lembut = k => halus(0, 1, k)
 /** Satukan semua bentuk menjadi dua mesh berwarna titik: bergaris tepi dan tidak. Benda yang tampil banyak sekaligus jadi ringan digambar. */
 function gabung(g) {
@@ -52,7 +55,7 @@ export function pasangBencana({ pemain, efek, isiLapis, KAMERA, COLS, NROWS, TEN
     fokus({ pos: V(0, 0, 0.6) }, 1.3); papanTeks('Longsor', L.length ? 'Semua pemain turun satu baris' : 'Pemain di baris pertama aman'); bunyi('longsor'); for (const { q } of L) q.a.main('takut'); await jalankan(0.8, k => { G.kuat = 0.05 * k })
     const LEBAR = COLS - 0.5, x = (i, n) => -LEBAR / 2 + LEBAR * ((i * 0.618034 + 0.13 * acak(i)) % 1), NB = COLS * 3, NT = COLS * 16
     const B = Array.from({ length: NB }, (_, i) => { const g = batuan(i % 4).clone(), r = 0.15 + 0.2 * acak(i, 1); g.scale.setScalar(r * 2); efek.add(g); return { g, r, x: x(i), lag: EKOR * 0.8 * acak(i, 2), f: acak(i, 3) * 6, hancur: false } })
-    const tanah = new THREE.InstancedMesh(bola, bahanTanah, NT), o = new THREE.Object3D(); tanah.frustumCulled = false; tanah.castShadow = tanah.receiveShadow = true; efek.add(tanah); let d0 = 0
+    const tanah = new THREE.InstancedMesh(bola, bahanTanah, NT), o = new THREE.Object3D(); tanah.boundingSphere = SELURUH; tanah.castShadow = tanah.receiveShadow = true; efek.add(tanah); let d0 = 0
     pindahkan(kena)
     await jalankan(3, (k, t) => {
       const depan = AWAL + (AKHIR + EKOR - AWAL) * k ** 1.25; G.kuat = 0.05 + 0.03 * sin(k * PI)
@@ -83,7 +86,7 @@ export function pasangBencana({ pemain, efek, isiLapis, KAMERA, COLS, NROWS, TEN
   async function gempa(kena, p) {
     const G = guncangan(), L = kena.map(x => ({ q: pemain[x.p], a: di(pemain[x.p]), ke: tempat(x.ke) })), R = retakan(p.pos.clone().setY(0)); R.panjang(0); bingkai([...L.map(l => l.a), ...L.map(l => l.ke)])
     papanTeks('Gempa bumi', 'Semua pemain terlempar'); bunyi('gempa'); for (const { q } of L) q.a.main('takut')
-    const N = 90, im = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), bahanTanah, N), o = new THREE.Object3D(); im.frustumCulled = false; im.castShadow = true; efek.add(im); let kuat = 0
+    const N = 90, im = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), bahanTanah, N), o = new THREE.Object3D(); im.boundingSphere = SELURUH; im.castShadow = true; efek.add(im); let kuat = 0
     const kerikil = selalu((_, t) => { for (let i = 0; i < N; i++) { const u = t * 2.2 + acak(i) * 5, k = u % 1, n = i * 13 + floor(u) * 31; o.position.set((acak(n) - 0.5) * (COLS - 0.6), 0.02 + 4 * k * (1 - k) * 0.35 * kuat * (0.4 + acak(n, 1)), (acak(n, 2) - 0.5) * (NROWS - 0.6)); o.rotation.set(k * 7 + i, k * 5, i); o.scale.setScalar(max(0.001, (0.025 + 0.035 * acak(n, 3)) * kuat * sin(k * PI))); o.updateMatrix(); im.setMatrixAt(i, o.matrix) } im.instanceMatrix.needsUpdate = true })
     await jalankan(1.8, (k, t) => { kuat = lembut(min(1, k * 1.6)); G.kuat = 0.075 * kuat; R.panjang(lembut(k)); L.forEach(({ q, a }, i) => { q.pos.set(a.x + 0.035 * kuat * sin(t * 41 + i * 2), abs(sin(t * 17 + i)) * 0.07 * kuat, a.z + 0.03 * kuat * sin(t * 35 + i)) }) })
     pindahkan(kena); bunyi('petir'); G.kuat = 0.15; jalankan(0.7, k => { G.kuat = campur(0.15, 0.05, k) })
@@ -127,6 +130,7 @@ export function pasangBencana({ pemain, efek, isiLapis, KAMERA, COLS, NROWS, TEN
 
   return {
     async putar(k) { const p = pemain[k.p]; await { longsor: () => longsor(k.kena), gempa: () => gempa(k.kena, p), beliung: () => beliung(k.kena, p), pandemi: () => pandemi(k.tidur, p) }[k.kartu](); papanTeks(''); await petakSatu() },
+    bingkai,
     /** Untuk disusun shadernya sebelum permainan mulai. */
     contoh: () => [...[0, 1, 2, 3].map(batuan), virus(0), virus(1), angin(), new THREE.Mesh(bola, bahanTanah), new THREE.InstancedMesh(bola, bahanTanah, 1), new THREE.Mesh(bola, bahanRetak), new THREE.Mesh(bola, vinyl('#5FAE4B'))],
   }

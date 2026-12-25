@@ -51,11 +51,11 @@ export function putuskan(g: Permainan, p: number, r: () => number = Math.random)
     return k ? { a: 'kartu', i: k.i, ...(k.sasaran.length ? { sasaran: incar(k.sasaran, k.id) } : {}) } : kocok()
   }
   if (t.jenis === 'misteri') {
-    if (t.bisa && untung(t.kartu, true) > 0) return { a: 'pakai' }; if (!t.penuh) return { a: 'simpan' }
-    const nilai = aku.kartu.map(simpan), ganti = nilai.indexOf(Math.min(...nilai)); return simpan(t.kartu) > nilai[ganti] ? { a: 'simpan', ganti } : { a: 'buang' }
+    const pakai = t.bisa ? untung(t.kartu, true) : 0; if (!t.penuh) return { a: pakai > 0 ? 'pakai' : 'simpan' }
+    const nilai = aku.kartu.map(simpan), i = nilai.indexOf(Math.min(...nilai)); return Math.max(pakai, simpan(t.kartu)) > nilai[i] ? { a: 'ganti', i } : { a: 'buang' }
   }
   if (t.jenis === 'sasaran') return { a: 'sasaran', sasaran: incar(t.sasaran, t.kartu) }
-  if (t.jenis === 'landmark') return { a: 'pilih', n: [...t.pilihan].sort((a, b) => maju(b) - maju(a))[0] }
+  if (t.jenis === 'landmark') { const nilai = (n: number) => { const x = t.isi?.[t.pilihan.indexOf(n)]; return x?.apa === 'ular' || x?.apa === 'tangga' ? x.ke - aku.petak : maju(n) }; return { a: 'pilih', n: [...t.pilihan].sort((a, b) => nilai(b) - nilai(a))[0] } }
   if (t.jenis === 'kgb') return { a: 'kgb', t: acak(['batu', 'gunting', 'kertas'] as Tangan[]) }
   if (t.jenis === 'otak') {
     const [a, o, b] = t.soal.split(' '), x = +a, y = +b, h = o === '+' ? x + y : o === '-' ? x - y : o === 'x' ? x * y : x / y, benar = t.opsi.indexOf(h)

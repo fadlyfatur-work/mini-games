@@ -3,11 +3,11 @@ import { simpanan } from '/sambungan.js'
 
 // volume tiap efek, ulang: lama satu putaran dalam detik; kerasnya sudah disamakan oleh alat/suara.mjs. jarak: jeda paling pendek sebelum bunyi yang sama boleh diulang, dalam detik
 const EFEK = {
-  dadu: { v: .7 }, enam: { v: .5 }, lompat: { v: .4 }, telan: { v: .8 }, letup: { v: .7 }, pegas: { v: .7 }, koin: { v: .6 }, butir: { v: .45 }, kartu: { v: .6 }, buka: { v: .6 }, jatuh: { v: .7 }
+  dadu: { v: .7 }, enam: { v: .5 }, lompat: { v: .4 }, telan: { v: .8 }, letup: { v: .7 }, pegas: { v: .7 }, koin: { v: .6 }, kling: { v: .6 }, tabrak: { v: .85, jarak: .08 }, butir: { v: .45 }, kartu: { v: .6 }, buka: { v: .6 }, jatuh: { v: .7 }
   , bencana: { v: .7 }, longsor: { v: .7 }, gempa: { v: .7 }, beliung: { v: .55 }, pandemi: { v: .65 }, kereta: { v: .65 }, teleport: { v: .65 }
   , toba: { v: .55 }, gadang: { v: .55 }, monas: { v: .55 }, angklung: { v: .55 }, borobudur: { v: .55 }, klotok: { v: .55 }, bentar: { v: .55 }, pinisi: { v: .55 }, buas: { v: .65 }, honai: { v: .6 }
   , ayun: { v: .6 }, gulung: { v: .9 }, tepuk: { v: .8 }
-  , hujan: { v: .4, ulang: 6 }, petir: { v: .7, jarak: 1.6 }, portal: { v: .55 }, payung: { v: .7 }, cermin: { v: .6 }, sepeda: { v: .6 }, ojek: { v: .5 }, joran: { v: .5 }, ombak: { v: .55 }, layar: { v: .55 }, komodo: { v: .65 }, roda: { v: .5 }, fanfare: { v: .6 }, pita: { v: .7 }
+  , hujan: { v: .4, ulang: 6 }, petir: { v: .7, jarak: 1.6 }, portal: { v: .55 }, payung: { v: .7 }, cermin: { v: .6 }, sepeda: { v: .6 }, ojek: { v: .5 }, joran: { v: .5 }, ombak: { v: .55 }, layar: { v: .55 }, mesin: { v: .6 }, getar: { v: .7 }, komodo: { v: .65 }, roda: { v: .5 }, fanfare: { v: .6 }, pita: { v: .7 }
 }
 const NADA = [0, 2, 4, 7, 9, 12]   // langkah berurutan naik mengikuti tangga nada, lalu tetap di nada teratas
 const PUDAR = .4

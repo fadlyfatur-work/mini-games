@@ -2,7 +2,7 @@
 import { bukaChrome, tidur } from './peramban.mjs'
 import { Permainan } from '../src/ular-tangga/aturan.ts'
 const BATAS = +(process.argv[2] ?? 40) * 1000, HANYA = process.argv[3], ch = await bukaChrome(), jumlah = {}
-const umum = g => { const s = g.s; return { giliran: s.giliran, terbuka: [...s.terbuka], kotakHilang: [...s.kotakHilang], urutan: s.urutan, pemain: s.pemain.map(p => ({ petak: p.petak, kartu: p.kartu.length, tidur: p.tidur > 0, duaDadu: p.duaDadu, landmark: [...p.landmark] })) } }
+const umum = g => { const s = g.s; return { giliran: s.giliran, terbuka: [...s.terbuka], kotakHilang: [...s.kotakHilang], istirahat: s.istirahat.map(x => ({ ...x })), urutan: s.urutan, pemain: s.pemain.map(p => ({ petak: p.petak, kartu: p.kartu.length, tidur: p.tidur > 0, duaDadu: p.duaDadu })) } }
 function permainan(mode, papan, n, biji) {
   let r = biji; const acak = () => { r = (r * 1664525 + 1013904223) % 4294967296; return r / 4294967296 }, g = new Permainan({ biji, mode, papan, pemain: n, detik: 15 }), B = []
   for (let no = 1; ; no++) { const t = g.tanya; B.push({ no, kejadian: g.ambil().filter(k => k.untuk === undefined), s: umum(g), tanya: t && structuredClone(t) }); if (!t) return B; const j = {}; for (const p of t.pemain) j[p] = t.jenis === 'cepat' ? { a: 'cepat', dorong: Math.floor(acak() * 101) } : t.jenis === 'misteri' && t.bisa && acak() < 0.6 ? { a: 'pakai' } : g.otomatis(p, acak); g.jawab(j) }

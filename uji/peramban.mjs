@@ -28,7 +28,8 @@ export async function bukaChrome() {
       o.sampai = async (x, ms = 20000) => { const a = Date.now(); while (Date.now() - a < ms) { try { if (await o.js(x)) return } catch { /* halaman sedang berganti */ } await tidur(80) } throw new Error('Tidak tercapai: ' + x + ' | tampil: ' + await o.js("document.body.innerText.slice(0, 300)")) }
       o.klik = async (sel, tahan = 40) => { const r = await o.js(`(()=>{const e=document.querySelector(${JSON.stringify(sel)});if(!e||e.disabled)return null;const b=e.getBoundingClientRect();return [b.x+b.width/2,b.y+b.height/2]})()`); if (!r) return false; const m = t => C('Input.dispatchMouseEvent', { type: t, x: r[0], y: r[1], button: 'left', buttons: 1, clickCount: 1 }); await m('mousePressed'); await tidur(tahan); await m('mouseReleased'); return true }
       o.ketik = t => C('Input.insertText', { text: t }); o.tombol = async (key, code = key) => { for (const type of ['keyDown', 'keyUp']) await C('Input.dispatchKeyEvent', { type, key, code, windowsVirtualKeyCode: { Tab: 9, Enter: 13, Escape: 27, ' ': 32 }[key] ?? 0, ...(key === 'Enter' ? { text: '\r' } : key === ' ' ? { text: ' ' } : {}) }) }
-      o.potret = async berkas => writeFileSync(berkas, Buffer.from((await C('Page.captureScreenshot', { format: 'png' })).result.data, 'base64')); o.C = C; o.tutup = () => kirim('Target.disposeBrowserContext', { browserContextId }); return o
+      // saat kartu grafis sibuk, percobaan pertama bisa ditolak
+      o.potret = async berkas => { let r; for (let i = 0; i < 4 && !(r = await C('Page.captureScreenshot', { format: 'png' })).result; i++) await tidur(400); if (!r.result) throw new Error('Gambar layar gagal: ' + r.error?.message); writeFileSync(berkas, Buffer.from(r.result.data, 'base64')) } ; o.C = C; o.tutup = () => kirim('Target.disposeBrowserContext', { browserContextId }); return o
     }
   }
 }

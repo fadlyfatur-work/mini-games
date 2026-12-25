@@ -8,6 +8,7 @@
 <style>
   html, body { margin: 0; background: #8FC96B; overflow: hidden }
   canvas { display: block; touch-action: none }
+  .duel { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: contain; pointer-events: none }
   #suasana { position: fixed; inset: 0; pointer-events: none; display: none }
   .gelut #suasana { display: block; background: radial-gradient(ellipse 62% 78% at 50% 50%, rgba(0,0,0,0) 62%, rgba(10,18,16,0.35) 82%, rgba(6,12,10,0.7) 100%) }
 </style>
@@ -24,6 +25,7 @@ import * as THREE from 'three'
 import { layarMuat, NAMA } from './muat.js'
 import { muatPapan } from './muat-papan.js'
 import { hemat, resolusi } from './hemat.js'
+import { pohonBuram } from './buram.js'
 import { roundedProfile } from './alat-bentuk.js'
 
 const kabari = m => { if (window.parent !== window) window.parent.postMessage({ papan: m }, location.origin) }
@@ -130,7 +132,7 @@ function highCamera(cam, zoom = 1, tx = 0, tz = 0, m = 0) {
 }
 const cam = new THREE.PerspectiveCamera(30, innerWidth / innerHeight, 0.05, 300), view = { zoom: 1, x: 0, z: 0, m: 0 }
 const ZOOM_MIN = 0.6, KAMERA = { view, draw, lepas() {}, tinggi: () => false }   // lepas: orang menggeser sendiri. tinggi: selama terkunci, zoom hanya mengubah ketinggian kamera
-let HEMAT = null, SIAP = false   // sebelum semua shader tersusun tidak ada yang digambar: menggambar lebih awal memaksa shader disusun satu per satu
+let HEMAT = null, BURAM = null, SIAP = false   // sebelum semua shader tersusun tidak ada yang digambar: menggambar lebih awal memaksa shader disusun satu per satu
 const RESOLUSI = Q.has('tetap') ? { kalibrasi() {}, jaga() {} } : resolusi(R3)
 function draw() {
   if (!SIAP || window.PAPAN?.henti) return
@@ -140,7 +142,7 @@ function draw() {
   view.z = clamp(view.z, -NROWS / 2 - 2 - t0.z, NROWS / 2 + 1.2 - t0.z)   // sampai ke barisan pemain yang menunggu di depan papan
   highCamera(cam, view.zoom, view.x, view.z, view.m)
   KAMERA.lintasan?.(cam, V(t0.x + view.x, 0, t0.z + view.z))   // gerak kamera khusus, misalnya kamera pembuka
-  if (window.PAPAN) RESOLUSI.jaga(performance.now()); HEMAT?.(cam); R3.render(scene, cam)
+  if (window.PAPAN) RESOLUSI.jaga(performance.now()); HEMAT?.(cam); BURAM?.(cam); R3.render(scene, cam)
 }
 const ukuran = () => { R3.setSize(innerWidth, innerHeight); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix() }
 ukuran(); addEventListener('resize', ukuran)
@@ -182,7 +184,9 @@ await tahap(30); if (Q.has('periksa')) { SIAP = true; draw(); window.ADEGAN3D = 
 highCamera(cam); await tahap(34)
 const PAPAN_MAIN = await (await import('./adegan.js')).default({ ...X, scene, R3, cam, KAMERA, P3, center, showPath, SEMBUNYI, MODE, HIGH_YAW, HIGH_DIR, roundedProfile, vinyl, Q, SPECIES: { sanca: 'sanca', sawah: 'sawah' }, PEMAIN, tahap, kabari })
 HEMAT = Q.has('tanpahemat') ? null : hemat({ scene, R3, sun })
-R3.debug.checkShaderErrors = false; await tahap(94); await PAPAN_MAIN.susunShader(); SIAP = true; RESOLUSI.kalibrasi(draw)
+R3.debug.checkShaderErrors = false; await tahap(94); await PAPAN_MAIN.susunShader()
+if (HEMAT && PAPAN_MAIN.JAUH.length) { HEMAT(cam); R3.render(scene, cam); BURAM = pohonBuram({ scene, R3, pohon: PAPAN_MAIN.JAUH, arah: HIGH_DIR }) }   // sesudah bayangan pertama ada, supaya cahaya di gambarnya sama
+SIAP = true; await RESOLUSI.kalibrasi(draw)
 await tahap(98)
 await (await MUAT).selesai()
 if (Q.has('ukur')) (await import('./ukur.js')).default({ scene, cam, R3 })

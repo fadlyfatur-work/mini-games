@@ -4,17 +4,17 @@ import { writeFileSync } from 'node:fs'
 import { bukaChrome, tidur } from './peramban.mjs'
 const [id, F, langkah = '2'] = process.argv.slice(2), ch = await bukaChrome(), salah = [], cek = (b, t) => { console.log(b ? 'lolos ' : 'GAGAL ', t); if (!b) salah.push(t) }, N = +langkah
 const awal = `window.BUNYI=[];window.KABAR=[];window.parent={postMessage:({papan:m})=>{if(m?.bunyi)BUNYI.push(m.bunyi);if(m?.menang)KABAR.push(1)}};window.PEMAIN_PAPAN=[{nama:'Ayah',karakter:0},{nama:'Ibu',karakter:3},{nama:'Dika',karakter:5}];(()=>{const r=window.requestAnimationFrame.bind(window);let Q=[],T=0;window.requestAnimationFrame=f=>window.PALSU?Q.push(f):r(t=>{T=t;window.PALSU?Q.push(f):f(t)});window.maju=n=>{for(let i=0;i<n;i++){PAPAN.henti=i<n-1;T+=40;const q=Q;Q=[];for(const f of q)f(T);window.CATAT?.()}}})()`
-const s = (p, l = {}) => ({ giliran: 0, terbuka: [], kotakHilang: [], urutan: null, pemain: p.map(petak => ({ petak, kartu: 0, tidur: false, lewat: 0, duaDadu: 0, landmark: [] })), ...l }), giliran = { jenis: 'giliran', pemain: [1], detik: 15, kartu: [], dadu: 1 }, kgb = r => ({ jenis: 'kgb', pemain: [0, 1], detik: 7, ronde: r, dari: 3 })
+const s = (p, l = {}) => ({ giliran: 0, terbuka: [], kotakHilang: [], istirahat: [], urutan: null, pemain: p.map(petak => ({ petak, kartu: 0, tidur: false, lewat: 0, duaDadu: 0 })), ...l }), giliran = { jenis: 'giliran', pemain: [1], detik: 15, kartu: [], dadu: 1 }, kgb = r => ({ jenis: 'kgb', pemain: [0, 1], detik: 7, ronde: r, dari: 3 })
 // tiap babak: [kejadian, posisi akhir, pertanyaan, pilihan HP]
 const ADEGAN = {
   duel: { papan: 'gelut-1', petak: [40, 43, 12], babak: [
     [[{ j: 'jalan', p: 0, dari: 40, langkah: 3, ke: 43 }, { j: 'duel', p: 0, q: 1, jenis: 'kgb', petak: 43 }], [43, 43, 12], kgb(1)],
     [[{ j: 'rondeKgb', pilihan: ['batu', 'gunting'], menang: 0, nilai: [1, 0], ronde: 1 }], [43, 43, 12], kgb(2)],
-    [[{ j: 'rondeKgb', pilihan: ['kertas', 'batu'], menang: 0, nilai: [2, 0], ronde: 2 }, { j: 'duelSelesai', p: 0, q: 1, menang: 0, mundur: [{ p: 1, dari: 43, ke: 42 }] }, { j: 'ular', p: 1, dari: 42, ke: 17 }], [43, 17, 12], giliran, { terbuka: [42] }]] },
-  serangan: { papan: 'santai-1', petak: [12, 32, 5], babak: [
-    [[{ j: 'pakai', p: 0, kartu: 'tersandung', langsung: false, q: 1 }, { j: 'tersandung', p: 1, dari: 32, ke: 28 }, { j: 'ular', p: 1, dari: 28, ke: 7 }], [12, 7, 5], giliran],
-    [[{ j: 'pakai', p: 0, kartu: 'tersandung', langsung: false, q: 1 }, { j: 'tersandung', p: 1, dari: 7, ke: 5 - 1 }, { j: 'tangga', p: 1, dari: 4, ke: 20 }], [12, 20, 5], giliran]] },
-  finis: { papan: 'santai-1', petak: [97, 32, 8], babak: [[[{ j: 'jalan', p: 0, dari: 97, langkah: 5, ke: 98 }, { j: 'ular', p: 0, dari: 98, ke: 77 }], [77, 32, 8], giliran], [[{ j: 'jalan', p: 0, dari: 77, langkah: 1, ke: 78 }, { j: 'tangga', p: 0, dari: 78, ke: 99 }], [99, 32, 8], giliran]] },
+    [[{ j: 'rondeKgb', pilihan: ['kertas', 'batu'], menang: 0, nilai: [2, 0], ronde: 2 }, { j: 'duelSelesai', p: 0, q: 1, menang: 0, mundur: [{ p: 1, dari: 43, ke: 42 }] }, { j: 'ular', p: 1, dari: 42, ke: 18 }], [43, 18, 12], giliran, { terbuka: [42] }]] },
+  serangan: { papan: 'santai-1', petak: [15, 39, 5], babak: [
+    [[{ j: 'pakai', p: 0, kartu: 'tersandung', langsung: false, q: 1 }, { j: 'tersandung', p: 1, dari: 39, ke: 34 }, { j: 'ular', p: 1, dari: 34, ke: 13 }], [15, 13, 5], giliran],
+    [[{ j: 'pakai', p: 0, kartu: 'tersandung', langsung: false, q: 1 }, { j: 'tersandung', p: 1, dari: 13, ke: 7 }, { j: 'tangga', p: 1, dari: 7, ke: 35 }], [15, 35, 5], giliran]] },
+  finis: { papan: 'santai-1', petak: [98, 32, 8], babak: [[[{ j: 'jalan', p: 0, dari: 98, langkah: 5, ke: 97 }, { j: 'ular', p: 0, dari: 97, ke: 77 }], [77, 32, 8], giliran], [[{ j: 'pakai', p: 1, kartu: 'tersandung', langsung: false, q: 0 }, { j: 'tersandung', p: 0, dari: 77, ke: 76 }, { j: 'tangga', p: 0, dari: 76, ke: 98 }], [98, 32, 8], giliran]] },
   menang: { papan: 'santai-1', petak: [98, 32, 8], babak: [[[{ j: 'jalan', p: 0, dari: 98, langkah: 2, ke: 100 }, { j: 'selesai', urutan: [0, 1, 2] }], [100, 32, 8], null, { urutan: [0, 1, 2] }]] },
 }[id]
 try {

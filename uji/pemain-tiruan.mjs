@@ -13,7 +13,7 @@ const pilih = L => L[Math.floor(Math.random() * L.length)]
 export function jawaban(t) {
   const kocok = () => ({ a: 'kocok', tenaga: pilih(['lemah', 'sedang', 'kuat']) })
   if (t.jenis === 'giliran') { const k = t.kartu.find(k => k.bisa); return k && Math.random() < 0.7 ? { a: 'kartu', i: k.i, ...(k.sasaran.length ? { sasaran: pilih(k.sasaran) } : {}) } : kocok() }
-  return { kocok, misteri: () => t.bisa && Math.random() < 0.5 ? { a: 'pakai' } : (t.penuh || !t.bisa) && Math.random() < 0.5 ? { a: 'buang' } : { a: 'simpan' }, intip: () => ({ a: 'selesai' }), sasaran: () => ({ a: 'sasaran', sasaran: pilih(t.sasaran) }), tahan: () => ({ a: 'tahan', id: pilih(['payung', 'cermin']) }), landmark: () => ({ a: 'pilih', n: pilih(t.pilihan) }), kgb: () => ({ a: 'kgb', t: pilih(['batu', 'gunting', 'kertas']) }), otak: () => ({ a: 'otak', i: Math.floor(Math.random() * 4) }) }[t.jenis]()
+  return { kocok, misteri: () => t.bisa && !t.penuh && Math.random() < 0.5 ? { a: 'pakai' } : (t.penuh || !t.bisa) && Math.random() < 0.5 ? { a: 'buang' } : t.penuh ? { a: 'ganti', i: 0 } : { a: 'simpan' }, intip: () => ({ a: 'selesai' }), sasaran: () => ({ a: 'sasaran', sasaran: pilih(t.sasaran) }), tahan: () => ({ a: 'tahan', id: pilih(['payung', 'cermin']) }), landmark: () => ({ a: 'pilih', n: pilih(t.pilihan) }), kgb: () => ({ a: 'kgb', t: pilih(['batu', 'gunting', 'kertas']) }), otak: () => ({ a: 'otak', i: Math.floor(Math.random() * 4) }) }[t.jenis]()
 }
 /** HP yang menjawab semua pertanyaannya setelah jeda. */
 export function hp(kode, kunci, nama, jeda = 0) {

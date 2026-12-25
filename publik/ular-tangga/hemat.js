@@ -26,13 +26,14 @@ float bayangCepat( sampler2D peta, vec2 ukuran, float bias, float jari, vec4 let
 /** Resolusi papan mengikuti kerapatan layar, misalnya 1,25 di Windows 125%. Dipilih yang paling tajam yang masih 60 FPS; bila tidak tercapai di 1, yang paling tajam yang masih 30 FPS.
  *  Di bawah 1 karakter tampak buram, jadi hanya untuk perangkat yang 30 FPS pun tidak sanggup. Tulisan tidak terpengaruh karena digambar halaman, bukan papan. */
 export function resolusi(R3, terkecil = 0.7) {
-  const tertinggi = Math.min(1.5, Math.max(1, devicePixelRatio)); let skala = 1, lalu = 0, W = [], lambat = 0
+  const tertinggi = Math.min(1.5, Math.max(1, devicePixelRatio)); let skala = 1, lalu = 0, W = [], lambat = 0, ulang = false
   const pasang = s => { skala = Math.max(terkecil, Math.min(tertinggi, s)); R3.setPixelRatio(skala) }
   // Diukur sekali di layar muat, karena mengganti resolusi saat bermain membekukan gambar sampai setengah detik.
-  const kalibrasi = gambar => {
+  const kalibrasi = async gambar => {
     const gl = R3.getContext(), px = new Uint8Array(4), ukur = s => { R3.setPixelRatio(s); const H = []; for (let i = 0; i < 7; i++) { const a = performance.now(); gambar(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); H.push(performance.now() - a) } return H.slice(2).sort((a, b) => a - b)[2] }
     const penuh = ukur(tertinggi); if (penuh <= TARGET) return pasang(tertinggi)
     const kecil = ukur(terkecil), b = Math.max(1e-3, (penuh - kecil) / (tertinggi ** 2 - terkecil ** 2)), a = penuh - b * tertinggi ** 2, muat = ms => ms > a ? Math.floor(Math.sqrt((ms - a) / b) * 20) / 20 : 0
+    if (a + b > 3 * TARGET && !ulang) { ulang = true; pasang(1); await new Promise(r => setTimeout(r, 700)); return kalibrasi(gambar) }   // laptop yang sedang sibuk sesaat terbaca lambat, jadi diukur sekali lagi sebelum diputuskan buram
     pasang(muat(TARGET) >= 1 ? muat(TARGET) : Math.max(muat(2 * TARGET), a + b <= 3 * TARGET ? 1 : terkecil))
   }
   // Hanya turun bila dua kali berturut-turut (masing-masing 90 bingkai) di bawah 25 FPS: beberapa detik pertama selalu berat, dan 30 FPS bisa berarti peramban sendiri yang membatasi, misalnya saat hemat baterai.
@@ -62,9 +63,9 @@ export function hemat({ scene, R3, sun }) {
     cam.updateMatrixWorld(); pv.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); if (!ubah && pv.equals(pvLama)) return
     pvLama.copy(pv); pandang.setFromProjectionMatrix(pv); const e = cam.position, f = R3.domElement.height / 2 / Math.tan(cam.fov * Math.PI / 360), J = BEDA.map(b => b * f / PIKSEL)   // jarak mulai bentuk ringan
     for (const L of LATAR) {
-      n[0] = n[1] = n[2] = 0; const A = L.im.instanceMatrix.array, C = L.im.instanceColor?.array
+      n[0] = n[1] = n[2] = 0; const buram = L.im.userData.buram, A = L.im.instanceMatrix.array, C = L.im.instanceColor?.array
       for (let i = 0; i < L.im.count; i++) {
-        const b = i * 4, r = L.bola[b + 3]; bola.center.set(L.bola[b], L.bola[b + 1], L.bola[b + 2]); bola.radius = r; if (!pandang.intersectsSphere(bola)) continue
+        if (buram?.has(i)) continue; const b = i * 4, r = L.bola[b + 3]; bola.center.set(L.bola[b], L.bola[b + 1], L.bola[b + 2]); bola.radius = r; if (!pandang.intersectsSphere(bola)) continue
         const d = bola.center.distanceTo(e) - r, t = d > J[1] ? 2 : d > J[0] ? 1 : 0, T = L.tampil[t], k = n[t]++, M = T.instanceMatrix.array
         for (let j = 0; j < 16; j++) M[k * 16 + j] = A[i * 16 + j]; if (C) { const D = T.instanceColor.array; D[k * 3] = C[i * 3]; D[k * 3 + 1] = C[i * 3 + 1]; D[k * 3 + 2] = C[i * 3 + 2] }
       }

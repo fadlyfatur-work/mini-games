@@ -23,7 +23,7 @@ Status: daftar disetujui 23 Desember 2026. Musik dan 44 efek sudah terpasang, te
 
 | Kode | Dipakai saat | Bunyi | |
 |---|---|---|---|
-| A1 | Papan santai | Burung dan angin pelan | T |
+| A1 | Papan santai | Burung, sudah menyatu di `santai.mp3` | T |
 | A2 | Papan gelut | Angin mendung, guruh jauh | T |
 | A3 | Kerbau Lepas | Hujan deras selama badai | W |
 
@@ -174,7 +174,7 @@ Keputusan: musik dan bunyi bernada dibuat dengan kode (`alat/suara.mjs`). Bunyi 
 | Saat | Berkas di `publik/ular-tangga/suara` | Asal |
 |---|---|---|
 | Menu, lobi, karakter, layar muat, podium | `menu.mp3` | Buatan sendiri (M2 lama, dipilih untuk M1) |
-| Papan santai | `santai.mp3` | Rekaman Blue Sky, dipotong 54 birama oleh `alat/suara.mjs` |
+| Papan santai | `santai.mp3` | Rekaman Blue Sky, dipotong 54 birama dan ditumpuk rekaman burung oleh `alat/suara.mjs santai` |
 | Papan gelut | `gelut.mp3` | Buatan sendiri, nada pelog tegang. Bamboo Blitz tetap menjadi calon |
 | Duel | `duel.mp3` | Buatan sendiri |
 | Kerbau Lepas | `kerbau.mp3` | Buatan sendiri |
@@ -200,7 +200,7 @@ Belum berbunyi: kejadian yang rekamannya masih dipilih (lihat daftar di bawah), 
 | D4 | Dice Rolling, wood surface | K14 | Glass Ting |
 | D5 | Buatan sendiri | K16 | Bike Bell |
 | B1 | Buatan sendiri | K17 | Scooter drive by |
-| B4 | Cartoon Gulp | K21 | Fishing reel winding |
+| B4 | Open Mouth Chomp (menggantikan Cartoon Gulp, 25 Desember 2026) | K21 | Fishing reel winding |
 | B6 | Pop sound | L1 | Ocean Wave |
 | B7 | Boing 2 | L8 | Flag Rustle |
 | B8 | Coin Spin 1 | L9 | Alligator Growls |
@@ -209,6 +209,10 @@ Belum berbunyi: kejadian yang rekamannya masih dipilih (lihat daftar di bawah), 
 | K2 | flipCard | F1a | cloth rip |
 | K5 | Whoosh Fast Pass-By | A3 | Heavy Rain Long |
 | K6 | Body fall, dirt | | |
+
+Dibuat dengan kode pada 25 Desember 2026: `kling` (koin berputar sebelum ular atau tangga terbuka) dan `tabrak` (tandukan kerbau). Buat ulang dengan `node alat/suara.mjs bentur`. Juga `getar` (empat angklung digetarkan selama Angklung bergoyang di papan) dan `mesin` (diesel satu silinder yang baru menyala, selama Perahu Klotok berjalan ke petaknya), dibuat bersama efek lain oleh `node alat/suara.mjs efek`.
+
+Dipilih dari `docs/contoh-suara-3.html` pada 25 Desember 2026: A1 Park ambience - mostly birds (Freesound 274175) dan B4 Open Mouth Chomp (Freesound 457475), keduanya CC0. Rekaman burung usulan awal, Freesound 626962, tidak dipakai karena berlisensi CC BY 4.0.
 
 Masih dipilih di `docs/contoh-suara-2.html`: M3, M4, K8a, bahan gamelan, D2, K7a, K7b, K8b, K15, K18a, K18b, L6, P1, F1b.
 

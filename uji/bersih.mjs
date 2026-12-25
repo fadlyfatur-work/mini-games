@@ -1,0 +1,15 @@
+// Tampilan Bersih di laptop: ikon robot untuk bot, ikon putus untuk HP yang hilang, dan tombol layar penuh. node uji/bersih.mjs <folder>. Perlu `npm run dev`.
+import { bukaChrome, tidur } from './peramban.mjs'
+import { ALAMAT, buatRuang, hp, kunciBaru, sampai } from './pemain-tiruan.mjs'
+const F = process.argv[2]; if (!F) throw new Error('Beri folder untuk gambar layar'); const { kode, kunci } = await buatRuang(), ch = await bukaChrome(), salah = [], cek = (b, t) => { console.log(b ? 'lolos ' : 'GAGAL ', t); if (!b) salah.push(t) }
+try {
+  const L = await ch.perangkat(`${ALAMAT}/layar/${kode}`, { w: 1280, h: 720, hp: false, awal: `localStorage.setItem('layar:${kode}','${kunci}')` }); await L.sampai('!!UJI.R')
+  const H = []; for (const nama of ['Ayah', 'Ibu']) { const h = hp(kode, kunciBaru(), nama, 400); await h.siap; h.kirim({ t: 'gabung', nama }); H.push(h); await sampai(() => h.ruang?.aku === H.length - 1) }
+  H[0].kirim({ t: 'tambahBot' }); await sampai(() => H[0].ruang.orang.length === 3); H[0].kirim({ t: 'mulai' }); await sampai(() => H[0].ruang.status === 'karakter'); H.forEach((h, i) => h.kirim({ t: 'karakter', n: i * 2 }))
+  await L.sampai("!!UJI.papan()&&!!document.querySelector('[data-v=kamera]')", 60000); await L.klik('[data-v=kamera]'); await L.sampai("!!document.querySelector('[data-a=bersih]')"); await tidur(150); await L.klik('[data-a=bersih]'); await L.sampai("!!document.querySelector('.rel-bersih')", 4000); await L.tombol('Escape')
+  const tanda = "[...document.querySelectorAll('.rel-bersih>div')].map(d=>d.querySelector('b').textContent+':'+(d.querySelector('.tanda')?.getAttribute('aria-label')??'')).join('|')"
+  cek((await L.js(tanda)).split('|').map(x => x.replace(/^.*Bot:/, 'B:')).sort().join() === 'Ayah:,B:Bot,Ibu:', `robot hanya di samping bot: ${await L.js(tanda)}`); H[1].putus(); await L.sampai("!UJI.R.orang.find(o=>o.nama==='Ibu').ada", 30000); await tidur(200); cek(/Ibu:Terputus, dimainkan sistem/.test(await L.js(tanda)), `ikon putus: ${await L.js(tanda)}`); const kedip = []; for (let i = 0; i < 12; i++) { kedip.push(+await L.js("getComputedStyle(document.querySelector('.tanda.putus')).opacity")); await tidur(110) } cek(Math.max(...kedip) > .85 && Math.min(...kedip) < .4, `ikon putus berkedip ${Math.min(...kedip).toFixed(2)} sampai ${Math.max(...kedip).toFixed(2)}`); await L.potret(`${F}/bersih.png`)
+  await L.klik('[data-a=penuh]'); await L.sampai('!!document.fullscreenElement', 4000); await tidur(200); cek(await L.js("document.querySelector('[data-a=penuh]').title") === 'Keluar dari layar penuh', 'layar penuh menyala dan ikonnya berganti'); await L.potret(`${F}/penuh.png`)
+  await L.klik('[data-a=penuh]'); await L.sampai('!document.fullscreenElement', 4000); cek(true, 'layar penuh bisa dimatikan lagi'); cek(!L.galat.filter(t => !/favicon/.test(t)).length, `tanpa galat ${L.galat.slice(0, 3).join(' ; ')}`); H[0].putus()
+} catch (e) { salah.push(e.message); console.log('GAGAL', e) } finally { await ch.tutup() }
+process.exit(salah.length ? 1 : 0)

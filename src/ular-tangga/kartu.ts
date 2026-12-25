@@ -6,7 +6,7 @@ export type Bencana = 'longsor' | 'gempa' | 'beliung' | 'pandemi'
 export const TAHAN: Kartu[] = ['payung', 'cermin', 'penawar']
 /** Terjadi begitu kotaknya dibuka: tidak pernah dipegang, dipilih, atau ditahan. */
 export const BENCANA: Bencana[] = ['longsor', 'gempa', 'beliung', 'pandemi']
-export const BERSASARAN: Kartu[] = ['tersandung', 'ketiduran', 'pulang', 'rebut', 'teleport']
+export const BERSASARAN: Kartu[] = ['tersandung', 'ketiduran', 'pulang', 'rebut', 'teleport', 'intip']
 export const PENGALI: Partial<Record<Kartu, number>> = { sepeda: 2, ojek: 4, kereta: 5 }
 /** Makin sering kartu keluar, makin ringan akibatnya. Label di data.js mengikuti tingkat ini. */
 export const TINGKAT: [string, Kartu[]][] = [
