@@ -1,6 +1,6 @@
 # Daftar suara dan efek visual: Ular Tangga Nusantara
 
-Status: daftar disetujui 23 Desember 2026. Musik dan 44 efek sudah terpasang, termasuk musik kemenangan serta tiga bunyi buatan sendiri dari 24 Desember 2026 (`ayun` saat naik tangga, `gulung` sebelum pemenang duel diumumkan, `tepuk` saat ada yang menang). Sejak 24 Desember 2026 semua landmark, kartu super langka, dan Kartu Bencana juga berbunyi, dan Kerbau Lepas punya musik sendiri. Semuanya buatan sendiri dan belum dinilai pengguna; bunyi yang masih dipilih ada di bagian Sumber. **W** = wajib untuk versi 1, **T** = tambahan setelahnya.
+Status: daftar disetujui 23 Desember 2026. Musik dan 52 efek sudah terpasang, termasuk musik kemenangan serta tiga bunyi buatan sendiri dari 24 Desember 2026 (`ayun` saat naik tangga, `gulung` sebelum pemenang duel diumumkan, `tepuk` saat ada yang menang). Sejak 24 Desember 2026 semua landmark, kartu super langka, dan Kartu Bencana juga berbunyi, dan Kerbau Lepas punya musik sendiri. Semuanya buatan sendiri dan belum dinilai pengguna; bunyi yang masih dipilih ada di bagian Sumber. **W** = wajib untuk versi 1, **T** = tambahan setelahnya.
 
 ## Arah
 
@@ -76,7 +76,7 @@ Status: daftar disetujui 23 Desember 2026. Musik dan 44 efek sudah terpasang, te
 | K5 | Kartu dibuka besar di layar | Kibasan besar, nadanya berbeda untuk serang, tahan, dan bantu | W |
 | K6 | Tersandung | Terpeleset dan jatuh | W |
 | K7 | Ketiduran | Bantal mendarat, lalu dengkuran | W |
-| K8 | Kerbau berlari | Hentakan kaki mendekat dan lenguhan | W |
+| K8 | Kerbau berlari | `lenguh`: rekaman banteng, nadanya diturunkan dan nada rendahnya ditebalkan, sebelum berlari. `derap`: rekaman banteng berlari, dipercepat, pelan di bawah musik, berulang selama berlari | W |
 | K9 | Kerbau menyeruduk | Benturan besar | W |
 | K10 | Petir | Sambaran pendek | W |
 | K11 | Pulang Kampung | Portal terbuka dan menyedot | W |
@@ -124,6 +124,7 @@ Dadu Dobel dan Dua Dadu tidak perlu bunyi sendiri: cukup K5 dan D4.
 | P7 | Jawaban salah atau seri | Nada datar pendek | Layar | W |
 | P8 | Ketukan Uji Cepat | Tabuhan, nadanya naik mengikuti meter | Layar | W |
 | P9 | Duel dimenangkan | Fanfare 1,5 detik | Layar | W |
+| P10 | Kalah duel | Terompet bersumbat turun empat nada, saat yang kalah mendarat | Layar | W |
 
 ## Akhir permainan dan karakter
 
@@ -182,9 +183,9 @@ Keputusan: musik dan bunyi bernada dibuat dengan kode (`alat/suara.mjs`). Bunyi 
 
 ### Efek yang sudah terpasang
 
-`publik/efek.js` memutar efek di layar utama, dengan tombol sendiri di kelompok Musik. 23 rekaman dan 21 bunyi buatan sendiri ada di `publik/ular-tangga/suara/efek`, 1,8 MB, dan dimuat setelah papan siap. Papan memberi tahu kejadiannya lewat `bunyi()` di `adegan.js`. `node alat/suara.mjs efek` memotong rekaman dan menyamakan kerasnya.
+`publik/efek.js` memutar efek di layar utama, dengan tombol sendiri di kelompok Musik. 25 rekaman dan 27 bunyi buatan sendiri ada di `publik/ular-tangga/suara/efek`, 1,8 MB, dan dimuat setelah papan siap. Papan memberi tahu kejadiannya lewat `bunyi()` di `adegan.js`. `node alat/suara.mjs efek` memotong rekaman dan menyamakan kerasnya.
 
-Bunyi buatan sendiri: `lompat`, `enam`, `ayun`, `gulung`, `tepuk`; satu untuk tiap landmark (`bunyiLandmark()` di `alat/suara.mjs`), diputar saat bonusnya dimulai; `bencana` saat Kartu Bencana terbuka, lalu `longsor`, `gempa`, `beliung`, `pandemi`; dan `kereta` saat Kereta dipakai, bukan saat didapat, karena kartu yang baru didapat hanya diketahui pemiliknya; dan `teleport` saat portalnya terbuka. Selama Kerbau Lepas, musik papan berganti ke `kerbau.mp3` lalu kembali.
+Bunyi buatan sendiri: `lompat`, `enam`, `ayun`, `gulung`, `tepuk`, `kalah`; satu untuk tiap landmark (`bunyiLandmark()` di `alat/suara.mjs`), diputar saat bonusnya dimulai; `bencana` saat Kartu Bencana terbuka, lalu `longsor`, `gempa`, `beliung`, `pandemi`; dan `kereta` saat Kereta dipakai, bukan saat didapat, karena kartu yang baru didapat hanya diketahui pemiliknya; dan `teleport` saat portalnya terbuka. Selama Kerbau Lepas, musik papan berganti ke `kerbau.mp3` lalu kembali.
 
 Peramban menahan suara sampai halaman ditekan. Tekanan di papan 3D diteruskan ke pemutar suara, dan tombol **Nyalakan suara** tampil di layar utama selama suara masih tertahan. Halaman yang masih memakai berkas lama memuat ulang dirinya saat kembali ke lobi (`penjagaVersi()` di `publik/sambungan.js`). `node uji/bunyi.mjs [landmark|kartu|akhir]` memeriksa bunyi tiap kejadian.
 
@@ -214,7 +215,7 @@ Dibuat dengan kode pada 25 Desember 2026: `kling` (koin berputar sebelum ular at
 
 Dipilih dari `docs/contoh-suara-3.html` pada 25 Desember 2026: A1 Park ambience - mostly birds (Freesound 274175) dan B4 Open Mouth Chomp (Freesound 457475), keduanya CC0. Rekaman burung usulan awal, Freesound 626962, tidak dipakai karena berlisensi CC BY 4.0.
 
-Masih dipilih di `docs/contoh-suara-2.html`: M3, M4, K8a, bahan gamelan, D2, K7a, K7b, K8b, K15, K18a, K18b, L6, P1, F1b.
+Masih dipilih di `docs/contoh-suara-2.html`: M3, M4, bahan gamelan, D2, K7a, K7b, K15, K18a, K18b, L6, P1, F1b.
 
 ### Calon
 

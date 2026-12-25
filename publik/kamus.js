@@ -20,7 +20,7 @@ const BAGIAN = {
     ['Masuk papan', ['Semua mulai dari luar papan. Butuh angka 6 untuk masuk ke petak 1.', 'Setelah 3 kali gagal, kamu masuk sendiri di giliran berikutnya.']],
     ['Dadu', ['Angka 6 memberi satu kocokan lagi. Bila memakai dua dadu, yang memberi kocokan lagi adalah angka kembar.', 'Kocokan ketiga yang juga angka 6 atau kembar hangus, dan giliranmu selesai.', 'Tahan dadu di HP untuk memilih tenaga. Peluang angkanya bertambah 15%: lemah untuk 1 dan 2, sedang untuk 3 dan 4, kuat untuk 5 dan 6.']],
     ['Kartu', ['Kartu dipakai di giliranmu sendiri, paling banyak satu kali per giliran. Kartu Tahan tidak dihitung.', 'Bila simpananmu penuh, buang satu kartu dulu.']],
-    ['Duel', ['Berhenti di petak yang ditempati pemain lain memulai duel. Petak 1 aman.', 'Yang kalah mundur 1 petak. Bila seri, keduanya mundur 1 sampai 5 petak.', 'Kertas, Gunting, Batu: 3 ronde.', 'Uji Otak: 3 soal hitungan. Poin untuk jawaban benar yang paling cepat.', 'Uji Cepat: tekan tombol secepatnya selama 10 detik.']],
+    ['Duel', ['Berhenti di petak yang ditempati pemain lain memulai duel. Petak 1 aman.', 'Yang kalah mundur 3 petak, atau lebih bila petaknya terisi, dan tidak mendapat Kartu Misteri di sana. Bila seri, keduanya mundur 1 sampai 5 petak.', 'Kertas, Gunting, Batu: 3 ronde.', 'Uji Otak: 3 soal hitungan. Poin untuk jawaban benar yang paling cepat.', 'Uji Cepat: tekan tombol secepatnya selama 10 detik.']],
     ['Mode', ['Santai: 100 petak, semua ular dan tangga terlihat.', 'Gelut: 150 petak, ular dan tangga tertutup, bencana lebih sering muncul, dan waktu memutuskan lebih singkat.']],
     ['Bila HP terputus', ['Sistem memainkan bidakmu sampai kamu kembali. Buka lagi halaman yang sama di HP itu untuk melanjutkan.']],
   ])}</div>`],

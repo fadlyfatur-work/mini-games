@@ -1,7 +1,7 @@
 // HP pemain: gabung, pilih karakter, lalu menjawab pertanyaan server. Isi kartu hanya tampil di sini.
 // Angka dadu, waktu, dan hasil selalu dari server; halaman ini hanya menampilkan dan mengirim pilihan.
 import { sambung as sambungRuang, simpanan, kunciUntuk, salinTautan, tetapMenyala, penjagaVersi } from '/sambungan.js'
-import { KARAKTER, WARNA, DETIK, LANDMARK, GAME, NAMA_DUEL, aman, badan, berkilau, cerita, gambar, inisial, kartu, KARTU, kartuHTML, muka, mukaKartu, punggung, sinyal } from '/ular-tangga/data.js'
+import { KARAKTER, WARNA, DETIK, aturKartu, LANDMARK, GAME, NAMA_DUEL, aman, badan, berkilau, cerita, gambar, inisial, kartu, KARTU, kartuHTML, muka, mukaKartu, punggung, sinyal } from '/ular-tangga/data.js'
 import { gambarKoin, gambarUlar } from '/ular-tangga/koin.js'
 import { benda } from '/ular-tangga/duel.js'
 import { jam as waktu, kini, nanti } from '/jam.js'
@@ -289,7 +289,7 @@ const tutupIntip = m => { if (K?.tanya?.jenis === 'intip' && K.tanya.pemain.incl
 function pesan(m) {
   if (m.t === 'tutup') { if (m.sebab === 'pindah') terpindah = true; else { hapusSesi(); salah = `Ruang ${kode} tidak ditemukan. Periksa kodenya.`; kode = null; R = null; history.replaceState(null, '', '/gabung') } return tampil() }
   if (m.t === 'susul') return terimaSusul(m)
-  if (m.t === 'ruang') { const lama = R?.status, tadi = waktu.beku; R = m; if (m.status !== 'lobi') muatKartu(); waktu.atur(m.jeda, m.hitung, lepas); if (waktu.beku && !tadi) bekukan(); if (perluSinkron) { perluSinkron = false; mulaiSinkron() } if (m.status !== lama) { salah = ''; if (lama && (m.status === 'karakter' || m.status === 'lobi')) segarkan(); if (m.status === 'karakter' || m.status === 'lobi') { pilihKar = null; K = null } if (m.status === 'main') { K = null; persen = 0; bergerak = false; D.muat() } duel = hasil = null; mulaiDuel = 0; dapat = tertutup = sorotan = null } if (aku() < 0) { if (lama && sesi?.kode === kode) hapusSesi() } else simpanSesi(); return tampil() }
+  if (m.t === 'ruang') { const lama = R?.status, tadi = waktu.beku; R = m; aturKartu(m.mode); if (m.status !== 'lobi') muatKartu(); waktu.atur(m.jeda, m.hitung, lepas); if (waktu.beku && !tadi) bekukan(); if (perluSinkron) { perluSinkron = false; mulaiSinkron() } if (m.status !== lama) { salah = ''; if (lama && (m.status === 'karakter' || m.status === 'lobi')) segarkan(); if (m.status === 'karakter' || m.status === 'lobi') { pilihKar = null; K = null } if (m.status === 'main') { K = null; persen = 0; bergerak = false; D.muat() } duel = hasil = null; mulaiDuel = 0; dapat = tertutup = sorotan = null } if (aku() < 0) { if (lama && sesi?.kode === kode) hapusSesi() } else simpanSesi(); return tampil() }
   if (m.t === 'tolak') { salah = aman(m.sebab); return tampil() }
   if (m.t === 'muat') { persen = m.p; if (!K) tampil(); return }
   if (m.t === 'dapat') { dapat = m.kartu; getar(80); nanti(4000, () => { dapat = null; tampil() }); return tampil() }

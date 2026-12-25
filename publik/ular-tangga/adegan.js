@@ -2,7 +2,7 @@
 // berkas ini tidak pernah menentukan aturan. Semua waktu berasal dari satu jam, maju(dt), jadi bisa dikejar saat layar tertinggal.
 import * as THREE from 'three'
 import { Aktor, salinBenda, halus, muncul, lambung } from './gerak.js'
-import { cerita, mukaKartu as gambarMuka } from './data.js'
+import { aturKartu, cerita, mukaKartu as gambarMuka } from './data.js'
 import { BUILD, KARTU, TEX_PUNGGUNG, die, canvasTex } from './kartu.js'
 import { kartunkan } from './finishing.js'
 import { gambarDuel, PERMAINAN } from './duel.js'
@@ -18,7 +18,7 @@ const campur = (a, b, k) => a + (b - a) * k, lembut = k => halus(0, 1, k), UP = 
 
 export default async function pasang(X) {
   const { hiasanLepas, scene, R3, cam, KAMERA, P3, center, spots, SNAKES, LADDERS, BOXES, ICONS, TOKENS, showPath, SEMBUNYI, MODE, COLS, NROWS, NT, HIGH_YAW, HIGH_DIR, CHAR_SCALE: CS, BASE_R, BASE_H, PAWN_COL, PAWN_TOP, roundedProfile, vinyl, Q, SPECIES, PEMAIN, TUNGGU, tahap, kabari } = X
-  const GELUT = MODE === 'gelut', KEPALA = new Map(SNAKES.map(s => [s.u.kepala, s])), KAKI = new Map(LADDERS.map(l => [l.t.bawah, l])), KOTAK = new Map(BOXES.map(b => [b.k.petak, b]))
+  aturKartu(MODE); const GELUT = MODE === 'gelut', KEPALA = new Map(SNAKES.map(s => [s.u.kepala, s])), KAKI = new Map(LADDERS.map(l => [l.t.bawah, l])), KOTAK = new Map(BOXES.map(b => [b.k.petak, b]))
 
   // ---------- bunyi: diputar halaman induk. Tidak saat layar mengejar ketinggalan, supaya bunyinya tidak bertumpuk ----------
   const bunyi = (n, x) => { if (menunggu <= 1 && !document.hidden) kabari({ bunyi: n, ...x }) }, diamkan = n => kabari({ diamkan: n })
@@ -425,10 +425,10 @@ export default async function pasang(X) {
     await jalankan(1.9, () => D.L.gambar({ ...D.dasar, fase: 'otak', soal: k.soal, opsi: k.opsi, kunci: k.kunci, jawab, poin, unggul, ms: sisi(k.ms), siap: [1, 1], buka: 1, nilai: nilaiDuel(3) }))
   }
   async function hasilDuel(k) {
-    const { p, q, n, c } = D; D.L.hapus(); D = null; kabari({ duel: false }); fokus({ pos: tempat(max(1, n - (k.menang === null ? 2 : 1))) }, 2.6)
+    const { p, q, n, c } = D; D.L.hapus(); D = null; kabari({ duel: false }); fokus({ pos: tempat(max(1, n - 2)) }, 2.6)
     const mundur = async ({ p: i, ke }, d) => { const b = pemain[i], m = n - ke, t = tempat(ke).sub(b.pos), sb = V(t.z, 0, -t.x).normalize(); b.petak = 0; b.petak = ke; await lompat(b, tempat(ke), d, { h: m > 1 ? 0.6 : 0.3, guling: m > 1 ? 1 : 0, sumbu: sb }); b.guling.quaternion.identity(); await mendarat(b); putarKe(b, 0, 0.2) }
     if (k.menang === null) { kabari({ sorot: PUTAR.ke }); papanTeks('Seri, keduanya mundur'); p.a.main('takut'); q.a.main('takut'); await tunggu(0.5); p.petak = q.petak = 0; if (larut.has(n)) kotakKembali(n); await Promise.all(k.mundur.map((x, i) => mundur(x, 0.75 + 0.15 * i))); await Promise.all([p, q].some(meluncur) ? [p, q].filter(meluncur).map(murung) : [murung(p), murung(q)]); return }
-    const M = pemain[k.menang], K = M === p ? q : p; papanTeks('Pemenang duel'); bunyi('gulung'); await tunggu(0.86); M.a.main('senang'); K.a.main('takut'); kabari({ sorot: PUTAR.ke }); bunyi('fanfare'); papanTeks(`${M.nama} menang duel`, `${K.nama} mundur ${n - k.mundur[0].ke} petak`); await mundur(k.mundur[0], 0.45); const lanjut = meluncur(K), a = M.pos.clone(); murung(K); await jalankan(0.3, e => M.pos.lerpVectors(a, c, lembut(e))); M.pos.copy(c); putarKe(M, 0, 0.2); const girang = M.a.main('senang'); if (!lanjut) await girang
+    const M = pemain[k.menang], K = M === p ? q : p; papanTeks('Pemenang duel'); bunyi('gulung'); await tunggu(0.86); M.a.main('senang'); K.a.main('takut'); kabari({ sorot: PUTAR.ke }); bunyi('fanfare'); papanTeks(`${M.nama} menang duel`, `${K.nama} mundur ${n - k.mundur[0].ke} petak`); const [{ ke }] = k.mundur; await mundur(k.mundur[0], 0.7); diamkan('fanfare'); bunyi('kalah'); if (KOTAK.has(ke) && !larut.has(ke)) kotakLarut(ke); const lanjut = meluncur(K), a = M.pos.clone(); murung(K); await jalankan(0.3, e => M.pos.lerpVectors(a, c, lembut(e))); M.pos.copy(c); putarKe(M, 0, 0.2); const girang = M.a.main('senang'); if (!lanjut) await girang
   }
 
   // ---------- bonus landmark ----------
@@ -619,7 +619,7 @@ export default async function pasang(X) {
     return { sambar, reda: async () => { diamkan('hujan'); tuju = 0; await tunggu(1.1); henti(); tetes.removeFromParent(); tetes.dispose(); percik.removeFromParent(); percik.dispose(); gelap.removeFromParent() } }
   }
 
-  // ---------- kerbau lepas: muncul dari petak pemakai, berlari 30 petak ke depan, dan menyeruduk semua bidak di jalurnya ----------
+  // ---------- kerbau lepas: muncul dari petak pemakai, berlari ke depan, dan menyeruduk semua bidak di jalurnya ----------
   const bahanDebu = new THREE.MeshStandardMaterial({ color: '#D9C9A6', roughness: 1 })
   const debu = (p, r, d = 0.45, arah = null) => { const m = new THREE.Mesh(bolaAsap, bahanDebu), a = p.clone(); efek.add(m); jalankan(d, k => { m.position.copy(a); m.position.y += r * (0.4 + 0.9 * k); if (arah) m.position.addScaledVector(arah, k * (2 - k)); m.scale.setScalar(max(0.001, r * (0.5 + 0.8 * k) * (1 - halus(0.45, 1, k)))) }).then(() => m.removeFromParent()) }
   const panjangKerbau = () => { const g = bendaEfek('kerbau-lari', SK), u = new THREE.Box3().setFromObject(g).getSize(V()); g.removeFromParent(); return max(u.x, u.z) }
@@ -636,8 +636,8 @@ export default async function pasang(X) {
     pose(); return { g, z, pose }
   }
   // Tidak bisa ditahan kartu. hasil: petak baru tiap bidak yang kena, selalu petak kosong dan isinya tidak berlaku.
-  async function kerbauLepas(p, hasil, langsung) {
-    await pakaiKartu(p, 'kerbau', langsung); const JARAK = min(30, NT - p.petak), dari = p.petak, cuaca = badai(); papanTeks('Badai datang'); fokus(p, 2.1); await tunggu(0.7)
+  async function kerbauLepas(p, hasil, langsung, jarak) {
+    await pakaiKartu(p, 'kerbau', langsung); const JARAK = min(jarak, NT - p.petak), dari = p.petak, cuaca = badai(); papanTeks('Badai datang'); fokus(p, 2.1); await tunggu(0.7)
     const J = jalur(Array.from({ length: JARAK + 1 }, (_, i) => dari + i)), B = J(0).L, { g, z, pose } = kerbauHidup(), LAJU = 4.4, LANGKAH = 2 * PI / 1.35, KONTAK = 0.8
     // letak tiap sasaran di jalur
     const tujuan = new Map(hasil.map(x => [pemain[x.p], x.ke])), antre = [...tujuan.keys()].map(q => { let u = 0, d = Infinity; for (let x = 0; x <= B; x += 0.05) { const v = J(x / B).p.distanceTo(q.pos); if (v < d) { d = v; u = x } } return { q, u: max(0.1, u - KONTAK) } }).sort((a, b) => a.u - b.u)
@@ -648,8 +648,8 @@ export default async function pasang(X) {
     // petir menyambar petak pemakai dan kerbau keluar dari sana, menggaruk tanah, lalu melaju
     cuaca.sambar(p.pos.clone()); p.a.main('senang'); for (const { q } of antre) q.a.main('takut'); z.lari = 0; taruh(); fokus(g, 2.1); const keluar = min(0.95, B * 0.3, antre[0] ? antre[0].u * 0.7 : 9)
     await jalankan(0.45, k => { s = keluar * lembut(k); z.lari = 1 - k; z.fase = 6 * k; g.scale.setScalar(max(0.001, muncul(0, 0.9, k))); taruh() }); g.scale.setScalar(1); papanTeks('Kerbau lepas', `sisa ${JARAK} petak`)
-    let n = -1; await jalankan(0.9, k => { z.garuk = 2 * k; z.tunduk = 0.42 * lembut(min(1, k * 2)); z.condong = -0.05 * lembut(min(1, k * 2)) + 0.012 * sin(k * 40); z.napas = max(0, sin(k * 4 * PI)) * 1.05; if (floor(k * 2 - 0.45) !== n && k < 0.98) { n = floor(k * 2 - 0.45); if (n >= 0) for (const w of [0.12, 0.24, 0.3]) debu(kaki(0.2, w), 0.085, 0.5, belakang().multiplyScalar(0.4 + w)) } taruh() }); z.garuk = 0
-    const terbang = []; let sejak = 9, laju = 0, teksKena = 0
+    bunyi('lenguh'); let n = -1; await jalankan(0.9, k => { z.garuk = 2 * k; z.tunduk = 0.42 * lembut(min(1, k * 2)); z.condong = -0.05 * lembut(min(1, k * 2)) + 0.012 * sin(k * 40); z.napas = max(0, sin(k * 4 * PI)) * 1.05; if (floor(k * 2 - 0.45) !== n && k < 0.98) { n = floor(k * 2 - 0.45); if (n >= 0) for (const w of [0.12, 0.24, 0.3]) debu(kaki(0.2, w), 0.085, 0.5, belakang().multiplyScalar(0.4 + w)) } taruh() }); z.garuk = 0
+    bunyi('derap'); const terbang = []; let sejak = 9, laju = 0, teksKena = 0
     const seruduk = q => {
       const n = tujuan.get(q), m = q.petak - n, a = q.pos.clone(), ke = tempat(n), t = ke.clone().sub(a), sb = t.lengthSq() ? V(t.z, 0, -t.x).normalize() : V(1, 0, 0); teksKena = 1.3; papanTeks(`${q.nama} mundur ${m} petak`); tinggalkan(q); bunyi('tabrak')
       cuaca.sambar(a); butiran(a.clone().lerp(g.position, 0.35).setY(0.35), 0.2, 0.05, false, 60, 2)
@@ -664,8 +664,8 @@ export default async function pasang(X) {
       if (antre.length && s >= antre[0].u) { sejak = 0; const u = antre[0].u; while (antre.length && antre[0].u <= u + 0.05) seruduk(antre.shift().q) }
       if (s >= B - 0.01) { lepas(); beres() }
     }) })
-    // habis 30 petak: berhenti, mendengus, lalu lenyap dalam kepulan debu
-    papanTeks('Kerbau berhenti'); await jalankan(0.55, k => { z.lari *= 0.8; z.condong = 0.12 * sin(k * PI); z.tunduk = 0.2 * sin(k * PI); z.napas = sin(k * PI); taruh() }); for (let i = 0; i < 9; i++) debu(g.position.clone().add(V(0.32 * cos(i * 0.7), 0.13 * (i % 3), 0.32 * sin(i * 0.7))), 0.18, 0.7); await jalankan(0.3, k => g.scale.setScalar(max(0.001, 1 - lembut(k)))); g.removeFromParent()
+    // habis jaraknya: berhenti, mendengus, lalu lenyap dalam kepulan debu
+    diamkan('derap'); papanTeks('Kerbau berhenti'); await jalankan(0.55, k => { z.lari *= 0.8; z.condong = 0.12 * sin(k * PI); z.tunduk = 0.2 * sin(k * PI); z.napas = sin(k * PI); taruh() }); for (let i = 0; i < 9; i++) debu(g.position.clone().add(V(0.32 * cos(i * 0.7), 0.13 * (i % 3), 0.32 * sin(i * 0.7))), 0.18, 0.7); await jalankan(0.3, k => g.scale.setScalar(max(0.001, 1 - lembut(k)))); g.removeFromParent()
     await Promise.all(terbang); const reda = cuaca.reda(); papanTeks(''); await reda; await petakSatu()
   }
 
@@ -797,7 +797,7 @@ export default async function pasang(X) {
 
   const bencana = pasangBencana({ pemain, efek, isiLapis, KAMERA, COLS, NROWS, TENANG, BB, PAWN_TOP, KOTAK, larut, kotakLarut, kotakKembali, tempat, lompat, mendarat, tidurkan, bantalBaru, petakSatu, fokus, papanTeks, bunyi, diamkan, jalankan, tunggu, selalu, debu })
   /** Sesudah bencana, ujung ular atau tangga yang sudah terisi membuat bidaknya melompat ke petak kosong di dekatnya. */
-  async function geserKe(p, ke, s, lanjut) { if (p.petak !== ke) { papanTeks(`${p.nama} bergeser ke petak ${ke}`, 'Petak ujungnya sudah terisi'); await tunggu(0.2); tinggalkan(p); bunyi('lompat'); await lompat(p, tempat(ke), 0.55, { h: 0.5 }); p.petak = ke; await mendarat(p) } if (KOTAK.has(ke) && !larut.has(ke) && s.kotakHilang.includes(ke) && lanjut?.j !== 'kotak') kotakLarut(ke) }   // kotak yang hilang tanpa dibuka hanya terjadi sesudah bencana
+  async function geserKe(p, ke, s, lanjut) { if (p.petak !== ke) { papanTeks(`${p.nama} bergeser ke petak ${ke}`, 'Petak ujungnya sudah terisi'); await tunggu(0.2); tinggalkan(p); bunyi('lompat'); await lompat(p, tempat(ke), 0.55, { h: 0.5 }); p.petak = ke; await mendarat(p) } if (KOTAK.has(ke) && !larut.has(ke) && s.kotakHilang.includes(ke) && lanjut?.j !== 'kotak') kotakLarut(ke) }   // kotak hilang tanpa dibuka sesudah bencana, dan untuk yang kalah duel
   // kartu yang dipakai dan akibatnya juga tampil di semua HP. Akibat yang baru jelas di akhir animasi dikabarkan sesudahnya
   const SOROT = ['pakai', 'percuma', 'tahan', 'tersandung', 'tidur', 'pulang', 'pintas', 'tukar', 'teleport', 'rebut', 'intip'], SOROT_AKHIR = k => k.j === 'bencana' || (k.j === 'kerbau' && k.kena.length) || (k.j === 'dadu' && k.kali > 1 && k.alasan !== 'landmark')
   const PUTAR = {
@@ -835,7 +835,7 @@ export default async function pasang(X) {
     async tersandung(k) { await kenaSerang(k, k.dari - k.ke); if (k.ke === 1) await petakSatu() },
     async tidur(k) { await kenaSerang(k); await tunggu(0.8) },
     async pulang(k) { await kenaSerang(k); await petakSatu() },
-    async kerbau(k) { kabari({ kerbau: true }); await bangunkan(...k.kena.map(x => x.p)); fokus(pemain[k.p]); await kerbauLepas(pemain[k.p], k.kena, this.langsung); kabari({ kerbau: false }) },
+    async kerbau(k) { kabari({ kerbau: true }); await bangunkan(...k.kena.map(x => x.p)); fokus(pemain[k.p]); await kerbauLepas(pemain[k.p], k.kena, this.langsung, k.jarak); kabari({ kerbau: false }) },
     // langsung terjadi begitu kotaknya terbuka; yang sedang tidur bangun dulu bila akan berpindah
     async bencana(k) { const p = pemain[k.p]; fokus(p, 2.4); p.pilihan?.ambil().removeFromParent(); await pakaiKartu(p, k.kartu, true); await bangunkan(...k.kena.map(x => x.p)); await bencana.putar(k) },
     async pintas(k) { const p = pemain[k.p]; fokus(p, 2.2); await jalanPintas(p); if (k.dari === 1) petakSatu() },

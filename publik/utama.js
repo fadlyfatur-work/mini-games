@@ -1,7 +1,7 @@
 // Layar utama: menu, lobi, pilih karakter, papan 3D (di dalam iframe), dan podium. Semua keadaan datang dari server.
 import qrcode from '/vendor/qrcode.js'
 import { sambung, simpanan, kunciUntuk, salinTautan, tetapMenyala, penjagaVersi } from '/sambungan.js'
-import { KARAKTER, WARNA, DETIK, LANDMARK, aman, badan, cerita, gambar, inisial, muka, punggung, sinyal } from '/ular-tangga/data.js'
+import { KARAKTER, WARNA, DETIK, LANDMARK, aturKartu, aman, badan, cerita, gambar, inisial, muka, punggung, sinyal } from '/ular-tangga/data.js'
 import { gambarKoin } from '/ular-tangga/koin.js'
 import { MEDALI, gambarMedali, statistik } from '/medali.js'
 import { musik } from '/musik.js'
@@ -44,8 +44,8 @@ const lobi = () => `<div class="panel ruang-tv" style="left:48px;top:48px;bottom
   <div style="display:flex;gap:26px;align-items:center"><div class="qr" role="img" aria-label="Kode QR untuk bergabung">${gambarQR()}</div><div class="ajak"><p>Pindai, atau masukkan kode di <b>${location.host}<wbr>/gabung</b></p>${salin('gabung', 'Salin tautan main')}${salin('nonton', 'Salin tautan nonton')}</div></div>
   <h2 class="judul" style="font-size:36px;margin:22px 0 2px">Pemain <span style="color:var(--tinta-2)">${R.orang.length} dari 5</span></h2>
   ${R.orang.map((o, i) => `<div class="baris-pemain">${inisial(i, o.nama, 60)}<b>${aman(o.nama)}</b>${i === R.ketua ? '<span class="tag emas">Ketua</span>' : ''}${!o.bot ? sinyalOrang(o) : R.tuan ? `<button type="button" class="kecil" data-a="hapusBot" data-v="${aman(o.nama)}" aria-label="Keluarkan ${aman(o.nama)}">Keluarkan</button>` : ''}</div>`).join('')}${R.orang.length < 5 ? '<div class="baris-pemain"><div class="kosong"></div><span style="color:var(--tinta-2)">Menunggu pemain</span>' + (R.tuan && R.orang.filter(o => o.bot).length < 4 ? '<button type="button" class="kecil" data-a="tambahBot">Tambah bot</button>' : '') + '</div>' : ''}</div>
-  <div class="panel atur" style="left:690px;right:48px;top:48px"><h2 class="judul" style="font-size:40px;margin:0 0 20px">Pilih game</h2>
-  <div class="pilih-game"><div class="dipilih"><img alt="" width="360" height="190" src="png/sampul.webp"><h4>Ular Tangga Nusantara</h4><span>2 sampai 5 pemain</span></div>${['Tetris', 'Bomberman'].map(n => `<div><div class="kosong-gambar"><span class="tag">Segera hadir</span></div><h4 style="color:var(--tinta-2)">${n}</h4></div>`).join('')}</div>
+  <div class="panel atur" style="left:690px;right:48px;top:48px"><h2 class="judul" style="font-size:40px;margin:0 0 6px">Ular Tangga Nusantara</h2><p style="margin:0 0 18px;font-size:24px;color:var(--tinta-2)">2 sampai 5 pemain</p>
+  <div class="preview-mode">${[['santai', 'Santai: taman terang, 100 petak'], ['gelut', 'Gelut: hutan gelap, 150 petak']].map(([id, k]) => `<img alt="Papan mode ${k}" width="1665" height="417" src="png/mode-${id}.webp"${R.mode === id ? '' : ' hidden'}>`).join('')}</div>
   <h4>Mode</h4><div class="segmen">${[['santai', 'Santai', 'Main ular tangga buat seru-seruan aja', 100], ['gelut', 'Gelut', 'Baku hantam kita disini!', 150]].map(([id, n, t, p]) => `<button type="button" class="${R.mode === id ? 'aktif' : ''}" aria-pressed="${R.mode === id}" data-a="mode" data-v="${id}"${mati()}><b>${n}</b>${t} <span style="white-space:nowrap">(${p} petak)</span></button>`).join('')}</div>
   <h4>Lama satu giliran</h4><div>${DETIK[R.mode].map(d => `<button type="button" class="chip${R.detik === d ? ' aktif' : ''}" aria-pressed="${R.detik === d}" data-a="detik" data-v="${d}"${mati()}>${d} detik</button>`).join('')}</div>
   <button type="button" class="saklar" role="switch" aria-checked="${R.ikuti}" data-a="ikuti"${mati()}><i></i>Kamera mengikuti bidak</button></div>
@@ -208,7 +208,7 @@ function terapkanBuka() { if (!siap || !bukaan || bukaan.no !== G.tampilNo) retu
 function bekukan(gambarUlang = true) { efek.jeda(waktu.beku); if (siap) P().jeda(waktu.beku); if (gambarUlang) tampil() }
 function pesan(m) {
   if (m.t === 'tutup') { R = null; salah = `Ruang ${kode} tidak ditemukan`; return tampil() }
-  if (m.t === 'ruang') { const lama = R?.status; R = m; waktu.atur(m.jeda, m.hitung, bekukan); bekukan(false); if (m.status === 'lobi' || m.status === 'karakter') tutupPapan(); if (lama !== m.status) { if (lama && (m.status === 'lobi' || m.status === 'karakter')) segarkan(); html = null; V.kelompok = null; $('keluar').close() } return tampil() }
+  if (m.t === 'ruang') { const lama = R?.status; R = m; aturKartu(m.mode); waktu.atur(m.jeda, m.hitung, bekukan); bekukan(false); if (m.status === 'lobi' || m.status === 'karakter') tutupPapan(); if (lama !== m.status) { if (lama && (m.status === 'lobi' || m.status === 'karakter')) segarkan(); html = null; V.kelompok = null; $('keluar').close() } return tampil() }
   if (m.t === 'babak') { if (m.no === 1 || !bingkai) { bukaPapan(); G.s = null } G.no = m.no; G.buka = 0; bukaan = null; babakPutar.set(m.no, m); suruh(() => P().babak(m)); return tampil() }
   if (m.t === 'papan') {   // baru tersambung di tengah permainan
     const sama = bingkai && G.no === m.no; if (!bingkai) bukaPapan(); G.no = m.no

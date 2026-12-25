@@ -250,11 +250,12 @@ function blueSky() {
   untukGame('santai', k)
 }
 
-// Rekaman untuk efek: [berkas, mulai, lama, pilihan] dalam detik. Awal yang sunyi dibuang supaya bunyinya tepat waktu. tempo: diperlambat tanpa mengubah nada. terang: nada tengah dinaikkan sekian desibel, untuk rekaman bernada rendah yang hilang di pengeras laptop.
+// Rekaman untuk efek: [berkas, mulai, lama, pilihan] dalam detik. Awal yang sunyi dibuang supaya bunyinya tepat waktu. tempo: diperlambat tanpa mengubah nada. terang: nada tengah dinaikkan sekian desibel, untuk rekaman bernada rendah yang hilang di pengeras laptop. dalam: nadanya dikalikan sekian tanpa mengubah lamanya, lalu nada rendahnya ditebalkan.
 const POTONG = {
   dadu: ['d4-dadu-mendarat', .2, .83], telan: ['b4-ular-memakan', .6, .55], letup: ['b6-keluar-ekor', .08, .4], pegas: ['b7-terpental', 0, .9], koin: ['b8-koin-berputar', .42, 1.35], butir: ['k1-butiran-emas', 0, 1], kartu: ['k2-kartu-didapat', .38, .5], buka: ['k5-kartu-dibuka', .08, .6], jatuh: ['k6-tersandung', .38, .95]
   , hujan: ['a3-hujan-badai', 16.6, 6, { ulang: true }], petir: ['k10-petir', .9, 4, { turun: 1.5, terang: 15 }], portal: ['k11-portal', 0, 2.2], payung: ['k13-payung', .66, .46], cermin: ['k14-cermin', 0, 1.8, { turun: .6 }], sepeda: ['k16-sepeda', 0, 1.7], ojek: ['k17-ojek', 2.6, 3.8, { naik: .12, turun: .8 }], joran: ['k21-joran', 0, 1.7, { turun: .3 }]
   , ombak: ['l1-ombak-toba', 1, 2.8, { naik: .15, turun: .9 }], layar: ['l8-layar-pinisi', 2.4, 3.6, { turun: .8 }], komodo: ['l9-komodo', 7.7, 2.1, { naik: .04, turun: .3, terang: 15 }], roda: ['p2-roda-duel', .1, 1.25, { tempo: .55 }], fanfare: ['p9-fanfare', 0, 1.6], pita: ['f1a-pita-putus', 0, .5]
+  , lenguh: ['k8c-lenguh-banteng', .55, 2.15, { naik: .08, turun: .3, dalam: .72 }], derap: ['k8d-banteng-berlari', .98, 1.765, { ulang: true, tempo: 1.7 }]
 }
 const EFEK = GAME + 'efek/'
 /** Keras tiap efek disamakan menurut 100 milidetik terkerasnya, dan puncaknya tidak pernah terpotong. */
@@ -264,8 +265,8 @@ function simpanEfek(nama, k) {
   mkdirSync(EFEK, { recursive: true }); simpan(nama, k, Math.min(.92, .22 / keras * puncak), EFEK)
 }
 function potongRekaman() {
-  for (const [nama, [berkas, mulai, lama, { naik = .004, turun = .08, tempo = 1, ulang = false, terang = 0 } = {}]] of Object.entries(POTONG)) {
-    const SAMBUNG = 1, ambil = lama + (ulang ? SAMBUNG : 0), b = execFileSync('ffmpeg', ['-v', 'error', '-ss', String(mulai), '-t', String(ambil), '-i', REKAMAN + berkas + '.mp3', ...(tempo === 1 ? [] : ['-af', `atempo=${tempo}`]), ...(terang ? ['-af', `highpass=f=160,equalizer=f=1300:t=q:w=0.5:g=${terang}`] : []), '-ac', '2', '-ar', String(SR), '-f', 'f32le', '-'], { maxBuffer: 1e9 }), x = new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)), n = x.length / 2
+  for (const [nama, [berkas, mulai, lama, { naik = .004, turun = .08, tempo = 1, ulang = false, terang = 0, dalam = 0 } = {}]] of Object.entries(POTONG)) {
+    const SAMBUNG = 1, ambil = ulang ? (lama + SAMBUNG) * tempo : lama, b = execFileSync('ffmpeg', ['-v', 'error', '-ss', String(mulai), '-t', String(ambil), '-i', REKAMAN + berkas + '.mp3', ...(tempo === 1 ? [] : ['-af', `atempo=${tempo}`]), ...(terang ? ['-af', `highpass=f=160,equalizer=f=1300:t=q:w=0.5:g=${terang}`] : []), ...(dalam ? ['-af', `aresample=${SR},asetrate=${SR * dalam},aresample=${SR},atempo=${1 / dalam},highpass=f=45,bass=g=9:f=170:w=0.8,volume=-9dB,asoftclip=type=tanh:param=1`] : []), '-ac', '2', '-ar', String(SR), '-f', 'f32le', '-'], { maxBuffer: 1e9 }), x = new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)), n = x.length / 2
     if (!ulang) { const k = new Kanvas(n / SR); for (let i = 0; i < k.n; i++) { const g = Math.min(1, i / SR / naik, (k.n - i) / SR / turun); k.L[i] = x[i * 2] * g; k.R[i] = x[i * 2 + 1] * g } simpanEfek(nama, k); continue }
     // dapat diulang: ujungnya dilebur ke awalnya, lalu satu detik awal ditambahkan lagi di belakang seperti pada musik
     const N = Math.round(lama * SR), S = SAMBUNG * SR, k = new Kanvas(lama + 1), isi = (i, s) => { const a = i / S; return i < S ? x[i * 2 + s] * Math.sqrt(a) + x[(i + N) * 2 + s] * Math.sqrt(1 - a) : x[i * 2 + s] }; for (let i = 0; i < k.n; i++) { k.L[i] = isi(i % N, 0) || 0; k.R[i] = isi(i % N, 1) || 0 } simpanEfek(nama, k)
@@ -327,6 +328,21 @@ function musikKerbau() {
   }
   padatkan(k, 1.9); untukGame('kerbau', k)
 }
+/** Rongga suara: beberapa penyaring yang memperkuat nada tertentu. pita(t) memberi [frekuensi, lebar, kuat] tiap penyaring. */
+function rongga(lama, sumber, pita, bentuk) {
+  const S = pita(0).map(() => [0, 0]); return buat(lama, t => { const x = sumber(t); let y = 0; for (const [i, [f, lebar, kuat]] of pita(t).entries()) { const k = 2 * Math.sin(Math.PI * f / SR), h = x - S[i][1] - lebar / f * S[i][0]; S[i][0] += k * h; S[i][1] += k * S[i][0]; y += S[i][0] * kuat } return y * bentuk(t) })
+}
+/** Gelombang gergaji yang nadanya berubah menurut f(t). */
+const gergaji = f => { let q = 0; return t => { q += f(t) / SR; q -= Math.floor(q); return q * 2 - 1 } }
+
+/** Kalah duel: terompet bersumbat, tiga nada turun lalu satu nada panjang yang melorot. */
+function terompetKalah() {
+  const k = new Kanvas(1.75); let t = 0
+  for (const [n, lama] of [[70, .27], [69, .27], [68, .27], [67, .85]]) {
+    const akhir = lama > .5, f = u => hz(n - (akhir ? 1.6 * (u / lama) ** 2 : 0)) * (1 + (akhir ? .022 * Math.min(1, u / .25) * Math.sin(TAU * 6 * u) : 0)), buka = u => Math.sin(Math.PI * Math.min(1, u / lama)) ** .7
+    k.tambah(t, rongga(lama, gergaji(f), u => [[420 + 650 * buka(u), 190, 1], [1300 + 700 * buka(u), 260, .55], [2700, 420, .16]], u => naikTurun(u, lama, .025, akhir ? .3 : .06)), 1); t += lama - .005
+  } simpanEfek('kalah', k)
+}
 /** Swoosh naik tangga, gulungan genderang pemenang duel, dan tepuk tangan penonton. */
 function bunyiPesta() {
   const a = new Kanvas(.75)
@@ -348,5 +364,5 @@ function efekSendiri() {
   const l = new Kanvas(.35); l.tambah(0, bambu(hz(72), .07), .8); l.tambah(0, kayu(hz(72) / 2, .02), .5); simpanEfek('lompat', l)   // satu langkah; nadanya dinaikkan saat dimainkan
 }
 
-const BUAT = { efek: () => { potongRekaman(); efekSendiri(); bunyiLangka(); bunyiLandmark(); bunyiPesta(); bunyiBentur(); mesinKlotok(); angklungGetar() }, bentur: bunyiBentur, rekaman: potongRekaman, langka: bunyiLangka, landmark: bunyiLandmark, buas: musikKerbau, pesta: bunyiPesta, menang: musikMenang, menu: musikSantai, santai: blueSky, gelut: musikGelut, duel: musikDuel, kerbau: kerbauTegang, stasiun: pembukaStasiun, kocok: daduKocok, mendarat: daduMendarat, enam: angkaEnam, lompat, mesin: mesinKlotok, getar: angklungGetar }, mau = process.argv.slice(2)
+const BUAT = { efek: () => { potongRekaman(); efekSendiri(); bunyiLangka(); bunyiLandmark(); bunyiPesta(); bunyiBentur(); mesinKlotok(); angklungGetar(); terompetKalah() }, kalah: terompetKalah, bentur: bunyiBentur, rekaman: potongRekaman, langka: bunyiLangka, landmark: bunyiLandmark, buas: musikKerbau, pesta: bunyiPesta, menang: musikMenang, menu: musikSantai, santai: blueSky, gelut: musikGelut, duel: musikDuel, kerbau: kerbauTegang, stasiun: pembukaStasiun, kocok: daduKocok, mendarat: daduMendarat, enam: angkaEnam, lompat, mesin: mesinKlotok, getar: angklungGetar }, mau = process.argv.slice(2)
 for (const [n, f] of Object.entries(BUAT)) if (!mau.length || mau.includes(n)) f()

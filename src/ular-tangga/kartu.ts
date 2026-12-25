@@ -28,6 +28,9 @@ function daftar(mode: Mode) {
 /** Peluang tiap kartu dalam persen. */
 export const PELUANG: Record<Mode, [Kartu, number][]> = { santai: daftar('santai'), gelut: daftar('gelut') }
 
+/** Kerbau Lepas: sejauh mana kerbau berlari, dan berapa petak yang tertabrak terpental mundur. Teks kartunya di aturKartu() di publik/ular-tangga/data.js. */
+export const KERBAU: Record<Mode, { jarak: number; mundur: [number, number] }> = { santai: { jarak: 30, mundur: [3, 6] }, gelut: { jarak: 40, mundur: [5, 15] } }
+
 export const SUPER_LANGKA = TINGKAT.at(-1)![1]
 /** Kartu super langka yang paling sedikit sudah keluar begitu pemain terdepan melewati bagian papan ini. Yang kurang diambil di kotak berikutnya. */
 const JATAH: Record<Mode, number[]> = { santai: [], gelut: [0.2, 0.45] }

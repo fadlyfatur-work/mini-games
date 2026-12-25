@@ -57,7 +57,7 @@ dialog input:focus-visible { outline: 4px solid #2F66C4; outline-offset: 2px } d
   .giliran { max-width: calc(100% - 64px); width: calc(100% - 64px) } .giliran > div:nth-child(2):not(:last-child) { flex: 1 }
   .rel { top: auto; bottom: 224px; right: 32px; width: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 22px 16px } .rel .p.jalan { transform: none } .catatan-tv { display: none } .pojok-kode:not(.tutup) { right: 32px } .pojok-kode .kecil { margin-left: auto }
   .giliran { top: 172px } .alat { left: 32px; justify-content: flex-end } .alat .rinci { width: 620px } .alat .rinci button { width: 100%; height: 122px; font-size: 38px } .alat button { width: 124px; height: 124px } .alat svg { width: 60px; height: 60px } .lipat { min-height: 122px; font-size: 36px } .rel-bersih { top: 172px } .kabar-bersih { top: auto; bottom: 60px }
-  @media (min-aspect-ratio: 3/5) { .tv:has(.ruang-tv) .atur { display: none } }
+  @media (min-aspect-ratio: 12/25) { .tv:has(.ruang-tv) .atur { display: none } }   /* kurang tinggi untuk panel pengaturan: ketua mengaturnya dari HP */
   .arti-medali { top: 350px } @media (min-aspect-ratio: 3/5) { .arti-medali { top: 172px } }
   .judul-juara { top: 180px } .judul-juara h1 { font-size: 76px } .judul-juara p { font-size: 32px } .podium { bottom: 620px } .podium .orang { height: 300px } .podium.ada-sisa { bottom: 760px }
   .sisa-tv { left: 60px; right: 60px; width: auto; bottom: 510px } .sisa-tv > div { width: 470px; display: flex; align-items: flex-end } .sisa-tv .orang { flex: none; width: 170px; height: 220px } .sisa-tv .balok { flex: 1; min-width: 0 } .sisa-tv .medali-tv { left: 170px }

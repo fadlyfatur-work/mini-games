@@ -11,9 +11,9 @@ const KASUS = {
     , kereta: [[{ j: 'pakai', p: 0, kartu: 'kereta', langsung: false }, { j: 'dadu', p: 0, angka: [2], kali: 5, langkah: 10, ke: 1, alasan: 'giliran' }, { j: 'jalan', p: 0, dari: 41, langkah: 10, ke: 51 }], s([51, 70, 20]), s([41, 70, 20]), ['kereta']]
     , teleport: [[{ j: 'pakai', p: 0, kartu: 'teleport', langsung: false, q: 1 }, { j: 'teleport', p: 0, q: 1, petakP: 70, petakQ: 41 }], s([70, 41, 20]), s([41, 70, 20]), ['teleport']] }
   , akhir: { tangga: [[{ j: 'tangga', p: 0, dari: bawah, ke: atas }], s([atas, 70, 20]), s([bawah, 70, 20]), ['ayun']]
-    , kerbau: [[{ j: 'pakai', p: 0, kartu: 'kerbau', langsung: false }, { j: 'kerbau', p: 0, dari: 44, jarak: 30, kena: [{ p: 1, dari: 70, ke: 66 }] }], s([44, 66, 20]), s([44, 70, 20]), ['petir', 'tabrak'], 'kerbau']
+    , kerbau: [[{ j: 'pakai', p: 0, kartu: 'kerbau', langsung: false }, { j: 'kerbau', p: 0, dari: 44, jarak: 30, kena: [{ p: 1, dari: 70, ke: 66 }] }], s([44, 66, 20]), s([44, 70, 20]), ['petir', 'lenguh', 'derap', 'tabrak'], 'kerbau']
     , koin: [[{ j: 'ular', p: 0, dari: kepala, ke: ekor }], s([ekor, 70, 20], { s: { terbuka: [kepala] } }), s([kepala, 70, 20]), ['kling', 'telan']]
-    , duel: [[{ j: 'duel', p: 0, q: 1, jenis: 'kgb', petak: 70 }, { j: 'rondeKgb', pilihan: ['batu', 'gunting'], menang: 0, nilai: [1, 0], ronde: 1 }, { j: 'duelSelesai', p: 0, q: 1, menang: 0, mundur: [{ p: 1, dari: 70, ke: 66 }] }], s([70, 66, 20]), s([66, 70, 20]), ['gulung', 'fanfare'], 'duel']
+    , duel: [[{ j: 'duel', p: 0, q: 1, jenis: 'kgb', petak: buka + 3 }, { j: 'rondeKgb', pilihan: ['batu', 'gunting'], menang: 0, nilai: [1, 0], ronde: 1 }, { j: 'duelSelesai', p: 0, q: 1, menang: 0, mundur: [{ p: 1, dari: buka + 3, ke: buka }] }], s([buka + 3, buka, 20], { s: { kotakHilang: [buka] } }), s([66, buka + 3, 20]), ['gulung', 'fanfare', 'kalah', 'butir'], 'duel']
     , menang: [[{ j: 'selesai', urutan: [0, 1, 2] }], s([150, 70, 20], { s: { urutan: [0, 1, 2] } }), s([150, 70, 20]), ['tepuk'], 'menang', null] }
 }[bagian]
 try {
@@ -26,7 +26,7 @@ try {
   await E("import('/efek.js').then(m=>{window.EF=m.efek;window.B=[];window.M=[];EF.catat=n=>B.push(n);setInterval(()=>{const n=UJI.musik.uji.main;if(n!==M.at(-1))M.push(n)},50)})"); cek(await tunggu('EF.uji.siap.length===EF.uji.semua.length', 15000), `menekan papan saja sudah menyalakan suara, ${await E('EF.uji.siap.length')} dari ${await E('EF.uji.semua.length')} efek siap`); cek(await E("document.querySelector('[data-a=suara]').hidden"), 'tombolnya hilang sesudah suara menyala')
   let no = 2; for (const [n, [kejadian, akhir, mula, efek, lagu, t = tanya]] of Object.entries(KASUS)) {
     await E(`UJI.papan().pasang(${JSON.stringify({ no: 1, s: mula, tanya: null, sisa: 1 })});void 0`); await tidur(250); await E('B=[];M=[];void 0'); await kirim({ t: 'babak', no, kejadian, s: akhir, tanya: t }); await tunggu(`UJI.G.tampilNo===${no}`, 40000); no++; await tidur(700)
-    const b = await E('B'), m = await E('M'); cek(efek.every(x => b.includes(x)) && (!lagu || m.includes(lagu)), `${n}: ${[...new Set(b)].join(', ')}${lagu ? ` | lagu ${m.join(' > ')}` : ''}`)
+    const b = await E('B'), m = await E('M'); if (n === 'kerbau') cek(!(await E('EF.uji.jalan')).includes('derap'), 'derap berhenti bersama kerbaunya'); cek(efek.every(x => b.includes(x)) && (!lagu || m.includes(lagu)), `${n}: ${[...new Set(b)].join(', ')}${lagu ? ` | lagu ${m.join(' > ')}` : ''}`)
   }
   cek(!H.galat.some(x => !/favicon/.test(x)) && !H.peringatan.some(x => /gagal/i.test(x)), `tanpa galat ${[...H.galat, ...H.peringatan].slice(0, 3).join(' | ').slice(0, 300)}`)
 } catch (e) { cek(false, e.stack.slice(0, 400)) } finally { await ch.tutup() } process.exit(salah.length ? 1 : 0)

@@ -1,9 +1,11 @@
 // Aturan Ular Tangga Nusantara (docs/aturan.md). Murni: tidak tahu jaringan, jam, atau tampilan.
 // Naikkan VERSI setiap kali urutan pertanyaan atau pemakaian angka acak berubah: permainan lama tidak bisa diputar ulang.
-import { ambilKartu, BENCANA, BERSASARAN, PENGALI, SUPER_LANGKA, TAHAN, wajibLangka, type Bencana, type Kartu } from './kartu.ts'
+import { ambilKartu, BENCANA, BERSASARAN, KERBAU, PENGALI, SUPER_LANGKA, TAHAN, wajibLangka, type Bencana, type Kartu } from './kartu.ts'
 import { bacaPapan, type Mode, type Papan } from './papan.ts'
 
-export const VERSI = 19
+export const VERSI = 21
+/** Yang kalah duel mundur sekian petak, lalu terus mundur sampai petak kosong. */
+const MUNDUR_KALAH = 3
 /** Tenaga dari bar di HP: pasangan angkanya mendapat tambahan peluang 15 persen, sisanya dibagi rata ke dua pasangan lain. */
 export const TENAGA = ['lemah', 'sedang', 'kuat'] as const   // 1-2, 3-4, 5-6
 export type Tenaga = typeof TENAGA[number]
@@ -200,7 +202,7 @@ export class Permainan {
   private pegang(p: number, k: Kartu) { const t = this.di(p).kartu, buang = this.penuh(p); if (buang) t.shift(); t.push(k); this.tangan(p); return buang }
   private lepas(p: number, k: Kartu) { const t = this.di(p).kartu; t.splice(t.indexOf(k), 1); this.tangan(p) }
   private sasaran(p: number, k: Kartu) { return BERSASARAN.includes(k) ? this.lawan(p).filter(q => k === 'rebut' || k === 'intip' ? this.di(q).kartu.length > 0 : k !== 'teleport' || this.di(q).petak !== this.di(p).petak) : [] }
-  private jalurKerbau(p: number) { const dari = this.di(p).petak; return this.lawan(p).filter(q => this.di(q).petak > dari && this.di(q).petak <= dari + 30) }
+  private jalurKerbau(p: number) { const dari = this.di(p).petak; return this.lawan(p).filter(q => this.di(q).petak > dari && this.di(q).petak <= dari + KERBAU[this.opsi.mode].jarak) }
   private kakiDepan(p: number) { return [...this.papan.tangga.keys()].filter(n => n > this.di(p).petak).sort((a, b) => a - b)[0] }
   /** Kartu hanya dipakai di giliran sendiri, satu kali per giliran. Kartu Tahan bekerja sendiri dan tidak dihitung. */
   private larangan(p: number) { return p !== this.s.giliran ? 'giliran' as const : this.sudahKartu ? 'sekali' as const : undefined }
@@ -262,17 +264,17 @@ export class Permainan {
     const dari = this.di(p).petak, lurus = dari + n, akhir = this.papan.akhir, ke = lurus > akhir ? 2 * akhir - lurus : Math.max(1, lurus)
     this.taruh(p, ke); this.kirim({ j: 'jalan', p, dari, langkah: n, ke }); yield* this.mendarat(p, lewatDadu)
   }
-  /** Duel bila petaknya terisi, lalu isi petak; diulang selama bidak masih berpindah. didorong: dipindahkan oleh duel, jadi kartu dari kotak hanya bisa disimpan atau dibuang. */
-  private *mendarat(p: number, lewatDadu = false, didorong = false): Generator<Pertanyaan, void, Jawab> {
+  /** Duel bila petaknya terisi, lalu isi petak; diulang selama bidak masih berpindah. didorong: dipindahkan oleh duel yang seri, jadi kartu dari kotak hanya bisa disimpan atau dibuang. kalah: dimundurkan karena kalah duel, jadi kotaknya hilang tanpa memberi kartu. */
+  private *mendarat(p: number, lewatDadu = false, didorong = false, kalah = false): Generator<Pertanyaan, void, Jawab> {
     for (let batas = 0; batas < 50 && !this.tamat; batas++) {
       const d = this.di(p), n = d.petak
       if (n === this.papan.akhir) return this.menang(p)
       const q = this.penghuni(p)
       if (q !== null) {
-        yield* this.duel(p, q); const t = d.petak
-        if (this.di(q).petak !== n) yield* this.mendarat(q, false, true)
+        const u = yield* this.duel(p, q), t = d.petak
+        if (this.di(q).petak !== n) yield* this.mendarat(q, false, true, u === p)
         if (this.tamat || d.petak !== t) return   // sudah dipindahkan dan diurus oleh kejadian lain
-        if (t !== n || this.penghuni(p) !== null) { lewatDadu = false; didorong ||= t !== n; continue }
+        if (t !== n || this.penghuni(p) !== null) { lewatDadu = false; didorong ||= t !== n; kalah ||= u === q; continue }
       }
       if (this.papan.ular.has(n)) {
         this.buka(n)
@@ -280,7 +282,7 @@ export class Permainan {
         const ke = this.papan.ular.get(n)!; this.taruh(p, ke); this.kirim({ j: 'ular', p, dari: n, ke }); lewatDadu = false; continue
       }
       if (this.papan.tangga.has(n)) { this.buka(n); const ke = this.papan.tangga.get(n)!; this.taruh(p, ke); this.kirim({ j: 'tangga', p, dari: n, ke }); lewatDadu = false; continue }
-      if (this.papan.kotak.has(n) && !this.s.kotakHilang.includes(n)) { this.s.kotakHilang.push(n); return yield* this.misteri(p, n, didorong) }
+      if (this.papan.kotak.has(n) && !this.s.kotakHilang.includes(n)) { this.s.kotakHilang.push(n); if (kalah) return; return yield* this.misteri(p, n, didorong) }
       if (this.tertutup(p, lewatDadu)) return
       const k = this.papan.landmark.get(n); if (k === undefined) return
       this.s.istirahat.push({ landmark: k, p }); return yield* this.landmark(p, k)
@@ -358,9 +360,9 @@ export class Permainan {
   }
   /** Yang tertabrak hanya mundur ke petak kosong: tidak ada duel dan isi petaknya tidak berlaku. */
   private kerbau(p: number) {
-    const dari = this.di(p).petak, jarak = Math.min(30, this.papan.akhir - dari), kena: Pindah[] = []
+    const dari = this.di(p).petak, aturan = KERBAU[this.opsi.mode], jarak = Math.min(aturan.jarak, this.papan.akhir - dari), kena: Pindah[] = []
     for (const q of this.jalurKerbau(p).sort((a, b) => this.di(a).petak - this.di(b).petak)) {
-      const asal = this.di(q).petak, ke = this.kosong(q, asal - this.bulat(1, 10)); this.taruh(q, ke); kena.push({ p: q, dari: asal, ke })
+      const asal = this.di(q).petak, ke = this.kosong(q, asal - this.bulat(...aturan.mundur)); this.taruh(q, ke); kena.push({ p: q, dari: asal, ke })
       if (this.papan.kotak.has(ke) && !this.s.kotakHilang.includes(ke)) this.s.kotakHilang.push(ke)
     }
     this.kirim({ j: 'kerbau', p, dari, jarak, kena }); if (!kena.length) this.kirim({ j: 'percuma', p, kartu: 'kerbau', sebab: 'jalur' })
@@ -460,12 +462,13 @@ export class Permainan {
   }
 
   // ---------- duel ----------
-  private *duel(p: number, q: number): Generator<Pertanyaan, void, Jawab> {
+  /** Mengembalikan pemenangnya, atau null bila seri. */
+  private *duel(p: number, q: number): Generator<Pertanyaan, number | null, Jawab> {
     const jenis = this.salahSatu<JenisDuel>(['kgb', 'otak', 'cepat']), petak = this.di(p).petak; this.kirim({ j: 'duel', p, q, jenis, petak })
     const u = jenis === 'cepat' ? yield* this.ujiCepat(p, q) : yield* this.beronde(p, q, jenis), mundur: Pindah[] = []
     const mundurkan = (x: number, n: number) => { const ke = this.kosong(x, petak - n); this.taruh(x, ke); mundur.push({ p: x, dari: petak, ke }) }
-    if (u === null) { const a = this.bulat(1, 5), b = (a + this.bulat(1, 4) - 1) % 5 + 1; mundurkan(p, a); mundurkan(q, b) } else mundurkan(u === p ? q : p, 1)
-    this.kirim({ j: 'duelSelesai', p, q, menang: u, mundur })
+    if (u === null) { const a = this.bulat(1, 5), b = (a + this.bulat(1, 4) - 1) % 5 + 1; mundurkan(p, a); mundurkan(q, b) } else mundurkan(u === p ? q : p, MUNDUR_KALAH)
+    this.kirim({ j: 'duelSelesai', p, q, menang: u, mundur }); return u
   }
   private *beronde(p: number, q: number, jenis: 'kgb' | 'otak'): Generator<Pertanyaan, number | null, Jawab> {
     const nilai = [0, 0], tambahan = jenis === 'kgb' ? 2 : 1; let dari = 3
