@@ -1,0 +1,55 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+// @ts-expect-error berkas peramban tanpa tipe
+import { gerak, muncul } from '../publik/perang-petasan/aturan.js'
+// @ts-expect-error berkas peramban tanpa tipe
+import { buatJejak, buatPrediksi } from '../publik/perang-petasan/sinkron.js'
+
+const jarak = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x - b.x, a.z - b.z)
+
+test('server sepakat walau terlambat', () => {
+  const TELAT = 6, P = buatPrediksi(muncul(0)), keServer: [number, number, any][] = [], keHP: [number, any, number, number][] = []
+  const S = { r: muncul(0), no: 0, lama: 0, m: { x: 0, z: 0 } }, arah: Record<number, any> = { 0: { x: 1, z: 0 }, 20: { x: 0, z: 1 }, 40: { x: -1, z: 0 } }
+  let no = 0, terbesar = 0
+  for (let t = 0; t < 60; t++) {
+    if (arah[t]) { P.ubah(++no, arah[t]); keServer.push([t + TELAT, no, arah[t]]) }
+    P.maju(0.05)
+    while (keServer[0]?.[0] === t) { const [, n, m] = keServer.shift()!; S.no = n; S.m = m; S.lama = 0 }
+    S.r = gerak(S.r, S.m, 0.05); S.lama += 0.05; keHP.push([t + TELAT, S.r, S.no, S.lama])
+    while (keHP[0]?.[0] === t) { const [, r, n, lama] = keHP.shift()!; P.terima(r, n, lama); terbesar = Math.max(terbesar, P.koreksi()) }
+  }
+  assert.ok(terbesar < 0.05, `koreksi terbesar ${terbesar}`)
+  assert.ok(jarak(P.robot(), muncul(0)) > 0.5, 'robot tidak bergerak')
+})
+
+test('server menolak', () => {
+  const P = buatPrediksi(muncul(0)); P.ubah(1, { x: 1, z: 0 }); P.maju(0.2)
+  for (let i = 0; i < 30; i++) P.terima(muncul(0), 1, 0.2)
+  assert.ok(jarak(P.robot(), muncul(0)) < 0.05)
+})
+
+test('selisih jauh langsung pindah', () => {
+  const P = buatPrediksi(muncul(0)); P.terima(muncul(1), 0, 0)
+  assert.deepEqual(P.robot(), muncul(1))
+})
+
+test('keadaan basi diabaikan', () => {
+  const P = buatPrediksi(muncul(0)); P.ubah(1, { x: 1, z: 0 }); P.maju(0.1); P.ubah(2, { x: 1, z: 0 }); P.maju(0.1); P.terima(P.robot(), 2, 0.1)
+  const sebelum = P.robot(); P.terima(muncul(1), 1, 0.1)
+  assert.deepEqual(P.robot(), sebelum)
+})
+
+test('jejak di tengah', () => {
+  const J = buatJejak(); J.tambah(1, { x: 1, z: 0.5, hadap: 0 }); J.tambah(1.1, { x: 2, z: 0.5, hadap: 0 })
+  assert.ok(Math.abs(J.di(1.15).x - 1.5) < 1e-6)
+})
+
+test('jejak habis menahan posisi terakhir', () => {
+  const J = buatJejak(); assert.equal(J.di(1), null); J.tambah(1, { x: 1, z: 0.5, hadap: 0 }); J.tambah(1.1, { x: 2, z: 0.5, hadap: 0 })
+  assert.equal(J.di(5).x, 2); assert.equal(J.di(0).x, 1)
+})
+
+test('arah hadap dihaluskan lewat jalan terpendek', () => {
+  const J = buatJejak(0); J.tambah(0, { x: 1, z: 1, hadap: 3 }); J.tambah(1, { x: 1, z: 1, hadap: -3 })
+  assert.ok(Math.abs(J.di(0.5).hadap) > 3)
+})
