@@ -1,0 +1,13 @@
+import type { Acak } from './papan.js'
+export const NYAWA: 3
+export const TIAP_PUSAKA: 5
+export type Meja = { papan: string; tiga: (number | null)[]; nyawa: number; kombo: number; ke: number; pusaka: number; gugur: boolean }
+export type Langkah = { meja: Meja; garis: number; kombo: number; pusaka: boolean; diganti: boolean }
+export type Efek = { jenis: 'puing' | 'banjir'; n: number } | { jenis: 'gempa' | 'buto' | 'jin' }
+export function warnaBalok(id: number): string
+export function mejaBaru(acak: Acak): Meja
+export function periksa(meja: Meja, acak: Acak): { meja: Meja; diganti: boolean }
+export function main(meja: Meja, slot: number, x: number, y: number, acak: Acak): Langkah | null
+export function taruhAcak(meja: Meja, acak: Acak): Langkah | null
+export function kenai(meja: Meja, efek: Efek, acak: Acak): { meja: Meja; diganti: boolean }
+export function pilihBalok(meja: Meja, ids: number[]): Meja

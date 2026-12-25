@@ -1,0 +1,242 @@
+// Satu ruang Adu Candi: pemain, layar, koneksi, bot, dan jam. Aturan rondenya ada di ronde.ts.
+import { DurableObject } from 'cloudflare:workers'
+import { NAMA_BOT } from '../ular-tangga/bot.ts'
+import type { Env } from '../worker.ts'
+import { aksiBot, jedaBot, terapkan } from './bot.ts'
+import { RONDE, Ronde, type Kabar, type Laporan, type Mode, type Tokoh } from './ronde.ts'
+
+const TOKOH: Tokoh[] = ['bondowoso', 'jonggrang', 'gajahmada', 'shima', 'arok', 'gunadharma']
+const MAKS_PEMAIN = 5, MAKS_BOT = MAKS_PEMAIN - 1, HITUNG_MUNDUR = 3000, DETAK = 100, SIARAN = 1000
+const PUTUS_SEBENTAR = 5000    // setelah ini bot melanjutkan papan pemain yang terputus
+const DENYUT_MATI = 12_000     // HP mengirim ping tiap 3 detik; lebih lama dari ini dianggap terputus
+const PILIH_HILANG = 10_000, RUANG_BASI = 6 * 3600_000, JEDA_CHAT = 5000, JUMLAH_CHAT = 10
+const ARAH = ['atas', 'bawah', 'kiri', 'kanan']
+
+type Orang = { kunci: string; nama: string; karakter: number | null; sinyal: number; masuk?: number; keluar?: boolean; bot?: boolean }
+type Data = { kode: string; kunciLayar: string; status: 'lobi' | 'karakter' | 'main' | 'selesai'; orang: Orang[]; mode: Mode; main: string | null; pilihSampai: number; hasil: { menang: number | 'seri'; pemain: { candi: number; gugur: boolean }[] } | null }
+type Lampiran = { jenis: 'layar' | 'hp'; kunci: string; sejak: number }
+
+export class RuangCandi extends DurableObject<Env> {
+  private d: Data | null = null
+  private r: Ronde | null = null   // hanya di memori: selama ronde berjalan, pewaktu di bawah menahan ruang tetap bangun
+  private pewaktu: ReturnType<typeof setInterval> | null = null
+  private mulaiPada = 0
+  private sejak = 0
+  private disiarkan = 0
+  private nanti: number[] = []     // sisa waktu (jam ronde) sampai giliran bot berikutnya
+  private hitungSelesai = false
+  private terakhir = Date.now()
+  private putus = new Map<string, number>()
+  private bicara = new Map<string, number>()
+
+  constructor(ctx: DurableObjectState, env: Env) {
+    super(ctx, env)
+    ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'))
+    ctx.blockConcurrencyWhile(async () => {
+      this.siapkanTabel()
+      const isi = ctx.storage.sql.exec<{ v: string }>("SELECT v FROM isi WHERE k = 'ruang'").toArray()[0]
+      this.d = isi ? JSON.parse(isi.v) : null
+      // ronde tidak disimpan: server yang dimulai ulang di tengah ronde kembali ke lobi
+      if (this.d?.status === 'main') { this.keLobi(); this.simpan() }
+    })
+  }
+  private siapkanTabel() { this.ctx.storage.sql.exec('CREATE TABLE IF NOT EXISTS isi (k TEXT PRIMARY KEY, v TEXT)') }
+  private simpan() { this.ctx.storage.sql.exec("INSERT INTO isi VALUES ('ruang', ?) ON CONFLICT (k) DO UPDATE SET v = excluded.v", JSON.stringify(this.d)) }
+
+  // ---------- dipanggil worker ----------
+  async buat(kode: string) {
+    if (this.d) return null
+    const kunciLayar = crypto.randomUUID(); this.d = { kode, kunciLayar, status: 'lobi', orang: [], mode: 'santai', main: null, pilihSampai: 0, hasil: null }
+    this.simpan(); await this.jadwalkan(); return kunciLayar
+  }
+  async ada() { return this.d !== null }
+  async fetch(req: Request) {
+    if (req.headers.get('upgrade') !== 'websocket') return new Response('Perlu WebSocket', { status: 426 })
+    const q = new URL(req.url).searchParams, jenis = q.get('jenis') === 'layar' ? 'layar' : 'hp', kunci = (q.get('kunci') ?? '').slice(0, 64), [klien, ws] = Object.values(new WebSocketPair())
+    const balas = () => new Response(null, { status: 101, webSocket: klien })
+    this.ctx.acceptWebSocket(ws, [jenis]); ws.serializeAttachment({ jenis, kunci, sejak: Date.now() } satisfies Lampiran)
+    if (!this.d) { this.kirim(ws, { t: 'tutup', sebab: 'tidakAda' }); ws.close(4004, 'ruang tidak ada'); return balas() }
+    if (jenis === 'hp') for (const x of this.hp()) if (x !== ws && this.L(x).kunci === kunci) { this.kirim(x, { t: 'tutup', sebab: 'pindah' }); x.close(4000, 'dibuka di tempat lain') }
+    const o = jenis === 'hp' && this.d.orang.find(o => o.kunci === kunci); if (o) { this.putus.delete(kunci); if (o.keluar) { o.keluar = false; this.simpan() } }
+    this.terakhir = Date.now(); this.kabari()
+    if (this.r) { this.kirim(ws, this.keadaan()); if (jenis === 'hp') this.kirimAku(ws, true) }
+    return balas()
+  }
+
+  // ---------- koneksi ----------
+  private L(ws: WebSocket) { return ws.deserializeAttachment() as Lampiran }
+  private buka(jenis: string) { return this.ctx.getWebSockets(jenis).filter(w => w.readyState === WebSocket.OPEN) }
+  private hp() { return this.buka('hp') }
+  private layar() { return this.buka('layar') }
+  private hidup(ws: WebSocket) { return Date.now() - Math.max(this.L(ws).sejak, this.ctx.getWebSocketAutoResponseTimestamp(ws)?.getTime() ?? 0) < DENYUT_MATI }
+  private wsOrang(i: number) { const k = this.d!.orang[i]?.kunci; return this.hp().find(w => this.L(w).kunci === k && this.hidup(w)) }
+  private kirim(ws: WebSocket, isi: unknown) { try { ws.send(JSON.stringify(isi)) } catch { /* koneksi baru saja putus; close menyusul */ } }
+  private semua(isi: unknown) { for (const w of [...this.layar(), ...this.hp()]) this.kirim(w, isi) }
+  /** Orang yang paling awal masuk ruang dan masih tersambung. */
+  private ketua() { const O = this.d!.orang, L = O.map((_, i) => i).filter(i => !O[i].bot).sort((a, b) => (O[a].masuk ?? a) - (O[b].masuk ?? b)); return L.find(i => this.wsOrang(i)) ?? L[0] ?? -1 }
+  private masukBerikut() { return Math.max(-1, ...this.d!.orang.map((o, i) => o.masuk ?? i)) + 1 }
+  private cukup() { const L = this.d!.orang; return L.length >= 2 && L.some(o => !o.bot) }
+  /** Keadaan ruang untuk semua. Kunci pemain tidak pernah ikut terkirim. */
+  private kabari() {
+    const d = this.d; if (!d) return
+    const isi = { t: 'ruang', kode: d.kode, status: d.status, mode: d.mode, main: d.main, ketua: this.ketua(), hasil: d.hasil, hitung: this.r ? Math.max(0, this.mulaiPada - Date.now()) : 0, adaLayar: this.layar().length > 0, orang: d.orang.map((o, i) => ({ nama: o.nama, karakter: o.karakter, sinyal: o.sinyal, ada: !!o.bot || !!this.wsOrang(i), keluar: !!o.keluar, bot: !!o.bot })) }
+    for (const w of this.layar()) this.kirim(w, { ...isi, tuan: this.L(w).kunci === d.kunciLayar })
+    for (const w of this.hp()) this.kirim(w, { ...isi, aku: d.orang.findIndex(o => o.kunci === this.L(w).kunci) })
+  }
+  /** Keadaan ronde yang boleh dilihat semua orang: isi kartu tidak ikut. */
+  private keadaan() {
+    const r = this.r!
+    return { t: 'ronde', main: this.d!.main, mode: r.mode, jam: r.jam, sisa: RONDE - r.jam, beku: r.beku, genderang: r.genderang, target: r.target, mahkota: r.mahkota(), pemain: r.pemain.map(o => ({ candi: o.candi, cakra: o.cakra, simpanan: o.simpanan, roboh: o.roboh, papan: o.meja.papan, nyawa: o.meja.nyawa, gugur: o.meja.gugur, perisai: o.perisai, kebal: o.kebal, adaKartu: !!o.kartu, antre: o.antre.map(({ sisa, dari, jenis, n, roboh }) => ({ sisa, dari, jenis, n, roboh })) })) }
+  }
+  /** Bagian milik satu HP. Meja hanya disertakan bila server yang mengubahnya, atau HP baru tersambung. */
+  private kirimAku(ws: WebSocket, meja = false) {
+    const i = this.d!.orang.findIndex(o => o.kunci === this.L(ws).kunci), o = this.r?.pemain[i]; if (!o) return
+    this.kirim(ws, { t: 'aku', main: this.d!.main, kartu: o.kartu, simpanan: o.simpanan, roboh: o.roboh, cakra: o.cakra, ...(meja ? { meja: o.meja } : {}) })
+  }
+
+  // ---------- pesan masuk ----------
+  async webSocketMessage(ws: WebSocket, teks: string | ArrayBuffer) {
+    const d = this.d; if (!d || typeof teks !== 'string' || teks.length > 1000) return
+    let m: { t?: string; [k: string]: unknown }; try { m = JSON.parse(teks) } catch { return } if (!m || typeof m !== 'object') return
+    this.terakhir = Date.now(); const L = this.L(ws), i = L.jenis === 'hp' ? d.orang.findIndex(o => o.kunci === L.kunci) : -1
+    const atur = (i >= 0 && i === this.ketua()) || (L.jenis === 'layar' && L.kunci === d.kunciLayar)
+    if (L.jenis === 'hp') {
+      if (m.t === 'gabung') return this.gabung(ws, L.kunci, i, String(m.nama ?? ''))
+      if (i < 0) return
+      if (m.t === 'sinyal') { const n = Math.min(3, Math.max(0, Math.round(Number(m.n) || 0))); if (n !== d.orang[i].sinyal) { d.orang[i].sinyal = n; this.kabari() } return }
+      if (m.t === 'chat') return this.chat(L.kunci, i, Number(m.i))
+      if (m.t === 'karakter' && d.status === 'karakter') { const n = Number(m.n); if (!Number.isInteger(n) || n < 0 || n >= TOKOH.length || d.orang.some((o, k) => k !== i && o.karakter === n)) return this.kabari(); d.orang[i].karakter = n; return this.periksaKarakter() }
+      if (m.t === 'keluar' && d.status === 'main') { d.orang[i].keluar = true; this.simpan(); ws.close(4001, 'keluar'); return this.pergi(ws) }
+      if (m.t === 'keluar' && (d.status === 'lobi' || d.status === 'karakter')) { d.orang.splice(i, 1); if (!this.cukup()) d.status = 'lobi'; return this.periksaKarakter() }
+      if (d.status === 'main' && this.r) return this.aksi(ws, i, m)
+    }
+    if (!atur) return
+    if (m.t === 'atur' && d.status === 'lobi') { if (m.mode === 'santai' || m.mode === 'gelut') d.mode = m.mode; this.simpan(); return this.kabari() }
+    if (m.t === 'tambahBot' && d.status === 'lobi' && d.orang.length < MAKS_PEMAIN && d.orang.filter(o => o.bot).length < MAKS_BOT) {
+      const nama = NAMA_BOT.find(n => !d.orang.some(o => o.nama.toLowerCase() === n.toLowerCase())); if (nama) d.orang.push({ kunci: crypto.randomUUID(), nama, karakter: null, sinyal: 3, bot: true, masuk: this.masukBerikut() })
+      this.simpan(); return this.kabari()
+    }
+    if (m.t === 'hapusBot' && d.status === 'lobi') { d.orang = d.orang.filter(o => !o.bot || o.nama !== m.nama); this.simpan(); return this.kabari() }
+    if (m.t === 'mulai' && d.status === 'lobi') {
+      d.orang = d.orang.filter((o, k) => o.bot || this.wsOrang(k)); if (!this.cukup()) { this.simpan(); return this.kabari() }
+      d.status = 'karakter'; for (const o of d.orang) o.karakter = null; this.simpan(); return this.kabari()
+    }
+    if (m.t === 'lobi' && (d.status === 'karakter' || d.status === 'selesai')) { this.keLobi(); this.simpan(); this.kabari(); return this.jadwalkan() }
+    if (m.t === 'lagi' && d.status === 'selesai') { d.orang = d.orang.filter(o => !o.keluar); if (!this.cukup()) { this.keLobi(); this.simpan(); this.kabari(); return this.jadwalkan() } return this.mulaiMain() }
+  }
+  async webSocketClose(ws: WebSocket) { await this.pergi(ws) }
+  async webSocketError(ws: WebSocket) { await this.pergi(ws) }
+  private async pergi(ws: WebSocket) {
+    try { ws.close() } catch { /* sudah tertutup */ }
+    if (!this.d) return; const L = this.L(ws)
+    if (L.jenis === 'hp' && !this.hp().some(w => w !== ws && this.L(w).kunci === L.kunci)) this.putus.set(L.kunci, Date.now())
+    this.kabari(); if (this.d.status === 'karakter') await this.periksaKarakter()
+  }
+
+  private async gabung(ws: WebSocket, kunci: string, i: number, nama: string) {
+    const d = this.d!; nama = nama.replace(/\s+/g, ' ').trim().slice(0, 12); const tolak = (sebab: string) => this.kirim(ws, { t: 'tolak', sebab })
+    if (!nama) return tolak('Isi namamu dulu.')
+    if (i < 0) {
+      if (kunci.length < 16) return tolak('Muat ulang halaman ini, lalu coba lagi.')
+      if (d.status !== 'lobi') return tolak('Permainan sudah dimulai. Tunggu sampai selesai.')
+      if (d.orang.length >= MAKS_PEMAIN) d.orang = d.orang.filter((o, k) => o.bot || this.wsOrang(k))
+      if (d.orang.length >= MAKS_PEMAIN) { const k = d.orang.findLastIndex(o => o.bot); if (k >= 0) d.orang.splice(k, 1) }   // orang menggantikan bot
+      if (d.orang.length >= MAKS_PEMAIN) return tolak('Ruang sudah penuh, paling banyak 5 pemain.')
+    }
+    if (d.orang.some((o, k) => k !== i && o.nama.toLowerCase() === nama.toLowerCase())) return tolak('Nama itu sudah dipakai. Pilih nama lain.')
+    if (i < 0) d.orang.push({ kunci, nama, karakter: null, sinyal: 3, masuk: this.masukBerikut() }); else if (d.status === 'lobi') d.orang[i].nama = nama
+    this.simpan(); this.kabari()
+  }
+  private chat(kunci: string, i: number, n: number) {
+    const kini = Date.now(); if (!Number.isInteger(n) || n < 0 || n >= JUMLAH_CHAT || kini - (this.bicara.get(kunci) ?? 0) < JEDA_CHAT) return
+    this.bicara.set(kunci, kini); this.semua({ t: 'chat', dari: i, i: n })
+  }
+  /** Mulai setelah semua memilih. Pemain yang terputus dipilihkan setelah 10 detik supaya yang lain tidak menunggu. */
+  private async periksaKarakter() {
+    const d = this.d!; if (d.status === 'karakter') {
+      const belum = d.orang.filter(o => o.karakter === null && !o.bot), bot = d.orang.filter(o => o.bot)
+      const pilihkan = (L: Orang[]) => { for (const o of L) { const sisa = [...TOKOH.keys()].filter(k => !d.orang.some(x => x.karakter === k)); o.karakter = sisa[Math.floor(Math.random() * sisa.length)] } }
+      if (!belum.length) { pilihkan(bot.filter(o => o.karakter === null)); return this.mulaiMain() }
+      const hilang = belum.every(o => !this.wsOrang(d.orang.indexOf(o))); d.pilihSampai = hilang ? d.pilihSampai || Date.now() + PILIH_HILANG : 0
+      if (hilang && Date.now() >= d.pilihSampai) { pilihkan([...belum, ...bot]); return this.mulaiMain() }
+    }
+    this.simpan(); this.kabari(); await this.jadwalkan()
+  }
+  private keLobi() {
+    const d = this.d!; this.berhenti(); this.r = null
+    d.status = 'lobi'; d.main = d.hasil = null; d.pilihSampai = 0; d.orang = d.orang.filter(o => !o.keluar)
+  }
+
+  // ---------- ronde ----------
+  private async mulaiMain() {
+    const d = this.d!; this.berhenti()
+    d.status = 'main'; d.hasil = null; d.pilihSampai = 0; d.main = crypto.randomUUID()
+    this.r = new Ronde({ mode: d.mode, tokoh: d.orang.map(o => TOKOH[o.karakter!]), biji: crypto.getRandomValues(new Uint32Array(1))[0] })
+    this.mulaiPada = Date.now() + HITUNG_MUNDUR; this.sejak = this.mulaiPada; this.hitungSelesai = false; this.disiarkan = 0
+    this.nanti = d.orang.map(o => o.bot ? jedaBot(Math.random) : 0)
+    this.pewaktu = setInterval(() => this.detak(), DETAK)
+    this.simpan(); this.kabari(); this.semua(this.keadaan()); for (const w of this.hp()) this.kirimAku(w, true)
+    await this.jadwalkan()
+  }
+  private berhenti() { if (this.pewaktu) clearInterval(this.pewaktu); this.pewaktu = null }
+  /** Bot, pemain yang keluar, dan pemain yang terputus lebih dari 5 detik dimainkan server. */
+  private diwakili(i: number, kini: number) { const o = this.d!.orang[i]; return !!o.bot || !!o.keluar || (!this.wsOrang(i) && kini - (this.putus.get(o.kunci) ?? 0) >= PUTUS_SEBENTAR) }
+  /** Majukan jam ronde sampai sekarang, lalu jalankan giliran bot. */
+  private detak() {
+    const r = this.r; if (!r || this.d?.status !== 'main') return
+    const kini = Date.now(); if (kini < this.mulaiPada) return
+    if (!this.hitungSelesai) { this.hitungSelesai = true; this.kabari() }
+    const ms = kini - this.sejak; this.sejak = kini
+    const beku = r.beku, kabar = r.maju(ms), jalan = ms - Math.min(ms, beku), berubah = new Set<number>()
+    for (const i of r.pemain.keys()) {
+      if (!this.diwakili(i, kini)) { this.nanti[i] = 0; continue }
+      this.nanti[i] -= jalan; if (this.nanti[i] > 0 || r.beku) continue
+      const meja = r.pemain[i].meja; kabar.push(...aksiBot(r, i, Math.random)); this.nanti[i] = jedaBot(Math.random, r.genderang)
+      if (r.pemain[i].meja !== meja) berubah.add(i)
+    }
+    if (kabar.length || berubah.size || kini - this.disiarkan >= SIARAN) this.sebar(kabar, berubah)
+  }
+  /** Siarkan kabar dan keadaan. Kabar yang mengubah meja diterapkan server bila pemiliknya tidak tersambung. */
+  private sebar(kabar: Kabar[], berubah = new Set<number>()) {
+    const r = this.r!, d = this.d!
+    for (let n = 0; n < kabar.length; n++) {
+      const k = kabar[n], p = k.t === 'kena' ? k.ke as number : k.t === 'skill' ? k.dari as number : -1
+      if (p < 0 || this.wsOrang(p)) continue
+      const meja = r.pemain[p].meja, h = terapkan(r, p, k, Math.random); kabar.push(...h.kabar); this.nanti[p] += h.tunda
+      if (r.pemain[p].meja !== meja) berubah.add(p)
+    }
+    for (const k of kabar) this.semua(k)
+    this.disiarkan = Date.now(); this.semua(this.keadaan())
+    for (const w of this.hp()) this.kirimAku(w, berubah.has(d.orang.findIndex(o => o.kunci === this.L(w).kunci)))
+    if (r.menang !== null) this.selesai()
+  }
+  private selesai() {
+    const d = this.d!, r = this.r!; this.berhenti()
+    d.status = 'selesai'; d.hasil = { menang: r.menang!, pemain: r.pemain.map(o => ({ candi: o.candi, gugur: o.meja.gugur })) }
+    this.simpan(); this.kabari()
+  }
+  private aksi(ws: WebSocket, i: number, m: { t?: string; [k: string]: unknown }) {
+    this.detak(); const r = this.r!; if (this.d!.status !== 'main') return
+    if (m.t === 'arwah') { if (r.pemain[i].meja.gugur && ARAH.includes(m.arah as string)) for (const w of this.layar()) this.kirim(w, { t: 'arwah', p: i, arah: m.arah }); return }
+    if (Date.now() < this.mulaiPada) return
+    const ke = Number.isInteger(m.ke) ? m.ke as number : undefined
+    if (m.t === 'lapor') return this.sebar(r.lapor(i, m.l as Laporan))
+    if (m.t === 'kirim' && ke !== undefined) return this.sebar(r.kirim(i, ke))
+    if (m.t === 'skill') return this.sebar(r.skill(i, ke, Array.isArray(m.balok) ? m.balok as number[] : undefined))
+    if (m.t === 'kartu') { this.sebar(r.pakaiKartu(i, ke)); return this.kirimAku(ws) }
+  }
+
+  // ---------- alarm: hanya untuk ruang basi dan menunggu pilihan karakter ----------
+  private async jadwalkan() {
+    const d = this.d; if (!d) return
+    const W = [Math.max(Date.now() + 60_000, this.terakhir + RUANG_BASI)]
+    if (d.status === 'karakter' && d.pilihSampai) W.push(d.pilihSampai)
+    await this.ctx.storage.setAlarm(Math.max(Date.now() + 20, Math.min(...W)))
+  }
+  async alarm() {
+    const d = this.d; if (!d) return
+    if (Date.now() - this.terakhir >= RUANG_BASI && !this.ctx.getWebSockets().length) { this.berhenti(); this.d = this.r = null; await this.ctx.storage.deleteAlarm(); await this.ctx.storage.deleteAll(); this.siapkanTabel(); return }
+    if (d.status === 'karakter') return this.periksaKarakter()
+    await this.jadwalkan()
+  }
+}
