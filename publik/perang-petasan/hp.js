@@ -25,8 +25,12 @@ function kirim(paksa = false) {
 
 const lepasGerak = pasangAnalog($('#gerak'), (x, z) => { mau = { x, z }; kirim(!x && !z) })
 const lepasBidik = pasangAnalog($('#bidik'), (x, z) => { if (x || z) $('#bidik').style.setProperty('--sudut', `${Math.atan2(x, -z)}rad`) })
+/** Panah keyboard, untuk mencoba dari laptop. */
+const PANAH = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }, ditekan = new Set()
+function dariPanah() { let x = 0, z = 0; for (const k of ditekan) { x += PANAH[k][0]; z += PANAH[k][1] } const p = Math.max(1, Math.hypot(x, z)); mau = { x: x / p, z: z / p }; kirim(!x && !z) }
+for (const jenis of ['keydown', 'keyup']) document.addEventListener(jenis, e => { if (aku < 0 || !PANAH[e.key]) return; e.preventDefault(); if (jenis === 'keydown') ditekan.add(e.key); else ditekan.delete(e.key); dariPanah() })
 /** HP dikunci, pindah aplikasi, atau diputar tegak: robot berhenti saat itu juga. */
-function berhenti() { lepasGerak(); lepasBidik(); mau = { x: 0, z: 0 }; kirim(true) }
+function berhenti() { lepasGerak(); lepasBidik(); ditekan.clear(); mau = { x: 0, z: 0 }; kirim(true) }
 document.addEventListener('visibilitychange', () => { if (document.hidden) berhenti() })
 matchMedia('(orientation: portrait)').addEventListener('change', e => { if (e.matches) berhenti() })
 document.addEventListener('contextmenu', e => { if (aku >= 0) e.preventDefault() })
@@ -35,10 +39,12 @@ async function mulaiMain() {
   document.body.classList.add('bermain'); $('#gabung').hidden = true; $('#main').hidden = false; $('#ukur').hidden = !UKUR
   if (memuat) return
   memuat = true
+  $('#putus').textContent = 'Memuat arena...'
   try {
     const { buatAdegan } = await import('./gambar.js')
     adegan = buatAdegan($('#c'), { ringan: true })
   } catch { memuat = false; $('#putus').textContent = 'Arena gagal dimuat. Muat ulang halaman.'; return }
+  $('#putus').textContent = ''
   adegan.kameraIkut(aku); adegan.ukur(); new ResizeObserver(() => adegan.ukur()).observe($('#c'))
   siapa(); lalu = awalFps = sekarang(); requestAnimationFrame(putar)
 }
