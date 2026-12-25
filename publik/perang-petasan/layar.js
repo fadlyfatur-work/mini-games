@@ -7,6 +7,7 @@ import { buatAdegan } from './gambar.js'
 const $ = s => document.querySelector(s)
 const adegan = buatAdegan($('#c')), jam = buatJam(), J = []
 let orang = []
+const UKUR = new URLSearchParams(location.search).has('ukur')   // diteruskan ke HP lewat QR, untuk uji jeda
 
 const status = teks => { $('#status').textContent = teks }
 const sekarang = () => performance.now() / 1000
@@ -31,7 +32,7 @@ async function ruang() {
   let kode = new URLSearchParams(location.search).get('kode')?.toUpperCase()
   if (kode && /^[A-Z]{4}$/.test(kode) && (await (await fetch(`/api/petasan/${kode}`)).json()).ada) return { kode, kunci: simpanan.ambil(`petasan:${kode}`) ?? '' }
   const res = await fetch('/api/petasan', { method: 'POST' }); if (!res.ok) throw new Error('gagal')
-  const baru = await res.json(); simpanan.taruh(`petasan:${baru.kode}`, baru.kunci); history.replaceState(null, '', `?kode=${baru.kode}`)
+  const baru = await res.json(); simpanan.taruh(`petasan:${baru.kode}`, baru.kunci); history.replaceState(null, '', `?kode=${baru.kode}${UKUR ? '&ukur' : ''}`)
   return baru
 }
 
@@ -39,8 +40,8 @@ async function mulai() {
   $('#ulang').hidden = true; status('Menyiapkan ruang...')
   let kode, kunci
   try { ({ kode, kunci } = await ruang()) } catch { status('Ruang belum bisa dibuat. Periksa sambungan, lalu coba lagi.'); $('#ulang').hidden = false; return }
-  const tautan = `${location.origin}/perang-petasan/gabung/${kode}`, q = qrcode(0, 'M'); q.addData(tautan); q.make()
-  $('#qr').innerHTML = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); $('#kode').textContent = kode
+  const tautan = `${location.origin}/perang-petasan/gabung/${kode}${UKUR ? '?ukur' : ''}`, q = qrcode(0, 'M'); q.addData(tautan); q.make()
+  $('#qr').innerHTML = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); $('#kode').textContent = kode; $('#qr').title = tautan
   if (['localhost', '127.0.0.1'].includes(location.hostname)) $('#ajakan').textContent = 'Supaya HP bisa masuk, buka halaman ini lewat alamat IP laptop.'
   daftar()
   sambung({ kode, jenis: 'layar', kunci, api: 'petasan', pesan, sinyal: tingkat => { if (!tingkat) status('Sambungan terputus, menyambung lagi...'); else if ($('#status').textContent.startsWith('Sambungan')) daftar() } })
