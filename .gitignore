@@ -3,3 +3,6 @@ node_modules/
 .dev.vars
 # aset desain asli (GIF, GLB, PNG, sekitar 1 GB); yang dipakai permainan disalin ke publik/
 ular-tangga-nusantara/assets/
+
+# tangkapan layar desain, dibuat ulang dengan: node alat/desain.mjs foto
+docs/desain/**/*.png
