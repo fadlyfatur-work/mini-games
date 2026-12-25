@@ -1,9 +1,9 @@
 // Koneksi ke ruang: menyambung lagi sendiri dan mengukur sinyal. Ping dijawab Cloudflare tanpa membangunkan server.
 const JEDA_PING = 3000, SEDANG = 150, LEMAH = 400   // milidetik
-export function sambung({ kode, jenis, kunci, pesan, sinyal = () => {}, terhubung = () => {} }) {
+export function sambung({ kode, jenis, kunci, pesan, sinyal = () => {}, terhubung = () => {}, api = 'ruang' }) {
   let ws, gagal = 0, henti = false, dikirim = 0, hilang = 0, ulang
   const buka = () => {
-    clearTimeout(ulang); if (henti) return; ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/api/ruang/${kode}/ws?jenis=${jenis}&kunci=${kunci}`); const w = ws; dikirim = hilang = 0
+    clearTimeout(ulang); if (henti) return; ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/api/${api}/${kode}/ws?jenis=${jenis}&kunci=${kunci}`); const w = ws; dikirim = hilang = 0
     w.onopen = () => { gagal = 0; terhubung(); ping() }
     w.onmessage = e => { if (w !== ws) return; if (e.data === 'pong') { const ms = Math.round(performance.now() - dikirim); dikirim = hilang = 0; return sinyal(ms < SEDANG ? 3 : ms < LEMAH ? 2 : 1, ms) } const m = JSON.parse(e.data); if (m.t === 'tutup') henti = true; pesan(m) }
     w.onclose = () => { if (w !== ws || henti) return; sinyal(0, null); ulang = setTimeout(buka, Math.min(8000, 500 * 2 ** gagal++)) }
