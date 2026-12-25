@@ -38,7 +38,7 @@ Semua pekerjaan di `D:/code/sb-proj-one/mini-games-petasan`, cabang `perang-peta
 
 ---
 
-### Tugas 1: Aturan gerak
+### Task 1: Aturan gerak
 
 **Files:**
 - Create: `publik/perang-petasan/aturan.js`
@@ -71,7 +71,7 @@ test('tengah bukan pagar', () => assert.equal(pagar(7, 5), false))
 - [ ] **Langkah 4:** `npm run uji` dan `npm run cek` lolos.
 - [ ] **Langkah 5:** Commit `feat(petasan): aturan gerak di arena`.
 
-### Tugas 2: Prediksi dan penghalusan
+### Task 2: Prediksi dan penghalusan
 
 **Files:**
 - Create: `publik/perang-petasan/sinkron.js`
@@ -93,7 +93,7 @@ Cara mencocokkan: riwayat menyimpan lama tiap masukan. `terima` mulai dari posis
 - [ ] **Langkah 2:** `npm run uji` gagal. **Langkah 3:** Tulis `sinkron.js`. **Langkah 4:** `npm run uji` lolos.
 - [ ] **Langkah 5:** Commit `feat(petasan): prediksi dan penghalusan gerak`.
 
-### Tugas 3: Ruang di server
+### Task 3: Ruang di server
 
 **Files:**
 - Create: `src/petasan/ruang.ts`
@@ -128,7 +128,7 @@ Keputusan:
 - [ ] **Langkah 4:** `node uji/petasan-server.mjs`, `npm run cek`, dan `node uji/server.mjs` (Ular Tangga tetap lolos).
 - [ ] **Langkah 5:** Commit `feat(petasan): ruang wasit dengan 20 detak per detik`.
 
-### Tugas 4: Layar TV
+### Task 4: Layar TV
 
 **Files:**
 - Create: `publik/perang-petasan/index.html`, `layar.js`, `gambar.js`, `gaya.css`
@@ -144,7 +144,7 @@ Isi layar: membuat ruang (kunci disimpan lewat `simpanan`), kode dan QR (`/vendo
 - [ ] **Langkah 3:** Muat ulang halaman; kode ruang tetap sama.
 - [ ] **Langkah 4:** Commit `feat(petasan): layar TV tampak atas`.
 
-### Tugas 5: Halaman HP
+### Task 5: Halaman HP
 
 **Files:**
 - Create: `publik/perang-petasan/hp.html`, `hp.js`, `analog.js`, `hp.css`
@@ -161,7 +161,7 @@ Isi halaman: isian nama, layar "Putar HP" saat tegak, kamera tinggi di belakang-
 - [ ] **Langkah 4:** `npm run uji` lolos. Di peramban ukuran 812 x 375: bergabung, geser analog, robot bergerak di tab HP dan TV. Ukuran 375 x 812 menampilkan "Putar HP". Kirim `pointercancel` saat ditekan; robot berhenti.
 - [ ] **Langkah 5:** Commit `feat(petasan): HP mendatar dengan analog dan prediksi`.
 
-### Tugas 6: Uji di HP asli dan keputusan
+### Task 6: Uji di HP asli dan keputusan
 
 **Files:**
 - Modify: `docs/rancangan-perang-petasan.md` (bagian baru "Hasil uji jeda")
