@@ -60,7 +60,7 @@ try {
   const [px, py] = await pusat('#petasan'), lempar = () => tv.kejadian.filter(k => k.jenis === 'lempar' && k.i === aku()).length
   if (saya().hidup) {
     await sentuh('touchStart', [[px, py, 3]]); await sentuh('touchMove', [[px - 55, py, 3]]); await tunggu(120); await sentuh('touchEnd', [])
-    await sampai(() => lempar() > 0, 3000, 'geser melempar'); console.log('lolos  geser tombol petasan melempar')
+    await sampai(() => lempar() > 0, 3000, 'geser melempar').catch(e => { throw new Error(`${e.message}: ${JSON.stringify(saya())} bom ${JSON.stringify(tv.S.bom.filter(b => b.pemilik === aku()))}`) }); console.log('lolos  geser tombol petasan melempar')
   }
 
   // keyboard: panah menggerakkan, f menaruh petasan, Escape menutup dialog

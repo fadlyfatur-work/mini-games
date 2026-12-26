@@ -267,11 +267,11 @@ export function buatAdegan(canvas, { ringan = false, arena = ARENA[0].id } = {})
 
   function arahkan([gx, gy]) {
     if (ikut === null) {
-      kam.fov = 32; const miring = 0.42, t = Math.tan(kam.fov * Math.PI / 360), jauh = Math.max((TINGGI + 7.6) / 2 / t, (LEBAR + 6.6) / 2 / t / kam.aspect), z = TINGGI / 2 - 0.9   // digeser ke bawah: papan nama ada di atas
+      kam.fov = 32; const miring = 0.28, t = Math.tan(kam.fov * Math.PI / 360), jauh = Math.max((TINGGI + 7.6) / 2 / t, (LEBAR + 6.6) / 2 / t / kam.aspect), z = TINGGI / 2 - 0.9   // digeser ke bawah: papan nama ada di atas
       kam.position.set(LEBAR / 2 + gx, jauh * Math.cos(miring), z + jauh * Math.sin(miring) + gy); kam.lookAt(LEBAR / 2 + gx, 0, z + gy)
     } else {
       // arah kamera tetap, supaya "atas" di HP sama dengan "atas" di TV
-      const p = K[ikut]?.objek.position ?? muncul(ikut); kam.fov = 46; kam.position.set(p.x + gx, 5.4, p.z + 4 + gy); kam.lookAt(p.x + gx, 0, p.z - 0.9 + gy)
+      const p = K[ikut]?.objek.position ?? muncul(ikut); kam.fov = 46; kam.position.set(p.x + gx, 6.4, p.z + 2.9 + gy); kam.lookAt(p.x + gx, 0, p.z - 0.8 + gy)   // sekitar 60 derajat dari lantai
     }
     kam.updateProjectionMatrix()
   }
