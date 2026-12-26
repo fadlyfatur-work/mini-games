@@ -176,6 +176,7 @@ function gambarPeta() {
   for (let z = 0; z < TINGGI; z++) for (let x = 0; x < LEBAR; x++) kotak(x, z, D.pagar(x, z, S.arena) ? '#2E1F16' : tutup(x, z) ? '#3B3440' : isi(x, z) ? '#C99356' : '#F4EEE3')
   for (const b of S.bom) for (const p of D.ledakan(Math.floor(b.x), Math.floor(b.z), b.jangkauan, isi, S.arena, tutup).petak) kotak(p.kx, p.kz, 'rgba(217,60,45,.75)')
   for (const [x, z] of D.bahayaSempit(S)) kotak(x, z, 'rgba(242,182,50,.85)')
+  for (const t of S.tunas) kotak(t.kx, t.kz, '#6FD36A')
   S.R.forEach((R, i) => {
     if (!R.hidup && i !== aku) return
     const k = i === aku && P ? P.robot() : R, jepit = (n, maks) => Math.min(maks - 0.45, Math.max(0.45, n))

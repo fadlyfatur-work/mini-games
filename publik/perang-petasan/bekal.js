@@ -6,13 +6,15 @@ const PELUANG = 0.35   // bagian tumpukan yang berisi item
 const BOBOT = [['petasan', 20], ['ledakan', 20], ['sepatu', 15], ['tendang', 10], ['armor', 10], ['hp5', 13], ['hp10', 8], ['hp15', 4]]
 const JUMLAH = BOBOT.reduce((a, [, b]) => a + b, 0)
 
+/** Satu item menurut bobotnya. a: pengacak. */
+export function pilihItem(a) { let u = a() * JUMLAH; return BOBOT.find(([, b]) => (u -= b) < 0)[0] }
+
 /** Isi tiap tumpukan yang berisi: { 'x,z': id }. */
 export function bagiIsi(tumpuk, biji) {
   const a = pengacak(biji ^ 0x5EED), isi = {}
   tumpuk.forEach((ada, i) => {
     if (!ada || a() >= PELUANG) return
-    let u = a() * JUMLAH
-    isi[`${i % LEBAR},${Math.floor(i / LEBAR)}`] = BOBOT.find(([, b]) => (u -= b) < 0)[0]
+    isi[`${i % LEBAR},${Math.floor(i / LEBAR)}`] = pilihItem(a)
   })
   return isi
 }

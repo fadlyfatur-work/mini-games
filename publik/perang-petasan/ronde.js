@@ -5,6 +5,7 @@ import { gerak, KEBAL_SESUDAH, kosongAwal, LAJU, LEBAR, muncul, pagar, RADIUS, r
 import { pengacak } from './acak.js'
 import { ambil, bagiIsi } from './bekal.js'
 import { batalPulih, jedaAwal, langkahSkill, pakaiSkill } from './skill.js'
+import { langkahTumbuh, TUMBUH } from './tumbuh.js'
 
 const PADAT_TUMPUKAN = 0.62   // bagian kotak bebas yang diberi tumpukan
 export const RONDE = { durasi: 180, hitung: 3, hp: 100, lempar: 3 }   // detik, detik, HP, kotak
@@ -24,14 +25,14 @@ export function buatRonde({ arena = 'gudang', biji = 7, robot, durasi = RONDE.du
   const tumpuk = susunTumpukan(arena, biji)
   return {
     arena, t: 0, durasi, selesai: null, sempit: 0, nomor: 0,
-    tumpuk, isi: bagiIsi(tumpuk, biji), item: [], bom: [], tameng: [], klon: [], pisang: [], lewat: susunLewat(arena, biji, durasi),
+    tumpuk, isi: bagiIsi(tumpuk, biji), asal: [...tumpuk], tunas: [], berikut: TUMBUH.mulai * (durasi / 180), acak: pengacak(biji ^ 0x7B0B), item: [], bom: [], tameng: [], klon: [], pisang: [], lewat: susunLewat(arena, biji, durasi),
     R: robot.map((nama, i) => ({ robot: nama, ...muncul(i), hp: RONDE.hp, hidup: true, bawa: 1, jangkauan: 2, sepatu: 0, tendang: false, armor: false,
       kebal: 0, lambat: 0, kunci: 0, lari: 0, pulih: 0, aba: null, jeda: jedaAwal(nama), kena: 0, pisangJeda: 0 })),
   }
 }
 
-/** Yang dikirim ke HP, TV, dan bot: semuanya kecuali isi tumpukan dan jadwal motor lewat. */
-export function potretRonde(S) { const { isi, lewat, ...P } = S; return P }
+/** Yang dikirim ke HP, TV, dan bot: semuanya kecuali isi tumpukan, jadwal motor lewat, dan bahan acaknya. */
+export function potretRonde(S) { const { isi, lewat, asal, acak, berikut, ...P } = S; return P }
 
 const diKotak = (b, kx, kz) => Math.floor(b.x) === kx && Math.floor(b.z) === kz
 const menindih = (r, kx, kz) => Math.hypot(r.x - Math.min(kx + 1, Math.max(kx, r.x)), r.z - Math.min(kz + 1, Math.max(kz, r.z))) < RADIUS
@@ -157,6 +158,7 @@ export function langkahDunia(S, aksi, dt) {
   luncur(S, dt)
   ledakkan(S, K)
   langkahAkhir(S, K, { terisi, buntu })
+  langkahTumbuh(S, dt, K)
   S.R.forEach((_, i) => ambil(S, i, K))
   periksaSelesai(S, K)
   return K

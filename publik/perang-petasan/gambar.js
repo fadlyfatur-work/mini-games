@@ -71,6 +71,11 @@ export function buatAdegan(canvas, { ringan = false, arena = ARENA[0].id } = {})
     const m = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.9), new THREE.MeshBasicMaterial({ color: '#FFD23F', transparent: true, opacity: 0.55, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.position.y = 0.02; bidangLewat.add(m)
   }
   const nyalaLewat = salinan(dunia, bidangLewat, LEBAR)
+  // tanda hijau berkedip: di kotak ini sebentar lagi tumbuh tumpukan
+  const bidangTunas = new THREE.Group(); {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.62), new THREE.MeshBasicMaterial({ color: '#6FD36A', transparent: true, opacity: 0.75, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.position.y = 0.03; bidangTunas.add(m)
+  }
+  const nyalaTunas = salinan(dunia, bidangTunas, PETAK)
 
   let P = null, ikut = null, K = [], paksa = [], motor = null, lewat = [], ledakanAktif = [], teksAktif = [], nomor = 0, suasana = ['santai', 0]
   const item = new Map(), bom = new Map(), tameng = new Map(), klon = new Map(), kulit = new Map(), lemparan = new Map()
@@ -227,6 +232,7 @@ export function buatAdegan(canvas, { ringan = false, arena = ARENA[0].id } = {})
       t.position.set(k.objek.position.x, 2.3 + 0.5 * Math.min(1, u / LAMA_TEKS), k.objek.position.z); t.material.opacity = Math.min(1, (LAMA_TEKS - u) / 0.3)
       return u < LAMA_TEKS
     })
+    nyalaTunas(Math.floor(w * 4) % 2 === 0 ? (P.tunas ?? []).map(t => [t.kx, t.kz]) : [])
     // motor kurir: lintasannya berkedip dulu, lalu motornya melintas
     lewat = lewat.filter(l => l.jalan === null ? w - l.mulai < 4 : w - l.jalan < LAMA_MOTOR)
     const aba = lewat.find(l => l.jalan === null)
