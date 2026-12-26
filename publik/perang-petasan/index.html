@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Perang Petasan</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/ular-tangga/kartu.css">
+<link rel="stylesheet" href="gaya.css">
+<!-- skala dipasang di sini, bukan di layar.js: modul dan model 3D butuh waktu dimuat, dan tanpa ini panel tampil di ukuran asli 1920 x 1080 -->
+<script>const skala = () => document.documentElement.style.setProperty('--s', Math.min(innerWidth / 1920, innerHeight / 1080)); skala(); addEventListener('resize', skala)</script>
+<script type="importmap">{ "imports": { "three": "/ular-tangga/vendor/three.module.js" } }</script>
+<script type="module" src="layar.js"></script>
+</head>
+<body class="tv">
+<canvas id="c" aria-label="Arena tampak atas" role="img"></canvas>
+<main id="ui">
+  <section id="lobi" aria-label="Lobi">
+    <div class="lobi-kiri plat">
+      <h1>Perang Petasan</h1>
+      <div id="qr" class="qr" role="img" aria-label="Kode QR untuk bergabung"></div>
+      <p id="ajakan">Pindai dengan kamera HP, atau ketik kode</p>
+      <p id="kode" class="kode"></p>
+      <p id="status" role="status">Menyiapkan ruang...</p>
+      <button id="ulang" class="tbl" type="button" hidden>Coba lagi</button>
+    </div>
+    <div class="lobi-kanan plat">
+      <h2>Pemain</h2>
+      <ul id="kursi" class="kursi"></ul>
+      <h2 id="arena-judul">Arena</h2>
+      <div id="arena" class="arena-daftar" role="group" aria-labelledby="arena-judul"></div>
+      <div class="lobi-aksi"><p id="syarat" role="status"></p><button id="bot" class="tbl polos" type="button" disabled>Tambah bot</button><button id="mulai" class="tbl" type="button" hidden>Mulai ronde</button></div>
+    </div>
+  </section>
+
+  <div id="papan" class="papan-nama" hidden><p id="waktu" class="waktu plat" role="timer" aria-label="Sisa waktu"></p></div>
+  <p id="awas" class="awas plat" role="status" hidden></p>
+  <p id="hitung" class="hitung" role="status" hidden></p>
+
+  <section id="hasil" class="hasil plat" aria-labelledby="juara" hidden>
+    <h1 id="juara"></h1>
+    <img id="juara-wajah" class="wajah" src="data:," alt="" width="220" height="250">
+    <ol id="peringkat"></ol>
+    <div class="aksi"><button id="lagi" class="tbl" type="button">Main lagi</button></div>
+  </section>
+  <div id="dijeda" class="tirai" hidden><div class="plat" role="dialog" aria-labelledby="dijeda-judul"><h2 id="dijeda-judul">Dijeda</h2><button id="lanjut" class="tbl" type="button">Lanjutkan</button></div></div>
+  <div class="alat">
+    <button id="jeda" class="plat" type="button" aria-label="Jeda" hidden><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14"/></svg></button>
+    <button id="penuh" class="plat" type="button" aria-label="Layar penuh"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
+  </div>
+  <p id="sambungan" class="sambungan plat" role="alert" hidden></p>
+</main>
+</body>
+</html>

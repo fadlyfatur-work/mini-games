@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bengkel Perang Petasan</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; font-family: 'Segoe UI', sans-serif; background: #232634; color: #fff }
+  canvas { position: fixed; inset: 0; width: 100vw; height: 100vh }
+  .label { position: fixed; padding: 6px 14px; background: #232634e6; border-left: 6px solid var(--w); line-height: 1.25 }
+  .label b { display: block; font-size: 20px } .label span { font-size: 14px; opacity: .8 }
+  nav { position: fixed; right: 10px; bottom: 10px; display: flex; gap: 6px; flex-wrap: wrap; justify-content: end }
+  nav a { color: #fff; background: #232634e6; padding: 8px 12px; text-decoration: none; font-size: 14px }
+  nav a:hover, nav a:focus-visible { background: #4a5070 }
+  .foto nav { display: none }
+  #vinyet { position: fixed; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 52%, transparent 55%, #0b061480 100%) }
+</style>
+<script type="importmap">{ "imports": { "three": "/ular-tangga/vendor/three.module.js" } }</script>
+</head>
+<body>
+<canvas id="c"></canvas>
+<nav aria-label="Tampilan"></nav>
+<script type="module">
+import * as THREE from 'three'
+import { RoomEnvironment } from '/ular-tangga/vendor/RoomEnvironment.js'
+import { pasangCahaya, STUDIO, MALAM } from './cahaya.js'
+import { ROBOT, buatRobot, penanda } from './robot.js'
+import { ARENA, buatArena } from './arena.js'
+import { LEBAR, TINGGI, muncul } from './aturan.js'
+import { ITEM, buatItem } from './item.js'
+import { PENONTON, buatPenonton } from './penonton.js'
+import { buatApi, buatBahaya, buatPetasan, buatSisa, gosongkan } from './efek.js'
+
+const q = new URL(location).searchParams, lihat = q.get('lihat') ?? 'robot', idArena = q.get('arena') ?? 'gudang', kamera = q.get('kamera') ?? 'atas'
+if (q.has('foto')) document.body.classList.add('foto')
+document.querySelector('nav').innerHTML = `<a href="?lihat=robot">Robot</a><a href="?lihat=ledakan">Petasan dan ledakan</a><a href="?lihat=item">Item</a><a href="?lihat=penonton">Penonton</a><a href="gerak.html">Gerakan</a><a href="rancangan.html">Layar HP dan TV</a>` + ARENA.map(a => `<a href="?lihat=peta&arena=${a.id}">${a.nama} (TV)</a><a href="?lihat=peta&arena=${a.id}&kamera=hp">HP</a>`).join('')
+
+const r = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true })
+r.setPixelRatio(Math.min(2, devicePixelRatio)); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.08
+const lingkungan = new THREE.PMREMGenerator(r).fromScene(new RoomEnvironment(), 0.04).texture
+
+function panggung(tema, o) { const s = new THREE.Scene(); s.environment = lingkungan; pasangCahaya(s, tema, o); return s }
+const lantai = warna => { const m = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.MeshStandardMaterial({ color: warna, roughness: 1 })); m.rotation.x = -Math.PI / 2; m.receiveShadow = true; return m }
+/** Kotak-kotak berlabel, tiap kotak punya adegan dan kamera sendiri. */
+function lembar(daftar, kolom) {
+  const petak = daftar.map(d => {
+    const label = document.createElement('div'); label.className = 'label'; label.style.setProperty('--w', d.warna); label.innerHTML = `<b>${d.judul}</b><span>${d.ket}</span>`; document.body.append(label)
+    const s = panggung(d.tema ?? STUDIO, { luas: 3.5 }); d.isi(s); return { ...d, s, label, k: new THREE.PerspectiveCamera(d.fov ?? 28, 1, 0.1, 60) }
+  })
+  return () => {
+    const bar = Math.ceil(petak.length / kolom), w = innerWidth / kolom, h = innerHeight / bar; r.setScissorTest(true)
+    petak.forEach((p, i) => {
+      const x = (i % kolom) * w, y = Math.floor(i / kolom) * h; r.setViewport(x, innerHeight - y - h, w - 2, h - 2); r.setScissor(x, innerHeight - y - h, w - 2, h - 2)
+      p.k.aspect = w / h; p.k.position.set(...p.dari); p.k.lookAt(...p.ke); p.k.updateProjectionMatrix(); r.render(p.s, p.k)
+      p.label.style.left = x + 12 + 'px'; p.label.style.top = y + 12 + 'px'
+    })
+  }
+}
+const taruh = (s, o, x = 0, z = 0) => { o.position.x = x; o.position.z = z; s.add(o); return o }
+const petakLantai = s => { s.add(lantai('#8E877A')); for (let x = -2; x <= 2; x++) for (let z = -2; z <= 2; z++) { const m = new THREE.Mesh(new THREE.BoxGeometry(0.99, 0.06, 0.99), new THREE.MeshStandardMaterial({ color: (x + z) % 2 ? '#8F887B' : '#9C9588', roughness: 0.85 })); m.position.set(x, -0.025, z); m.receiveShadow = true; s.add(m) } }
+const silang = [[0, 0], [1, 0], [2, 0], [-1, 0], [-2, 0], [0, 1], [0, 2], [0, -1], [0, -2]], oranye = ROBOT[0].warna
+let gambar
+if (lihat === 'ledakan') {
+  const adegan = (judul, ket, isi) => ({ judul, ket, warna: '#E02F34', tema: MALAM, isi: s => { petakLantai(s); isi(s) }, dari: [0, 6.4, 5], ke: [0, 0, 0.25], fov: 36 })
+  const dekat = (judul, ket, tahap) => ({ judul, ket, warna: oranye, isi: s => { s.add(lantai('#4A4F66')); taruh(s, buatPetasan(oranye, tahap)) }, tema: MALAM, dari: [0, 1.5, 2.6], ke: [0, 0.4, 0] })
+  gambar = lembar([
+    dekat('Baru ditaruh', 'Cincin berwarna pemiliknya', 0), dekat('Sumbu separuh', 'Sumbu memendek', 1), dekat('Hampir meledak', 'Membesar, memerah, berdenyut', 2), 
+    { judul: 'Robot gosong', ket: 'Sesudah kena, kebal 2 detik', warna: '#5F5C66', tema: MALAM, isi: s => { s.add(lantai('#8E93AE')); const o = gosongkan(buatRobot('paket')); o.rotation.y = 0.5; taruh(s, o) }, dari: [0, 2, 4.2], ke: [0, 0.95, 0] },
+    adegan('1. Aba-aba', 'Lantai merah menandai jangkauan', s => { silang.forEach(([x, z]) => taruh(s, buatBahaya(), x, z)); taruh(s, buatPetasan(oranye, 2)) }),
+    adegan('2. Meledak', 'Api balok berbentuk +', s => silang.forEach(([x, z], i) => taruh(s, buatApi({ pusat: !x && !z, arah: x ? 'x' : 'z', biji: i + 2 }), x, z))),
+    adegan('3. Sisa', 'Kertas petasan dan asap', s => silang.forEach(([x, z], i) => taruh(s, buatSisa(i + 4, i % 2 === 0), x, z))),
+    adegan('Berantai', 'Petasan yang terkena ikut meledak', s => { silang.slice(0, 5).forEach(([x, z], i) => taruh(s, buatApi({ pusat: !x && !z, biji: i + 9 }), x, z)); taruh(s, buatPetasan(ROBOT[1].warna, 2), 2, 0); for (const z of [-2, -1, 1, 2]) taruh(s, buatBahaya(), 2, z) }),
+  ], 4)
+} else if (lihat === 'item') {
+  gambar = lembar(ITEM.map(d => ({ judul: d.nama, ket: d.efek, warna: d.warna, tema: MALAM, isi: s => { s.add(lantai('#4A4F66')); const o = buatItem(d.id); o.rotation.y = -0.3; taruh(s, o) }, dari: [0, 1.35, 1.9], ke: [0, 0.3, 0] })), 4)
+} else if (lihat === 'penonton') {
+  gambar = lembar(PENONTON.map((d, i) => ({ judul: d.nama, ket: d.ket, warna: '#C99356', isi: s => { s.add(lantai('#C2C9D6')); const depan = buatPenonton(i); depan.rotation.y = 0.35; taruh(s, depan, -0.17); const belakang = buatPenonton(i); belakang.rotation.y = Math.PI + 0.6; belakang.scale.setScalar(0.72); taruh(s, belakang, 0.38, -0.35) }, dari: [0, 1.25, 3.1], ke: [0, 0.55, 0], fov: 32 })), 5)
+} else if (lihat === 'robot') {
+  const petak = ROBOT.map(d => {
+    const s = panggung(STUDIO, { luas: 2.5 }); s.environment = lingkungan
+    const lantai = new THREE.Mesh(new THREE.PlaneGeometry(20, 20), new THREE.MeshStandardMaterial({ color: '#C2C9D6', roughness: 1 })); lantai.rotation.x = -Math.PI / 2; lantai.receiveShadow = true; s.add(lantai)
+    const depan = buatRobot(d.id); depan.position.x = -0.36; depan.rotation.y = 0.5
+    const belakang = buatRobot(d.id); belakang.position.set(0.78, 0, -0.5); belakang.rotation.y = Math.PI + 0.6; belakang.scale.setScalar(0.72)
+    s.add(depan, belakang)
+    const label = document.createElement('div'); label.className = 'label'; label.style.setProperty('--w', d.warna); label.innerHTML = `<b>${d.nama}</b><span>Skill: ${d.skill}</span>`; document.body.append(label)
+    return { s, label, k: new THREE.PerspectiveCamera(28, 1, 0.1, 50) }
+  })
+  gambar = () => {
+    const kol = innerWidth > innerHeight ? 3 : 2, bar = 6 / kol, w = innerWidth / kol, h = innerHeight / bar; r.setScissorTest(true)
+    petak.forEach((p, i) => {
+      const x = (i % kol) * w, y = Math.floor(i / kol) * h; r.setViewport(x, innerHeight - y - h, w - 2, h - 2); r.setScissor(x, innerHeight - y - h, w - 2, h - 2)
+      p.k.aspect = w / h; const jauh = Math.max(4.6, 4.3 / p.k.aspect); p.k.position.set(0, 0.72 + jauh * 0.32, jauh); p.k.lookAt(0.08, 0.7, 0); p.k.updateProjectionMatrix(); r.render(p.s, p.k)
+      p.label.style.left = x + 12 + 'px'; p.label.style.top = y + 12 + 'px'
+    })
+  }
+} else {
+  const tengah = new THREE.Vector3(LEBAR / 2, 0, TINGGI / 2), a = buatArena(idArena), s = panggung(a.cahaya, { tengah, luas: 13, kabut: true, bayang: 4096 }); s.add(a.adegan)
+  if (kamera !== 'hp') document.body.insertAdjacentHTML('beforeend', '<div id="vinyet" aria-hidden="true"></div>')
+  ROBOT.slice(0, 5).forEach((d, i) => { const o = buatRobot(d.id), m = muncul(i); o.position.set(m.x, 0, m.z); o.rotation.y = kamera === 'hp' && i === 3 ? Math.PI * 0.8 : 0; penanda(o, d.warna); s.add(o) })
+  const k = new THREE.PerspectiveCamera(32, 1, 0.1, 80)
+  gambar = () => {
+    r.setSize(innerWidth, innerHeight, false); k.aspect = innerWidth / innerHeight
+    if (kamera === 'hp') { const m = muncul(3); k.fov = 46; k.position.set(m.x + 1.2, 5, m.z + 3.7); k.lookAt(m.x + 1.2, 0, m.z - 1.7) }
+    else { const miring = 0.42, t = Math.tan(k.fov * Math.PI / 360), jauh = Math.max((TINGGI + 6.6) / 2 / t, (LEBAR + 6.6) / 2 / t / k.aspect); k.position.set(tengah.x, jauh * Math.cos(miring), tengah.z - 0.1 + jauh * Math.sin(miring)); k.lookAt(tengah.x, 0, tengah.z - 0.1) }
+    k.updateProjectionMatrix(); r.render(s, k)
+  }
+}
+const ulang = () => { r.setSize(innerWidth, innerHeight, false); gambar() }
+addEventListener('resize', ulang); ulang()
+requestAnimationFrame(() => { ulang(); document.title = 'selesai' })
+</script>
+</body>
+</html>

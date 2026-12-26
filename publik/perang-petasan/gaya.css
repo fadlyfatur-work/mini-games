@@ -1,0 +1,53 @@
+/* Layar TV. Warna dan huruf mengikuti kartu.css (Game Keluarga); susunan mengikuti rancangan.html.
+   Dirancang di bidang 1920 x 1080 lalu diperbesar atau diperkecil utuh. */
+* { box-sizing: border-box } [hidden] { display: none !important }
+body.tv { margin: 0; height: 100dvh; overflow: hidden; background: var(--alas); color: var(--tinta); font-family: Nunito, sans-serif; font-weight: 800 }
+#c { position: fixed; inset: 0; width: 100%; height: 100%; display: block }
+#ui { position: fixed; left: 50%; top: 50%; width: 1920px; height: 1080px; transform: translate(-50%, -50%) scale(var(--s, 1)) }
+h1, h2 { margin: 0; font-family: 'Lilita One', sans-serif; font-weight: 400; line-height: 1.05 } p { margin: 0 }
+.plat { background: var(--krem); border-radius: 22px; box-shadow: inset 0 -6px 0 rgba(0, 0, 0, .14), 0 0 0 5px var(--garis-tinta) }
+.tbl { min-height: 84px; padding: 0 40px; font: 400 32px/1 'Lilita One', sans-serif; color: var(--tinta); cursor: pointer; border: 0; border-radius: 20px; background: var(--emas); box-shadow: inset 0 -6px 0 rgba(0, 0, 0, .18), 0 0 0 5px var(--garis-tinta) }
+.tbl.polos { background: var(--krem) } .tbl:disabled { cursor: not-allowed; background: #D9CFBC; color: #4A3C2F; box-shadow: 0 0 0 5px #8C7E6C }
+button:not(:disabled):hover { filter: brightness(1.06) } button:not(:disabled):active { translate: 0 3px }
+:focus-visible { outline: 8px solid #2F66C4; outline-offset: 8px }
+.wajah { flex: none; border-radius: 10px; background: var(--w, #C9CDD6); box-shadow: inset 0 -4px 0 rgba(0, 0, 0, .22); object-fit: contain; display: block }
+
+.lobi-kiri { position: absolute; left: 56px; top: 56px; bottom: 56px; width: 560px; padding: 36px 40px; display: flex; flex-direction: column; align-items: center; gap: 22px; text-align: center }
+.lobi-kiri h1 { font-size: 76px } .lobi-kiri p { font-size: 26px; line-height: 1.35 }
+.qr { width: 360px; height: 360px; flex: none; background: #FFF; padding: 18px; border-radius: 14px; box-shadow: 0 0 0 5px var(--garis-tinta) } .qr svg { display: block; width: 100%; height: 100% }
+.lobi-kiri .kode { font: 400 108px/1.15 'Lilita One', sans-serif; letter-spacing: .12em; min-height: 124px }
+#status { color: var(--serang-tua) } #status:empty { display: none }
+.lobi-kanan { position: absolute; left: 672px; right: 56px; top: 56px; bottom: 56px; padding: 34px 40px 44px; display: flex; flex-direction: column; gap: 22px } .lobi-kanan h2 { font-size: 40px }
+.kursi { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 20px; list-style: none; padding: 0; margin: 0 }
+.kursi li { height: 376px; border-radius: 20px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center; background: #FFFDF5; box-shadow: 0 0 0 4px var(--garis-tinta); padding: 12px; font-size: 22px }
+.kursi li.kosong { background: transparent; box-shadow: none; border: 4px dashed #8C7E6C; color: var(--tinta-2) }
+.kursi .wajah { width: 140px; height: 160px } .kursi b { max-width: 100%; overflow-wrap: anywhere; font: 400 32px/1.15 'Lilita One', sans-serif }
+.kursi small { min-height: 1.3em; font-size: 20px; color: var(--serang-tua) } .kursi .tbl { min-height: 56px; padding: 0 24px; font-size: 24px }
+.arena-daftar { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px }
+.arena-daftar button { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 16px 10px 18px; font: 400 26px/1.15 'Lilita One', sans-serif; color: var(--tinta); cursor: pointer; border: 0; border-radius: 20px; background: #FFFDF5; box-shadow: 0 0 0 4px var(--garis-tinta) }
+.arena-daftar button[aria-pressed="true"] { background: #FFE9A8; box-shadow: 0 0 0 9px var(--garis-tinta) }
+.arena-daftar canvas { width: 150px; height: 110px; border-radius: 6px }
+.lobi-aksi { margin-top: auto; display: flex; align-items: center; gap: 28px } .lobi-aksi p { font-size: 24px; color: var(--tinta-2); margin-right: auto }
+
+.papan-nama { position: absolute; top: 20px; left: 24px; right: 24px; display: flex; justify-content: center; gap: 18px; align-items: flex-start }
+.pemain { display: flex; gap: 10px; width: 324px; padding: 12px 16px 18px 12px; font-size: 24px; min-width: 0 } .pemain .wajah { width: 64px; height: 76px } .pemain > div { flex: 1; min-width: 0 }
+.pemain .baris { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 8px; white-space: nowrap; font-size: 22px; line-height: 1.3 } .pemain .baris span:first-child { overflow: hidden; text-overflow: ellipsis } .pemain .baris span:last-child { flex: none; font-size: 18px }
+.darah { position: relative; height: 22px; border-radius: 6px; background: #5A4636; overflow: hidden } .darah i { position: absolute; inset: 0 auto 0 0; background: #4E9F3D } .darah.tipis i { background: #D9553B }
+.pemain.gugur { background: #D9CFBC } .pemain.gugur .wajah { filter: grayscale(1) }
+.waktu { width: 200px; flex: none; font: 400 74px/1 'Lilita One', sans-serif; text-align: center; padding: 10px 0 18px; font-variant-numeric: tabular-nums } .waktu.genting { background: var(--serang-tua); color: #FFF }
+.awas { position: absolute; left: 50%; top: 150px; transform: translateX(-50%); font-size: 30px; padding: 12px 28px 18px; white-space: nowrap; background: var(--emas) }
+.hitung { position: absolute; inset: 0; display: grid; place-items: center; font: 400 320px/1 'Lilita One', sans-serif; color: var(--krem); -webkit-text-stroke: 18px var(--garis-tinta); paint-order: stroke fill; pointer-events: none }
+
+.hasil { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 1100px; padding: 44px 56px 56px; display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 28px 48px }
+.hasil h1 { grid-column: 1 / -1; font-size: 80px; text-align: center; overflow-wrap: anywhere } .hasil > .wajah { width: 340px; height: 420px }
+.hasil ol { margin: 0; padding: 0; list-style: none; display: grid; gap: 14px; align-content: start }
+.hasil li { display: flex; gap: 18px; align-items: center; font-size: 30px; background: #FFFDF5; border-radius: 16px; padding: 10px 18px 10px 12px; box-shadow: 0 0 0 4px var(--garis-tinta) }
+.hasil li .wajah { width: 56px; height: 56px } .hasil li span:last-child { margin-left: auto; white-space: nowrap }
+.hasil .aksi { grid-column: 1 / -1; display: flex; justify-content: center; gap: 28px }
+.alat { position: absolute; right: 24px; bottom: 24px; z-index: 3; display: flex; gap: 18px }
+.alat button { width: 76px; height: 76px; display: grid; place-items: center; padding: 0; border: 0; color: var(--tinta); cursor: pointer } .alat svg { width: 36px; height: 36px }
+#ui:has(#lobi:not([hidden])) .alat { top: 76px; bottom: auto; right: 96px }
+.tirai { position: absolute; inset: 0; z-index: 2; display: grid; place-items: center; background: rgba(20, 14, 10, .55) }
+.tirai .plat { display: grid; gap: 32px; justify-items: center; padding: 48px 96px 56px } .tirai h2 { font-size: 80px }
+.sambungan { position: absolute; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 2; font-size: 30px; padding: 14px 30px 20px; white-space: nowrap; background: var(--emas) }
+@media (prefers-reduced-motion: reduce) { button:not(:disabled):active { translate: none } }

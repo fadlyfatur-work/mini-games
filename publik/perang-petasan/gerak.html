@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Perang Petasan: gerakan</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; font-family: 'Segoe UI', sans-serif; background: #232634; color: #fff }
+  canvas { position: fixed; inset: 0; width: 100vw; height: 100vh }
+  .label { position: fixed; padding: 3px 10px; background: #232634e6; border-left: 5px solid var(--w); font-size: 14px; font-weight: 700 }
+  #judul { position: fixed; left: 50%; bottom: 8px; transform: translateX(-50%); white-space: nowrap; margin: 0; padding: 4px 14px; background: #232634; font-size: 17px; font-weight: 700 }
+  nav { position: fixed; top: 8px; right: 8px; display: flex; gap: 4px; flex-wrap: wrap; justify-content: end; max-width: 60vw }
+  nav a, nav button { display: inline-flex; flex: none; align-items: center; min-height: 44px; padding: 0 10px; color: #fff; background: #232634e6; border: 0; font: inherit; font-size: 13px; text-decoration: none; cursor: pointer }
+  nav a:hover, nav button:hover, nav a:focus-visible { background: #4a5070 } nav :active { transform: translateY(1px) } nav a[aria-current] { background: #E5A52B; color: #2E1F16; font-weight: 700 }
+  nav button { font-weight: 700; border-bottom: 3px solid #E5A52B }
+  @media (max-width: 700px) { nav { left: 0; top: 0; right: 0; max-width: none; flex-wrap: nowrap; justify-content: start; overflow-x: auto } }
+  .foto nav { display: none }
+</style>
+<script type="importmap">{ "imports": { "three": "/ular-tangga/vendor/three.module.js" } }</script>
+<script type="module" src="gerak.js"></script>
+</head>
+<body>
+<main>
+<canvas id="c" role="img" aria-label="Contoh gerakan robot"></canvas>
+<h1 id="judul">Memuat gerakan...</h1>
+</main>
+<script>addEventListener('error', () => { document.getElementById('judul').textContent = 'Gerakan gagal dimuat. Muat ulang halaman.' }, true)</script>
+<nav aria-label="Pilih gerakan"></nav>
+</body>
+</html>

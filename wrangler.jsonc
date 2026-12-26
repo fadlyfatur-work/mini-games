@@ -3,8 +3,8 @@
   "name": "mini-games",
   "main": "src/worker.ts",
   "compatibility_date": "2026-12-01",
-  "assets": { "directory": "publik", "binding": "ASSETS", "run_worker_first": ["/api/*", "/gabung", "/gabung/*", "/layar/*", "/nonton/*", "/adu-candi/gabung", "/adu-candi/gabung/*", "/adu-candi/layar/*"] },
-  "durable_objects": { "bindings": [{ "name": "RUANG", "class_name": "Ruang" }, { "name": "RUANG_CANDI", "class_name": "RuangCandi" }] },
+  "assets": { "directory": "publik", "binding": "ASSETS", "run_worker_first": ["/api/*", "/gabung", "/gabung/*", "/layar/*", "/nonton/*", "/adu-candi/gabung", "/adu-candi/gabung/*", "/adu-candi/layar/*", "/perang-petasan/gabung/*"] },
+  "durable_objects": { "bindings": [{ "name": "RUANG", "class_name": "Ruang" }, { "name": "RUANG_CANDI", "class_name": "RuangCandi" }, { "name": "RUANG_PETASAN", "class_name": "RuangPetasan" }] },
   // paket gratis hanya menyediakan Durable Object berbasis SQLite
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Ruang"] }, { "tag": "v2", "new_sqlite_classes": ["RuangCandi"] }]
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Ruang"] }, { "tag": "v2", "new_sqlite_classes": ["RuangCandi"] }, { "tag": "petasan-1", "new_sqlite_classes": ["RuangPetasan"] }]
 }

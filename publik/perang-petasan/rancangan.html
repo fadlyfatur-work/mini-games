@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Perang Petasan: rancangan layar HP dan TV</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/ular-tangga/kartu.css">
+<link rel="stylesheet" href="rancangan.css">
+<script type="importmap">{ "imports": { "three": "/ular-tangga/vendor/three.module.js" } }</script>
+<script type="module" src="rancangan.js"></script>
+</head>
+<body>
+<canvas id="c" aria-hidden="true"></canvas>
+<main id="ui"><p class="muat" role="status">Memuat arena...</p></main>
+<div id="tegak" role="status"><div class="hp-ikon" aria-hidden="true"></div><h2>Putar HP</h2><p>Permainan memakai layar mendatar. Matikan kunci rotasi bila layar tidak ikut berputar.</p></div>
+<dialog id="keluar" aria-labelledby="keluar-judul"><h2 id="keluar-judul">Keluar dari ronde?</h2><p>Bot memainkan robotmu sampai kamu kembali.</p><form method="dialog"><button class="tbl" value="tetap" autofocus>Tetap main</button><button class="tbl polos" value="ya">Keluar</button></form></dialog>
+<nav id="daftar" aria-label="Pilih rancangan layar"></nav>
+</body>
+</html>
