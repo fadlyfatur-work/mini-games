@@ -55,9 +55,9 @@ Gerak langsung dan serentak dipilih. Giliran serentak (semua memilih langkah lal
 
 1. Layar utama membuat ruang dan menampilkan kode serta QR.
 2. Pemain bergabung dari HP, mengetik nama, lalu memilih robot. Satu robot hanya untuk satu pemain.
-3. Ketua atau layar pembuat ruang memilih arena, menambah bot bila mau (paling sedikit satu orang), lalu memulai. **(usulan:** pemilihan arena oleh ketua**)**
+3. Ketua ruang (HP pemain pertama) atau layar pembuat ruang memilih arena dan menambah bot bila mau (paling sedikit satu orang). Tombol mulai muncul sesudah semua pemain menekan Siap.
 4. Hitungan mundur 3 detik, lalu satu ronde 3 menit.
-5. Hasil tampil di TV dan HP, dengan tombol main lagi.
+5. Hasil tampil di TV dan HP, dengan tombol main lagi yang kembali ke lobi.
 
 Layar penonton (`nonton`) menampilkan hal yang sama dengan TV, untuk pemain di rumah lain. **(usulan)**
 
@@ -161,7 +161,7 @@ Aturan keempatnya sama; yang beda denah, tampilan, dan satu kejadian lewat. Keja
 - Bentuk dibuat dari kode (three.js yang sudah ada di `publik/ular-tangga/vendor/`), tanpa aset pihak lain. Gerak robot dengan memutar bagian, tanpa rangka tulang. **(usulan)**
 - **TV:** tampak atas seluruh arena, ditambah nama, HP, dan robot tiap pemain, serta sisa waktu.
 - **HP mendatar:** kamera tinggi di belakang-atas robot, arahnya tetap sehingga atas di HP sama dengan atas di TV. Analog kiri, analog petasan dan tombol skill di kanan, HP dan item di kiri atas, waktu di tengah, peta kecil di kanan atas. Lantai yang akan kena ledakan menyala.
-- Selama HP masih tegak, tampil layar "Putar HP" berikut saran mematikan kunci rotasi.
+- HP tegak tidak perlu diputar manual: layar permainan dan hasil diputar sendiri, dan layar penuh dibuka pada ketukan pertama (Safari iPhone tidak mendukung layar penuh).
 - Suara dan musik dikerjakan setelah permainan bisa dimainkan.
 
 ```
@@ -300,3 +300,12 @@ Semua gerakan ada di `publik/perang-petasan/animasi.js` (sikap robot) dan `efek-
 - **Layar HP** diringkas; analog dan tombol aksi tanpa teks. Cara melempar (geser tombol petasan) tidak lagi tertulis di layar.
 
 Ronde bot sesudah perubahan ini (1000 ronde, 4 peserta, harapan 25%): Si Pelari 45,5%, Pendaki 39,6%, DJ Horeg 16,9%, Si Paket 16,4%, Si Gamer 16,0%, Mancing Mania 15,8%; rata-rata 173 detik, 59% habis waktu. Angka skill belum diubah.
+
+## Perbaikan uji main kedua
+
+26 Desember 2026, dari catatan pengguna.
+
+- **Ketua ruang** memilih arena, mengatur bot, memulai, dan membawa ruang kembali ke lobi dari HP. Bila ketua terputus, perannya pindah ke pemain berikutnya.
+- **HP tegak diputar sendiri** dan layar penuh menjadi bawaan. Layar "Putar HP" dibuang.
+- **Kamera** 25% lebih jauh, sudut tetap. Geser di luar kontroler mengintip arena; dilepas, kembali ke robot.
+- **Layar TV** berukuran pas sejak muat pertama. Nama 12 huruf tidak terpotong saat pemiliknya gugur.

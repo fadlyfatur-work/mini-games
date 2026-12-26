@@ -34,9 +34,8 @@ Cara memeriksa: Chrome tanpa tampilan di laptop, HP 812x375 dan 375x812, TV 1280
 - Coba lagi: sesudah ruang gagal dibuat, kode dan QR muncul.
 - Tambah bot: kursi terisi; nonaktif saat lima.
 - Hapus bot: kursi kosong lagi.
-- Mulai ronde: nonaktif tanpa pemain atau hanya satu peserta; aktif lalu memulai hitung mundur.
-- Main lagi: hitung mundur ronde baru.
-- Kembali ke lobi: lobi tampil.
+- Mulai ronde: tersembunyi sebelum syarat terpenuhi dan semua pemain siap; lalu memulai hitung mundur.
+- Main lagi: lobi tampil.
 - Pilihan arena (4): `aria-pressed` pindah dan arena berganti.
 - Jeda, Lanjutkan, Escape: waktu berhenti lalu jalan lagi.
 - Layar penuh: masuk dan keluar.
@@ -45,7 +44,10 @@ Cara memeriksa: Chrome tanpa tampilan di laptop, HP 812x375 dan 375x812, TV 1280
 
 - Ikut bermain: daftar robot tampil.
 - Kartu robot: terpilih di server; robot terpakai nonaktif.
-- Siap: menjadi "Menunggu ketua memulai".
+- Siap: menjadi "Sudah siap" (ketua) atau "Menunggu ketua memulai".
+- Ketua ruang: pilih arena, Tambah bot, Hapus bot, dan Mulai ronde (muncul sesudah semua siap).
+- Geser di luar kontroler: kamera mengintip, lalu kembali ke robot.
+- HP tegak: layar diputar, analog mengikuti arah, dialog keluar ikut diputar.
 - Analog gerak: robot berpindah.
 - Skill: dipakai dengan jari kedua sambil analog ditahan, lalu jeda.
 - Petasan: ketuk menaruh, geser melempar.
@@ -53,8 +55,8 @@ Cara memeriksa: Chrome tanpa tampilan di laptop, HP 812x375 dan 375x812, TV 1280
 - Lempar kulit pisang: nonaktif dengan angka hitungan.
 - Pakai di sini (sesudah dibuka di tab lain): kembali bermain.
 - Jeda, Lanjutkan, Escape: server berhenti memajukan ronde lalu jalan lagi.
-- Layar penuh: masuk dan keluar. Di Safari iPhone tombolnya disembunyikan karena tidak didukung (belum diuji di iPhone).
-- Main lagi: pilih robot dengan "Menunggu TV", lalu "Siap" sesudah TV membuka lobi.
+- Layar penuh: terbuka pada ketukan pertama; tombol menutup dan membukanya lagi. Di Safari iPhone tombolnya disembunyikan karena tidak didukung (belum diuji di iPhone).
+- Main lagi: pilih robot lalu "Siap"; bila ditekan ketua, ruang kembali ke lobi.
 
 Tidak diklik: "Coba sekarang" saat sinyal hilang (memakai fungsi yang sama dengan "Pakai di sini") dan "Keluar ruang" di layar hasil (memakai fungsi yang sama dengan tombol keluar).
 
