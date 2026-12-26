@@ -352,6 +352,24 @@ test('Komodo: depan dulu, lalu 10 petak ke belakang, mundur 3 sampai 6 petak dan
   assert.equal(coba([50, 0]), null)                    // di luar papan aman
   for (let i = 0; i < 60; i++) coba([50, 60], i); assert.deepEqual([...lempar].sort(), [3, 4, 5, 6])
 })
+test('terlempar oleh Danau Toba dan Komodo: tangga dan kotak misteri tidak berlaku, ular tetap berlaku, di kedua mode', () => {
+  const n = { ular: 0, tangga: 0, kotak: 0 }
+  for (const mode of ['santai', 'gelut'] as Mode[]) for (const papan of [1, 2, 3, 4]) {
+    const P = bacaPapan(mode, papan), danau = [...P.landmark].find(([, k]) => k === 0)![0], isi = (x: number) => P.ular.has(x) ? 'ular' : P.tangga.has(x) ? 'tangga' : P.kotak.has(x) ? 'kotak' : null
+    const periksa = (g: Permainan, K: Kejadian[], ke: number, sebab: string) => {
+      const apa = isi(ke); if (!apa) return; n[apa]++; const k = K.filter(x => 'p' in x && x.p === 1), pesan = `${sebab} ${mode}-${papan} petak ${ke}`
+      assert.ok(!k.some(x => x.j === 'tangga' || x.j === 'kotak'), pesan); assert.equal(g.s.pemain[1].kartu.length, 0, pesan)
+      const akhir = apa === 'ular' ? P.ular.get(ke)! : ke; assert.equal(k.some(x => x.j === 'ular'), apa === 'ular', pesan); if (!P.ular.has(akhir)) assert.equal(g.s.pemain[1].petak, akhir, pesan)
+      if (P.kotak.has(akhir)) assert.ok(g.s.kotakHilang.includes(akhir), pesan); if (apa === 'tangga') assert.ok(!g.s.terbuka.includes(ke), pesan)
+    }
+    for (let d = 1; d < 10; d++) { const g = new Permainan(opsi(1, mode, 2, papan)); g.ambil(); g.s.pemain[0].petak = danau; g.s.pemain[1].petak = danau + d; bebas(g).landmark(0, 0).next(); periksa(g, g.ambil(), danau + d - 1, 'toba') }
+    for (let q = 12; q < P.akhir - 3; q++) for (let biji = 1; biji < 4; biji++) {
+      const g = new Permainan(opsi(biji, mode, 2, papan)); g.ambil(); g.s.pemain[0].petak = 2; g.s.pemain[1].petak = q; bebas(g).landmark(0, 8).next(); const K = g.ambil(), k = K.find(x => x.j === 'komodo')!; assert.ok(k.j === 'komodo')
+      const m = K.findIndex((x, i) => i > K.indexOf(k) && x.j === 'jalan'); if (!K.slice(m).some(x => x.j === 'duel')) periksa(g, K.slice(0, m), k.ke, 'komodo')
+    }
+  }
+  assert.ok(n.ular > 50 && n.tangga > 50 && n.kotak > 50, JSON.stringify(n))
+})
 test('pilihan landmark: 10 detik di santai, 5 detik di gelut', () => {
   for (const [mode, detik] of [['santai', 10], ['gelut', 5]] as [Mode, number][]) { const g = new Permainan(opsi(1, mode, 2)); g.s.pemain[0].petak = 50; const t = (bebas(g).landmark(0, 6).next().value) as { jenis: string; detik: number }; assert.deepEqual([t.jenis, t.detik], ['landmark', detik]) }
 })
@@ -409,8 +427,8 @@ test('bencana tidak pernah ditanyakan, dipegang, atau dihitung sebagai pemakaian
   })
   assert.deepEqual(Object.keys(n).sort(), [...NAMA_BENCANA].sort())
 })
-test('kalah duel: mundur 3 ke petak kosong, ular dan tangga berlaku, kotak misteri hilang tanpa kartu', () => {
-  const n = { tiga: 0, lebih: 0, kotak: 0, jalur: 0, kotakSeri: 0 }
+test('kalah duel: mundur 3 ke petak kosong, ular berlaku, tangga hanya di santai, kotak misteri hilang tanpa kartu', () => {
+  const n = { tiga: 0, lebih: 0, kotak: 0, ular: 0, tanggaSantai: 0, tanggaGelut: 0, kotakSeri: 0 }
   for (const mode of ['santai', 'gelut'] as Mode[]) for (let i = 0; i < 400; i++) {
     const { semua } = mainkan(opsi(i * 13 + 3, mode, 2 + i % 4, 1 + i % 4)), { papan } = new Permainan(opsi(i * 13 + 3, mode, 2 + i % 4, 1 + i % 4)) as unknown as { papan: { ular: Map<number, number>; tangga: Map<number, number>; kotak: Set<number> } }
     semua.forEach((k, m) => {
@@ -421,12 +439,14 @@ test('kalah duel: mundur 3 ke petak kosong, ular dan tangga berlaku, kotak miste
           if (seri) { if (kini?.j === 'kotak' && kini.petak === x.ke) n.kotakSeri++; continue }
           assert.notEqual(x.p, k.menang); if (x.ke > 1) assert.ok(jarak >= 3, `mundur ${jarak}`); if (jarak === 3) n.tiga++; else n.lebih++
           if (papan.kotak.has(x.ke)) n.kotak++; assert.notEqual(akhir?.j, 'kotak', 'yang kalah duel mendapat kartu')
-          if (papan.ular.has(x.ke) || papan.tangga.has(x.ke)) { n.jalur++; assert.ok(kini && ['ular', 'tangga', 'penawar'].includes(kini.j), kini?.j) }
+          if (papan.ular.has(x.ke)) { n.ular++; assert.ok(kini && ['ular', 'penawar'].includes(kini.j), kini?.j) }
+          if (papan.tangga.has(x.ke) && mode === 'santai') { n.tanggaSantai++; assert.equal(kini?.j, 'tangga') }
+          if (mode === 'gelut') { if (papan.tangga.has(x.ke)) n.tanggaGelut++; const t = semua.findIndex((y, i) => i > m && y.j === 'tangga' && y.p === x.p), antara = semua.slice(m + 1, t).map(y => y.j); if (t > 0) assert.ok(antara.some(j => !['ular', 'landmarkTutup', 'penawar'].includes(j)), `yang kalah duel naik tangga di gelut: ${antara}`) }
         }
       }
     })
   }
-  assert.ok(n.tiga > 200 && n.lebih > 20 && n.kotak > 50 && n.jalur > 20 && n.kotakSeri > 0, JSON.stringify(n))
+  assert.ok(n.tiga > 200 && n.lebih > 20 && n.kotak > 50 && n.ular > 10 && n.tanggaSantai > 5 && n.tanggaGelut > 5 && n.kotakSeri > 0, JSON.stringify(n))
 })
 test('Uji Otak: poin hanya untuk jawaban benar yang tercepat', () => {
   const satu = (jawab: (kunci: number) => Jawab) => {

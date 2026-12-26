@@ -1,5 +1,5 @@
 // Animasi dan bunyi: ekspresi ngotot selama duel, tidak ada sedih sebelum ular atau tangga, drum roll, swoosh tangga, dan saat menang.
-// node uji/ekspresi.mjs <duel|serangan|finis|menang> [folder gambar] [langkah bingkai]. Server harus menyala.
+// node uji/ekspresi.mjs <duel|serangan|finis|menang|tangga|toba|komodo> [folder gambar] [langkah bingkai]. Server harus menyala.
 import { writeFileSync } from 'node:fs'
 import { bukaChrome, tidur } from './peramban.mjs'
 const [id, F, langkah = '2'] = process.argv.slice(2), ch = await bukaChrome(), salah = [], cek = (b, t) => { console.log(b ? 'lolos ' : 'GAGAL ', t); if (!b) salah.push(t) }, N = +langkah
@@ -15,6 +15,12 @@ const ADEGAN = {
     [[{ j: 'pakai', p: 0, kartu: 'tersandung', langsung: false, q: 1 }, { j: 'tersandung', p: 1, dari: 39, ke: 34 }, { j: 'ular', p: 1, dari: 34, ke: 13 }], [15, 13, 5], giliran],
     [[{ j: 'pakai', p: 0, kartu: 'tersandung', langsung: false, q: 1 }, { j: 'tersandung', p: 1, dari: 13, ke: 7 }, { j: 'tangga', p: 1, dari: 7, ke: 35 }], [15, 35, 5], giliran]] },
   finis: { papan: 'santai-1', petak: [98, 32, 8], babak: [[[{ j: 'jalan', p: 0, dari: 98, langkah: 5, ke: 97 }, { j: 'ular', p: 0, dari: 97, ke: 77 }], [77, 32, 8], giliran], [[{ j: 'pakai', p: 1, kartu: 'tersandung', langsung: false, q: 0 }, { j: 'tersandung', p: 0, dari: 77, ke: 76 }, { j: 'tangga', p: 0, dari: 76, ke: 98 }], [98, 32, 8], giliran]] },
+  // terlempar tanpa naik tangga dan tanpa Kartu Misteri: kalah duel di gelut, tertabrak ombak, dan mangsa komodo
+  tangga: { papan: 'gelut-3', petak: [30, 34, 5], babak: [
+    [[{ j: 'jalan', p: 0, dari: 30, langkah: 4, ke: 34 }, { j: 'duel', p: 0, q: 1, jenis: 'kgb', petak: 34 }], [34, 34, 5], kgb(1)],
+    [[{ j: 'rondeKgb', pilihan: ['gunting', 'batu'], menang: 1, nilai: [0, 2], ronde: 2 }, { j: 'duelSelesai', p: 0, q: 1, menang: 1, mundur: [{ p: 0, dari: 34, ke: 31 }] }], [31, 34, 5], giliran]] },
+  toba: { papan: 'gelut-3', petak: [12, 24, 20], babak: [[[{ j: 'jalan', p: 0, dari: 12, langkah: 3, ke: 15 }, { j: 'landmark', p: 0, landmark: 0 }, { j: 'ombak', p: 0, dari: 15, ke: 25, kena: [{ p: 2, dari: 20, ke: 19 }, { p: 1, dari: 24, ke: 23 }] }, { j: 'ular', p: 2, dari: 19, ke: 10 }], [25, 23, 10], giliran, { terbuka: [19], istirahat: [{ landmark: 0, p: 0 }] }]] },
+  komodo: { papan: 'gelut-3', petak: [122, 128, 10], babak: [[[{ j: 'jalan', p: 0, dari: 122, langkah: 4, ke: 126 }, { j: 'landmark', p: 0, landmark: 8 }, { j: 'komodo', p: 0, q: 1, dari: 128, ke: 125 }, { j: 'jalan', p: 0, dari: 126, langkah: 3, ke: 129 }], [129, 125, 10], giliran, { kotakHilang: [125], istirahat: [{ landmark: 8, p: 0 }] }]] },
   menang: { papan: 'santai-1', petak: [98, 32, 8], babak: [[[{ j: 'jalan', p: 0, dari: 98, langkah: 2, ke: 100 }, { j: 'selesai', urutan: [0, 1, 2] }], [100, 32, 8], null, { urutan: [0, 1, 2] }]] },
 }[id]
 try {
@@ -31,6 +37,8 @@ try {
   if (id === 'serangan') { cek(R[1].filter(n => n === 'sedih').length <= 1, 'tersandung ke ular lalu ke tangga tanpa sedih'); cek(/ayun/.test(B), 'swoosh saat naik tangga') }
   if (id === 'finis') { cek(!R[0].slice(0, R[0].indexOf('takut', R[0].indexOf('takut') + 1)).includes('sedih'), 'terpental dari finis langsung ke ular'); cek(/pegas.*telan.*ayun/.test(B), 'pegas, ular, lalu swoosh tangga') }
   if (id === 'menang') { cek((await h.js('KABAR')).length === 1, 'kabar menang dikirim ke halaman induk'); cek(/tepuk/.test(B), 'tepuk tangan berbunyi') }
+  if (['tangga', 'toba', 'komodo'].includes(id)) { cek(!/ayun/.test(B), 'tidak ada yang naik tangga'); cek(R[id === 'tangga' ? 0 : 1].includes('sedih'), 'yang terlempar sedih di petaknya') }
+  if (id === 'toba') cek(R[2].filter(n => n === 'sedih').length === 1 && R[2].indexOf('sedih') > R[2].lastIndexOf('takut') && /telan/.test(B), `yang terlempar ke ular langsung dimakan ular: ${R[2].join(' ')}`)
   const P = await h.js('PAPAN.pemain.map(p=>p.petak)'); cek(JSON.stringify(P) === JSON.stringify(ADEGAN.babak.at(-1)[1]), `posisi akhir ${P}`)
   cek(!h.galat.length && !h.peringatan.some(x => /tidak cocok|gagal/i.test(x)), `tanpa galat ${[...h.galat, ...h.peringatan].slice(0, 3).join(' | ').slice(0, 400)}`)
 } catch (e) { cek(false, e.message) } finally { await ch.tutup() } process.exit(salah.length ? 1 : 0)
