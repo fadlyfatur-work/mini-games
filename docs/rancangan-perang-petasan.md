@@ -220,6 +220,21 @@ Langkah 1 lewat jaringan seluler butuh pemasangan percobaan ke internet; dilakuk
 - Uji peramban: satu layar utama dan beberapa HP tiruan menyelesaikan satu ronde, termasuk satu HP yang diputus.
 - Kelancaran: TV 60 FPS di laptop acuan (Ryzen 5 7530U), HP paling sedikit 30 FPS. **(usulan)**
 
+## Hasil uji jeda
+
+2026-12-26, HP asli lewat Wi-Fi rumah, server `wrangler dev` di laptop yang tersambung listrik.
+
+| Ukuran | Hasil | Sasaran | Catatan |
+|---|---|---|---|
+| Ping | 44 ms | tidak ditetapkan | |
+| Koreksi rata-rata | 0,1002 kotak (seperti dilaporkan; layar menampilkan tiga angka desimal) | di bawah 0,1 | tepat di batas, belum di bawahnya |
+| FPS HP | 55 | paling sedikit 30 | lolos |
+
+- Angka koreksi adalah rata-rata 40 keadaan server terakhir, bukan rata-rata selama 2 menit bermain.
+- Belum dilaporkan: jenis HP, apakah robot sendiri terasa langsung, dan apakah jeda di TV bisa diterima.
+- Jaringan seluler belum diuji (perlu pasang ke internet dengan izin pengguna).
+- Keputusan lanjut atau ubah cara: menunggu pengguna.
+
 ## Yang diserahkan ke pengerjaan
 
 Susunan berkas, format pesan, susunan tumpukan di arena, rincian bentuk robot dan props, serta cara bot memilih langkah.
