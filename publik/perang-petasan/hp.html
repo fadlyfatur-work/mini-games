@@ -36,13 +36,12 @@
       <div class="kartu-saya plat">
         <img id="wajah" class="wajah" src="data:," alt="" width="220" height="250">
         <div>
-          <p class="baris"><span id="siapa"></span><span id="hp"></span></p>
-          <div class="darah" aria-hidden="true"><i id="darah"></i></div>
+          <p class="baris"><span class="darah" aria-hidden="true"><i id="darah"></i></span><span class="sr">HP</span><span id="hp"></span></p>
           <ul id="bekal" class="bekal" aria-label="Bekal"></ul>
         </div>
       </div>
-      <button id="jurus" class="jurus" type="button"><span class="gbr"></span><span class="angka"></span><b></b></button>
-      <button id="petasan" class="analog petasan" type="button" aria-label="Petasan: ketuk untuk menaruh, geser untuk melempar"><i><img id="bom" src="data:," alt="" width="160" height="160"></i><b>ketuk taruh, geser lempar</b></button>
+      <button id="jurus" class="jurus" type="button"><span class="gbr"></span><svg class="ganti" viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"><path d="M10 17h27l-7-7M38 31H11l7 7"/></svg><span class="angka"></span></button>
+      <button id="petasan" class="analog petasan" type="button" aria-label="Petasan: ketuk untuk menaruh, geser untuk melempar"><i><img id="bom" src="data:," alt="" width="160" height="160"></i></button>
     </div>
     <div class="atas-tengah"><p id="waktu" class="waktu plat" role="timer" aria-label="Sisa waktu"></p><p id="awas" class="awas plat" role="status" hidden></p></div>
     <canvas id="peta" class="peta" width="300" height="220" role="img" aria-label="Peta arena"></canvas>
@@ -51,9 +50,9 @@
       <button id="penuh" class="plat" type="button" aria-label="Layar penuh"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
       <button id="keluar" class="plat" type="button" aria-label="Keluar dari ronde"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M10 4H4v16h6 M15 8l5 4-5 4 M20 12H9"/></svg></button>
     </div>
-    <div id="gerak" class="analog gerak" tabindex="0" role="application" aria-label="Analog gerak. Di keyboard pakai tombol panah."><i></i><b>gerak</b></div>
-    <div id="gugur" class="pita plat" role="status" hidden><h2>Kamu gugur</h2><p>Ganggu yang masih bertahan dari pinggir.</p></div>
-    <button id="pisang" class="tbl pisang" type="button" hidden>Lempar kulit pisang</button>
+    <div id="gerak" class="analog gerak" tabindex="0" role="application" aria-label="Analog gerak. Di keyboard pakai tombol panah."><i></i></div>
+    <div id="gugur" class="pita plat" role="status" hidden><h2>Kamu gugur</h2></div>
+    <button id="pisang" class="pisang" type="button" aria-label="Lempar kulit pisang" hidden><svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"><path d="M13 9c0 17 10 27 26 27-5 6-17 7-24 0S6 20 9 12z M13 9l-1-4"/></svg><span class="angka"></span></button>
     <p id="hitung" class="hitung" role="status" hidden></p>
     <p id="ukur" hidden></p>
   </div>

@@ -143,20 +143,23 @@ function perbaruiHud() {
   if (!R) return
   const hidup = R.hidup
   $('#main .hidup-saja').hidden = !hidup; $('#gugur').hidden = hidup; $('#pisang').hidden = hidup
-  tulis($('#gerak b'), hidup ? 'gerak' : 'pindah')
   const sisa = Math.max(0, Math.ceil(S.durasi - S.t))
   tulis($('#waktu'), `${Math.floor(sisa / 60)}:${String(sisa % 60).padStart(2, '0')}`); $('#waktu').classList.toggle('genting', S.t >= S.durasi * 2 / 3)
   const awas = awasMotor > sekarang() ? 'Awas, motor kurir!' : D.bahayaSempit(S).length ? 'Arena menyempit!' : ''
   $('#awas').hidden = !awas; tulis($('#awas'), awas)
   gambarPeta()
-  if (!hidup) { const p = $('#pisang'); p.disabled = R.pisangJeda > 0; tulis(p, R.pisangJeda > 0 ? `Siap lagi ${Math.ceil(R.pisangJeda)} detik` : 'Lempar kulit pisang'); return }
+  if (!hidup) {
+    const p = $('#pisang'), sisa = Math.ceil(R.pisangJeda)
+    p.disabled = sisa > 0; tulis(p.querySelector('.angka'), sisa > 0 ? String(sisa) : ''); p.setAttribute('aria-label', `Lempar kulit pisang${sisa > 0 ? `, siap ${sisa} detik lagi` : ''}`)
+    return
+  }
 
   const warna = adegan.warna(R.robot), wajah = $('#wajah')
   if (wajah.dataset.robot !== R.robot) {
     wajah.dataset.robot = R.robot; wajah.src = D.wajah[R.robot]; wajah.style.setProperty('--w', warna)
     $('#jurus .gbr').innerHTML = D.ikonJurus(R.robot)
   }
-  tulis($('#siapa'), orang[aku]?.nama ?? ''); tulis($('#hp'), `${Math.round(R.hp)} HP`)
+  tulis($('#hp'), String(Math.round(R.hp)))
   $('#darah').style.width = `${R.hp}%`; $('#darah').parentElement.classList.toggle('tipis', R.hp <= 35)
   const bekal = [['petasan', R.bawa, 'Petasan'], ['ledakan', R.jangkauan, 'Jangkauan'], ['sepatu', R.sepatu, 'Sepatu'], ['tendang', R.tendang ? '' : null, 'Tendang'], ['armor', R.armor ? '' : null, 'Armor']].filter(x => x[1] !== null), kunci = bekal.join()
   if ($('#bekal').dataset.isi !== kunci) {
@@ -166,7 +169,7 @@ function perbaruiHud() {
 
   const klon = S.klon.some(k => k.pemilik === aku), j = $('#jurus'), nama = klon ? 'tukar' : D.JURUS[R.robot].nama
   j.disabled = R.kunci > 0 || R.lari > 0 || (!klon && R.jeda > 0)
-  tulis($('#jurus b'), nama); tulis($('#jurus .angka'), !klon && R.jeda > 0 ? String(Math.ceil(R.jeda)) : '')
+  j.classList.toggle('tukar', klon); tulis($('#jurus .angka'), !klon && R.jeda > 0 ? String(Math.ceil(R.jeda)) : '')
   j.setAttribute('aria-label', `Skill: ${nama}${!klon && R.jeda > 0 ? `, siap ${Math.ceil(R.jeda)} detik lagi` : ''}`)
   $('#petasan').classList.toggle('habis', R.kunci > 0 || R.lari > 0 || S.bom.filter(b => b.pemilik === aku).length >= R.bawa)
 }

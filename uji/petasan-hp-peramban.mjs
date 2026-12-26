@@ -40,6 +40,12 @@ try {
   await sampai(() => tv.ruang.fase === 'main', 8000, 'main'); await hp.sampai("/^\\d:\\d\\d$/.test(document.querySelector('#waktu').textContent)")
   await tunggu(400)
 
+  // ringkas: kontroler tanpa teks, tombol tetap cukup besar untuk jempol, dan paling banyak 18% layar tertutup
+  assert.deepEqual(await hp.js("['#gerak', '#petasan'].map(s => document.querySelector(s).textContent.trim())"), ['', ''])
+  assert.equal(await hp.js("document.querySelectorAll('#gerak b, #petasan b, #jurus b').length"), 0)
+  const [kecil, tutup] = await hp.js(`(() => { const k = ['.kartu-saya', '.atas-tengah', '.alat', '#peta', '#gerak', '#petasan', '#jurus'].map(s => document.querySelector(s).getBoundingClientRect()); return [[...document.querySelectorAll('#main button, #gerak')].filter(b => b.getClientRects().length && Math.min(b.offsetWidth, b.offsetHeight) < 44).map(b => b.id), k.reduce((n, r) => n + r.width * r.height, 0) / (innerWidth * innerHeight)] })()`)
+  assert.deepEqual(kecil, []); assert.ok(tutup <= 0.18, `tertutup ${(tutup * 100).toFixed(1)}%`); console.log(`lolos  ringkas (${(tutup * 100).toFixed(1)}% layar)`)
+
   // skill masih jeda di awal ronde; tunggu sampai tombolnya hidup
   assert.ok(await hp.js("document.querySelector('#jurus').disabled && +document.querySelector('#jurus .angka').textContent > 0"))
   await hp.sampai("!document.querySelector('#jurus').disabled", 25000)
@@ -96,7 +102,7 @@ try {
 
   await sampai(() => tv.ruang.fase === 'hasil', 40000, 'hasil kedua'); layar({ t: 'lagi' }); await sampai(() => tv.ruang.fase === 'lobi', 5000, 'lobi')
   layar({ t: 'mulai' }); await sampai(() => tv.ruang.fase === 'main', 9000, 'main ketiga'); await hp.sampai(terlihat('#main'))
-  await hp.C('Page.reload'); await hp.sampai(`${terlihat('#main')} && document.querySelector('#hp').textContent.endsWith('HP')`, 30000)
+  await hp.C('Page.reload'); await hp.sampai(`${terlihat('#main')} && +document.querySelector('#hp').textContent > 0`, 30000)
   console.log('lolos  muat ulang di tengah ronde kembali bermain')
   await hp.klik('#keluar'); await hp.klik('#tanya button[value=ya]'); await hp.sampai(terlihat('#gabung'), 4000)
   await sampai(() => tv.ruang.orang[aku()].ada === false, 4000, 'kursi ditinggal')
