@@ -10,7 +10,8 @@ const KASUS = {
   , kartu: { longsor: bencana('longsor', [{ p: 1, dari: 70, ke: 51 }]), gempa: bencana('gempa', [{ p: 1, dari: 70, ke: 66 }]), beliung: bencana('beliung', [{ p: 1, dari: 70, ke: 56 }]), pandemi: bencana('pandemi', [], [2])
     , kereta: [[{ j: 'pakai', p: 0, kartu: 'kereta', langsung: false }, { j: 'dadu', p: 0, angka: [2], kali: 5, langkah: 10, ke: 1, alasan: 'giliran' }, { j: 'jalan', p: 0, dari: 41, langkah: 10, ke: 51 }], s([51, 70, 20]), s([41, 70, 20]), ['kereta']]
     , teleport: [[{ j: 'pakai', p: 0, kartu: 'teleport', langsung: false, q: 1 }, { j: 'teleport', p: 0, q: 1, petakP: 70, petakQ: 41 }], s([70, 41, 20]), s([41, 70, 20]), ['teleport']] }
-  , akhir: { tangga: [[{ j: 'tangga', p: 0, dari: bawah, ke: atas }], s([atas, 70, 20]), s([bawah, 70, 20]), ['ayun']]
+  , akhir: { masuk: [[{ j: 'masuk', p: 0 }], s([1, 70, 20]), s([0, 70, 20]), ['kling']]
+    , tangga: [[{ j: 'tangga', p: 0, dari: bawah, ke: atas }], s([atas, 70, 20]), s([bawah, 70, 20]), ['ayun']]
     , kerbau: [[{ j: 'pakai', p: 0, kartu: 'kerbau', langsung: false }, { j: 'kerbau', p: 0, dari: 44, jarak: 30, kena: [{ p: 1, dari: 70, ke: 66 }] }], s([44, 66, 20]), s([44, 70, 20]), ['petir', 'lenguh', 'derap', 'tabrak'], 'kerbau']
     , koin: [[{ j: 'ular', p: 0, dari: kepala, ke: ekor }], s([ekor, 70, 20], { s: { terbuka: [kepala] } }), s([kepala, 70, 20]), ['kling', 'telan']]
     , duel: [[{ j: 'duel', p: 0, q: 1, jenis: 'kgb', petak: buka + 3 }, { j: 'rondeKgb', pilihan: ['batu', 'gunting'], menang: 0, nilai: [1, 0], ronde: 1 }, { j: 'duelSelesai', p: 0, q: 1, menang: 0, mundur: [{ p: 1, dari: buka + 3, ke: buka }] }], s([buka + 3, buka, 20], { s: { kotakHilang: [buka] } }), s([66, buka + 3, 20]), ['gulung', 'fanfare', 'kalah', 'butir'], 'duel']

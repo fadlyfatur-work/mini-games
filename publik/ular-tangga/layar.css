@@ -89,7 +89,6 @@ button:focus-visible { outline: 4px solid var(--tinta); outline-offset: 3px }
 .rel .p b { display: block; font: 400 36px/1 "Lilita One", sans-serif }
 .rel .p span { color: var(--tinta-2); font-size: 24px }
 .rel .p .pk { margin-left: auto; width: 44px; height: 63px; border-radius: 7px; box-shadow: 0 0 0 3px var(--garis-tinta) }
-.rel .p .st { display: block; margin-top: 6px; font: 800 20px/1 Nunito, sans-serif; color: var(--tahan-tua) }
 .rel .p .tag { position: absolute; right: 16px; top: -16px; font-size: 20px }
 .giliran { left: 50%; top: 32px; transform: translateX(-50%); display: flex; align-items: center; gap: 24px; padding: 20px 26px 26px 22px }
 .giliran b { font: 400 54px/1 "Lilita One", sans-serif }

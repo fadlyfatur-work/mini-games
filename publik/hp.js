@@ -1,7 +1,7 @@
 // HP pemain: gabung, pilih karakter, lalu menjawab pertanyaan server. Isi kartu hanya tampil di sini.
 // Angka dadu, waktu, dan hasil selalu dari server; halaman ini hanya menampilkan dan mengirim pilihan.
 import { sambung as sambungRuang, simpanan, kunciUntuk, salinTautan, tetapMenyala, penjagaVersi } from '/sambungan.js'
-import { KARAKTER, WARNA, DETIK, aturKartu, LANDMARK, GAME, NAMA_DUEL, aman, badan, berkilau, cerita, gambar, inisial, kartu, KARTU, kartuHTML, muka, mukaKartu, punggung, sinyal } from '/ular-tangga/data.js'
+import { KARAKTER, WARNA, DETIK, aturKartu, LANDMARK, GAME, NAMA_DUEL, aman, badan, berkilau, cerita, gambar, inisial, kartu, KARTU, kartuHTML, muka, mukaKartu, posisi, punggung, sinyal } from '/ular-tangga/data.js'
 import { gambarKoin, gambarUlar } from '/ular-tangga/koin.js'
 import { benda } from '/ular-tangga/duel.js'
 import { jam as waktu, kini, nanti } from '/jam.js'
@@ -28,7 +28,7 @@ function ukur() {
 const koin = Object.fromEntries(['sawah', 'tangga'].map(j => { const c = document.createElement('canvas'); c.width = c.height = 96; gambarKoin(c.getContext('2d'), 96, j); return [j, c.toDataURL()] }))
 const ikon = ([j, v]) => j === 'muka' ? muka(v, orang(v).karakter, 42) : `<img alt="" width="42" height="42" src="${j === 'ular' ? koin.sawah : j === 'tangga' ? koin.tangga : j === 'punggung' ? gambar('punggung') : j === 'landmark' ? `./aset/landmark/${LANDMARK[v][1]}.webp` : gambar(v)}">`
 const tangan = Object.fromEntries(['kertas', 'gunting', 'batu'].map(id => { const c = document.createElement('canvas'); c.width = c.height = 168; benda(c.getContext('2d'), id, 84, 84, 1.12); return [id, c.toDataURL()] }))
-const kepala = (status, i = aku()) => { const o = orang(i), w = giliranku(); return `<div class="kepala-hp">${o.karakter === null ? inisial(i, o.nama, 52) : muka(i, o.karakter, 52)}<div><b>${aman(o.nama)}</b><span>${status}</span></div>${w ? `<div class="waktu-hp" role="timer" style="--c:${WARNA[i][0]};--sisa:100%"><i></i><em></em></div>` : ''}</div>` }
+const kepala = (status, i = aku()) => { const o = orang(i), w = giliranku(), n = K && R.status === 'main' ? posisi(K.s.pemain, i) : 0; return `<div class="kepala-hp">${o.karakter === null ? inisial(i, o.nama, 52) : muka(i, o.karakter, 52)}<div><div class="nama-hp"><b>${aman(o.nama)}</b>${n ? `<span class="tag emas">Posisi ${n}</span>` : ''}</div><span>${status}</span></div>${w ? `<div class="waktu-hp" role="timer" style="--c:${WARNA[i][0]};--sisa:100%"><i></i><em></em></div>` : ''}</div>` }
 const kartuBesar = (id, kecil, putar) => `<div class="mini-kartu${kecil ? ' kecil' : ''}">${kartuHTML(kartu(id), { putar })}</div>`
 // gambar kartu diambil sebelum permainan mulai, supaya kartu yang baru didapat langsung tampil
 const gambarSiap = [], muatKartu = () => { if (!gambarSiap.length) for (const src of [gambar('punggung'), ...KARTU.flatMap(c => [mukaKartu(c.id), mukaKartu(c.id, true)])]) gambarSiap.push(Object.assign(new Image(), { src })) }
