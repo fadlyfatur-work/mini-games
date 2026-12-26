@@ -38,7 +38,7 @@ export function langkahBot(meja: Meja, acak: Acak): { slot: number; x: number; y
   return pilihan.length ? pilihan[Math.floor(acak() * pilihan.length)] : null
 }
 
-export const jedaBot = (acak: Acak, genderang = false) => Math.round((genderang ? 2000 : 3500) + acak() * 2500)
+export const jedaBot = (acak: Acak, genderang = false, lambat = false) => Math.round(((genderang ? 2000 : 3500) + acak() * 2500) * (lambat ? 2 : 1))
 
 /** Cetak Biru milik bot: tiga bentuk yang muat, diutamakan yang menyelesaikan garis lalu yang paling besar. */
 function cetakBiru(papan: string) {
@@ -57,13 +57,10 @@ export function aksiBot(ronde: Ronde, p: number, acak: Acak): Kabar[] {
   const l = langkahBot(o.meja, acak)
   const h = l && main(o.meja, l.slot, l.x, l.y, acak)
   const kabar = h ? ronde.lapor(p, h) : ronde.lapor(p, { meja: periksa(o.meja, acak).meja, garis: 0, kombo: 0, pusaka: false })
-  const lawan = [...ronde.pemain.keys()].filter(i => i !== p && !ronde.pemain[i].meja.gugur)
-  if (!lawan.length || ronde.menang !== null) return kabar
-  const atas = Math.max(...lawan.map(i => ronde.pemain[i].candi)), teratas = lawan.filter(i => ronde.pemain[i].candi === atas)
-  const sasaran = teratas[Math.floor(acak() * teratas.length)]
-  if (o.simpanan >= 2) kabar.push(...ronde.kirim(p, sasaran))
-  if (o.cakra >= 100) kabar.push(...ronde.skill(p, sasaran, o.tokoh === 'gunadharma' ? cetakBiru(o.meja.papan) : undefined))
-  if (o.kartu) kabar.push(...ronde.pakaiKartu(p, sasaran))
+  if (ronde.menang !== null || !ronde.pemain.some((x, i) => i !== p && !x.meja.gugur)) return kabar
+  if (o.simpanan >= 2) kabar.push(...ronde.kirim(p))
+  if (o.cakra >= 100) kabar.push(...ronde.skill(p, undefined, o.tokoh === 'gunadharma' ? cetakBiru(o.meja.papan) : undefined))
+  if (o.kartu) kabar.push(...ronde.pakaiKartu(p))
   return kabar
 }
 

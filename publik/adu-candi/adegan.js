@@ -94,6 +94,14 @@ const kalaHp = kena => t => {
 }
 
 const ADEGAN = {
+  'serangan-puing'(t) {
+    const g = PADAT(), tempat = [[1, 6], [6, 5], [3, 7], [8, 6], [5, 4], [0, 5]].slice(0, Math.max(1, Math.min(6, D.n || 4))), [dx, dy] = getar(t, 18, 30)
+    for (const [i, j] of tempat) g[j][i] = ''
+    latar(); judul('PUING!'); ket(`Puing jatuh di papan ${korban()}`)
+    papan(56 + dx, 34 + dy, g, t >= 16 && t < 30 ? '#c4553d' : '#1a1026')
+    tempat.forEach(([i, j], n) => { const jatuh = maju(t, 3 + n * 2, 15 + n * 2); batuDi(56 + dx + i * 8, antara(18, 34 + dy + j * 8, jatuh * jatuh), 'p'); percik(60 + i * 8, 38 + j * 8, maju(t, 15 + n * 2, 26 + n * 2), '#d5c5f0') })
+  },
+
   'skill-pasukan-jin'(t) {
     const g = PADAT()
     g[6] = ['b', 'c', 'b', 'd', 'e', 'a', '', 'f', 'g', 'c']; g[7] = ['d', 'e', 'a', '', 'b', 'c', 'f', 'g', 'd', 'e']
@@ -260,15 +268,15 @@ const ADEGAN = {
 
   'sistem-genderang-perang'(t) {
     const pukul = t >= 4 && t % 6 < 3, [gx, gy] = t >= 10 && t % 6 < 2 ? [2, -1] : [0, 0]
-    latar(t >= 10 && t % 6 < 3 ? '#4a1c36' : '#271a44'); judul('GENDERANG PERANG!'); ket('Taruh tiap balok dalam 5 detik')
+    latar(t >= 10 && t % 6 < 3 ? '#4a1c36' : '#271a44'); judul('GENDERANG PERANG!'); ket(`Taruh tiap balok dalam ${D.detik ?? 5} detik`)
     lambang('genderang', 18, pukul ? 46 : 42, 3)
     const stik = pukul ? 8 : -4
     R('#c9a06a', 20, 36 + stik, 14, 3); R('#c9a06a', 56, 36 + (pukul ? -4 : 8), 14, 3)
     if (pukul) for (let i = 0; i < 3; i++) { const r = (t % 6) * 4 + i * 7; R('#ffa31a', 44 - r - 8, 66, 3, 3); R('#ffa31a', 44 + r + 8, 66, 3, 3); R('#ffa31a', 44, 66 - r - 14, 3, 3) }
     papan(100 + gx, 28 + gy, PADAT(), t >= 10 ? '#d23b2f' : '#1a1026')
-    const sisa = t < 12 ? 10 : 5, isi = t < 12 ? 1 - t * .02 : 1 - ((t - 12) % 14) / 14
-    bar(100, 99, 80, isi, sisa === 5 ? '#d23b2f' : '#ffe6ae')
-    teks(sisa + ' detik', 46, 96, sisa === 5 ? '#ff8b7a' : '#ffe6ae', 56)
+    const genting = D.detik ?? 5, sisa = t < 12 ? genting * 2 : genting, isi = t < 12 ? 1 - t * .02 : 1 - ((t - 12) % 14) / 14
+    bar(100, 99, 80, isi, sisa === genting ? '#d23b2f' : '#ffe6ae')
+    teks(sisa + ' detik', 46, 96, sisa === genting ? '#ff8b7a' : '#ffe6ae', 56)
   },
 
   'kartu-gunung-meletus'(t) {
@@ -374,16 +382,19 @@ const ADEGAN = {
   'hp-kala-pemilik': kalaHp(false),
 }
 export const NAMA_ADEGAN = Object.keys(ADEGAN)
+export const SKILL_ADEGAN = { bondowoso: 'skill-pasukan-jin', jonggrang: 'skill-kokok-palsu', gajahmada: 'skill-sumpah-palapa', shima: 'skill-hukum-kalingga', arok: 'skill-keris-gandring', gunadharma: 'skill-cetak-biru' }
+export const KARTU_ADEGAN = { gunung: 'kartu-gunung-meletus', gempa: 'kartu-gempa', banjir: 'kartu-banjir', buto: 'kartu-buto-ijo', santet: 'kartu-santet' }
 
 /** Keterangan untuk pembaca layar, juga menggantikan gerak bila gerakan dikurangi. */
 const KETERANGAN = {
+  'serangan-puing': () => `Serangan puing menimpa papan ${korban(12)}.`,
   'skill-pasukan-jin': () => `Pasukan Jin: dua baris terbawah ${pelaku(12)} dikosongkan.`,
   'skill-kokok-palsu': () => `Kokok Palsu: Cakra semua lawan ${pelaku(12)} jadi nol.`,
   'skill-sumpah-palapa': () => `Sumpah Palapa: ${pelaku(12)} kebal 10 detik.`,
   'skill-hukum-kalingga': () => `Hukum Kalingga: puing berikutnya untuk ${pelaku(12)} dipantulkan.`,
   'skill-keris-gandring': () => `Keris Gandring: ${pelaku(12)} menusuk ${korban(12)}.`,
   'skill-cetak-biru': () => `Cetak Biru: ${pelaku(12)} memilih tiga balok.`,
-  'sistem-genderang-perang': () => 'Genderang Perang: batas waktu tiap balok jadi 5 detik.',
+  'sistem-genderang-perang': () => `Genderang Perang: batas waktu tiap balok jadi ${D.detik ?? 5} detik.`,
   'kartu-gunung-meletus': () => `Gunung Meletus menimpa ${korban(12)}.`,
   'kartu-gempa': () => `Gempa mengguncang papan ${korban(12)}.`,
   'kartu-banjir': () => `Banjir melanda papan ${korban(12)}.`,

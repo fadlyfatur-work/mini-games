@@ -1,5 +1,6 @@
 // Pixel art Adu Candi: tokoh, ikon, candi, dan balok. Semua digambar dari kode. Dipakai HP dan layar utama.
 import { LEBAR, TINGGI, BENTUK } from './papan.js'
+import { TIAP_CANDI } from './meja.js'
 export const TINTA = '#1a1026'
 const kanvas = (width, height) => Object.assign(document.createElement('canvas'), { width, height })
 
@@ -50,6 +51,12 @@ export function gambarArwah(c, id) {
 // ikon 16x16: tiap baris = [warna, x, y, lebar, tinggi]
 const WAJAH = w => [[w,4,1,8,14],[w,2,3,12,10],[w,1,5,14,6]]
 const IKON = {
+  robot: [['#ffa31a',7,0,2,2],['#8fa3b8',7,2,2,2],['#8fa3b8',2,4,12,10],['#d5c5f0',2,4,12,1],['#1a1026',4,6,3,3],['#1a1026',9,6,3,3],['#4fc3d9',5,7,1,1],['#4fc3d9',10,7,1,1],['#1a1026',5,11,6,1],['#6b6478',0,7,2,4],['#6b6478',14,7,2,4]],
+  centang: [['#7bd06a',1,7,3,3],['#7bd06a',3,9,3,3],['#7bd06a',5,11,3,3],['#7bd06a',7,9,3,3],['#7bd06a',9,7,3,3],['#7bd06a',11,4,3,4],['#7bd06a',13,2,2,3]],
+  tunggu: [['#b9abd6',2,2,12,2],['#b9abd6',2,12,12,2],['#b9abd6',2,4,2,8],['#b9abd6',12,4,2,8]],
+  suara: [['#ffe6ae',2,6,3,4],['#ffe6ae',5,5,2,6],['#ffe6ae',7,3,2,10],['#ffa31a',11,6,1,4],['#ffa31a',13,4,1,8]],
+  bisu: [['#b9abd6',2,6,3,4],['#b9abd6',5,5,2,6],['#b9abd6',7,3,2,10],['#d23b2f',10,5,2,2],['#d23b2f',12,7,2,2],['#d23b2f',14,9,2,2],['#d23b2f',14,5,2,2],['#d23b2f',10,9,2,2]],
+  panah: [['#ffe6ae',7,1,2,2],['#ffe6ae',5,3,6,2],['#ffe6ae',3,5,10,2],['#ffe6ae',1,7,14,2],['#ffe6ae',5,9,6,6]],
   nyawa: [['#d23b2f',2,3,5,4],['#d23b2f',9,3,5,4],['#d23b2f',1,5,14,3],['#d23b2f',3,8,10,2],['#d23b2f',5,10,6,2],['#d23b2f',7,12,2,2],['#ff8b7a',3,4,2,2]],
   kala: [['#f6c445',1,1,2,4],['#f6c445',13,1,2,4],['#a82d3c',3,3,10,10],['#a82d3c',2,5,12,6],['#2b1c17',3,2,10,2],['#ffd86b',4,6,3,2],['#ffd86b',9,6,3,2],['#1a1026',5,6,1,2],['#1a1026',10,6,1,2],['#1a1026',4,10,8,3],['#fff',4,10,2,3],['#fff',10,10,2,3],['#ff7a2b',7,0,2,3],['#ff7a2b',5,13,6,2]],
   chat: [['#ffe6ae',2,2,12,9],['#ffe6ae',1,3,14,7],['#ffe6ae',4,11,3,2],['#ffe6ae',4,13,2,1],['#1a1026',4,6,2,2],['#1a1026',7,6,2,2],['#1a1026',10,6,2,2]],
@@ -89,6 +96,14 @@ export function gambarCandi(c, tingkat, target = 60) {
   x.clearRect(0, 0, 34, 62)
   x.globalAlpha = .2; x.drawImage(penuh, 0, 0); x.globalAlpha = 1
   const batas = 61 - Math.min(tinggi, 60); if (tinggi > 0) x.drawImage(penuh, 0, batas, 34, 62 - batas, 0, batas, 34, 62 - batas)
+}
+
+// deretan candi yang tumbuh ke kanan: satu candi tiap 5 tingkat (Santai) atau 10 tingkat (Gelut), jadi penuhnya sama-sama 6 candi
+export function deretCandi(wadah, tingkat, mode) {
+  const tiap = TIAP_CANDI[mode], n = Math.max(1, Math.ceil(tingkat / tiap))
+  while (wadah.children.length > n) wadah.lastChild.remove()
+  while (wadah.children.length < n) wadah.append(document.createElement('canvas'))
+  ;[...wadah.children].forEach((c, i) => gambarCandi(c, Math.min(tiap, tingkat - i * tiap), tiap))
 }
 
 // ---------- balok dan papan: satu petak = 8 piksel ----------

@@ -22,6 +22,7 @@ async function mulai(n, bot = 0, mode = 'santai') {
   const H = []; for (let i = 0; i < n; i++) H.push(await orang(kode, NAMA[i]))
   H[0].kirim({ t: 'atur', mode }); for (let i = 0; i < bot; i++) H[0].kirim({ t: 'tambahBot' }); H[0].kirim({ t: 'mulai' })
   await sampai(() => H.every(h => h.ruang.status === 'karakter'), 5000, 'pilih karakter'); H.forEach((h, i) => h.kirim({ t: 'karakter', n: i }))
+  await sampai(() => H.every(h => h.ruang.status === 'panduan'), 5000, 'panduan'); H.forEach(h => h.kirim({ t: 'paham' }))
   await sampai(() => H.every(h => h.ruang.status === 'main' && h.meja), 5000, 'main'); await sampai(() => H[0].ruang.hitung === 0, 6000, 'hitung mundur')
   return { kode, kunci, L, H, tutup: () => [L, ...H].forEach(x => x.putus()) }
 }
@@ -46,12 +47,40 @@ const cepat = () => [
     H[0].kirim({ t: 'mulai' }); await sampai(() => H[1].ruang.status === 'karakter'); H[0].kirim({ t: 'karakter', n: 3 }); await sampai(() => H[1].ruang.orang[0].karakter === 3); H[1].kirim({ t: 'karakter', n: 3 }); H[1].kirim({ t: 'karakter', n: 6 }); await tunggu(200); assert.equal(H[1].ruang.orang[1].karakter, null)
     H[0].kirim({ t: 'lobi' }); await sampai(() => H[1].ruang.status === 'lobi'); ;[L, X, lebih, ...H].forEach(x => x.putus())
   }),
+  uji('mode menentukan nyawa, dan power up mengirim sisa jedanya', async () => {
+    for (const [mode, nyawa] of [['santai', 5], ['gelut', 3]]) {
+      const { L, H, tutup } = await mulai(2, 0, mode); assert.equal(H[0].meja.nyawa, nyawa); assert.equal(H[0].meja.mode, mode); assert.equal(L.ruang.cepat, undefined)
+      if (mode === 'santai') {
+        for (let i = 0; i < 3; i++) lapor(H[0], { garis: 4 }); await sampai(() => L.ronde?.pemain[H[0].ruang.aku].cakra === 100, 3000)
+        H[0].kirim({ t: 'skill' }); await sampai(() => L.ronde.pemain[H[0].ruang.aku].jeda > 0, 3000, 'jeda terkirim'); assert.ok(L.ronde.pemain[H[0].ruang.aku].jeda <= 20_000)
+      }
+      tutup()
+    }
+  }),
+  uji('panduan: ronde baru mulai setelah semua pemain menekan Paham, bot tidak ditunggu', async () => {
+    const { kode, kunci } = await buatRuang(), L = sambung(kode, 'layar', kunci); await L.siap
+    const H = []; for (let i = 0; i < 2; i++) H.push(await orang(kode, NAMA[i]))
+    H[0].kirim({ t: 'atur', mode: 'santai' }); H[0].kirim({ t: 'tambahBot' }); H[0].kirim({ t: 'mulai' }); await sampai(() => H.every(h => h.ruang.status === 'karakter'), 5000, 'pilih karakter')
+    H.forEach((h, i) => h.kirim({ t: 'karakter', n: i })); await sampai(() => L.ruang.status === 'panduan', 3000, 'panduan')
+    assert.deepEqual(L.ruang.orang.map(o => !!o.paham), [false, false, true])
+    H[0].kirim({ t: 'paham' }); await tunggu(400); assert.equal(L.ruang.status, 'panduan'); assert.equal(L.ruang.orang[0].paham, true)
+    H[1].kirim({ t: 'paham' }); await sampai(() => H.every(h => h.ruang.status === 'main' && h.meja), 3000, 'main')
+    assert.ok(H[0].ruang.hitung > 2000 && H[0].ruang.hitung <= 3000, 'hitung mundur 3 detik: ' + H[0].ruang.hitung); [L, ...H].forEach(x => x.putus())
+  }),
+  uji('panduan: pemain yang terputus tidak menahan yang lain lebih dari 10 detik', async () => {
+    const { kode, kunci } = await buatRuang(), L = sambung(kode, 'layar', kunci); await L.siap
+    const H = []; for (let i = 0; i < 2; i++) H.push(await orang(kode, NAMA[i]))
+    H[0].kirim({ t: 'mulai' }); await sampai(() => H.every(h => h.ruang.status === 'karakter'), 5000, 'pilih karakter')
+    H.forEach((h, i) => h.kirim({ t: 'karakter', n: i })); await sampai(() => L.ruang.status === 'panduan', 3000, 'panduan')
+    H[1].putus(); H[0].kirim({ t: 'paham' }); await tunggu(2000); assert.equal(L.ruang.status, 'panduan', 'masih ditunggu sebentar')
+    await sampai(() => L.ruang.status === 'main', 12_000, 'jalan tanpa yang terputus'); [L, ...H].forEach(x => x.putus())
+  }),
   uji('lapor lalu kirim: lawan diaba-abakan lalu kena setelah 2 detik; data rusak diabaikan', async () => {
     const { L, H, tutup } = await mulai(2), p = H[0].ruang.aku
     H[0].kirim({ t: 'lapor', l: { meja: { ...H[0].meja, papan: 'abc' }, garis: 1, kombo: 0, pusaka: false } }); H[0].kirim({ t: 'skill', ke: 1 }); H[0].kirim({ t: 'kartu', ke: 1 }); H[0].kirim({ t: 'lapor' }); H[0].kirim(null); await tunggu(300)
     assert.equal(L.ronde.pemain[p].candi, 0); assert.equal(kabar(H[1], 'awas').length + kabar(H[1], 'skill').length, 0)
     lapor(H[0], { garis: 2 }); await sampai(() => H[0].aku.simpanan === 2 && L.ronde.pemain[p].candi === 2, 3000, 'garis tercatat')
-    H[0].kirim({ t: 'kirim', ke: 1 }); const awas = await sampai(() => kabar(H[1], 'awas')[0], 3000), kena = await sampai(() => kabar(H[1], 'kena')[0], 5000)
+    H[0].kirim({ t: 'kirim' }); const awas = await sampai(() => kabar(H[1], 'awas')[0], 3000), kena = await sampai(() => kabar(H[1], 'kena')[0], 5000)
     assert.equal(awas.ke, 1); assert.equal(kena.jenis, 'puing'); assert.ok(kena.pada - awas.pada > 1700 && kena.pada - awas.pada < 2700, 'jeda ' + (kena.pada - awas.pada)); assert.ok(kabar(L, 'kena').length >= 1)
     assert.ok(L.ronde.jam > 2000 && L.ronde.sisa < 600_000); tutup()
   }),
@@ -70,6 +99,13 @@ const cepat = () => [
     const b = sambung(kode, 'hp', H[1].kunci); await sampai(() => b.meja && b.ruang?.aku === p && b.ronde, 3000, 'kembali'); assert.equal(b.ruang.orang[p].ada, true); assert.equal(b.meja.papan, B.ronde.pemain[p].papan); assert.equal(b.meja.tiga.length, 3)
     ;[B, b].forEach(x => x.putus()); tutup()
   }),
+  uji('Tukar Sukmo: tawaran hanya ke pemiliknya, lalu meja hidup lagi', async () => {
+    const { L, H, tutup } = await mulai(2), p = H[1].ruang.aku
+    lapor(H[1], { garis: 12 }); await sampai(() => L.ronde.pemain[p].candi === 12, 3000, 'candi tercatat')
+    lapor(H[1], { meja: { gugur: true, nyawa: 0 } }); await sampai(() => H[1].aku.tawar, 3000, 'ditawari')
+    assert.deepEqual([H[1].aku.tawar.nyawa, H[1].aku.tawar.candi], [1, 2]); assert.equal(H[0].aku.tawar, null); assert.equal(H[0].ruang.status, 'main'); assert.equal(L.ronde.pemain[p].tanya, true)
+    H[1].kirim({ t: 'tukar', ya: true }); await sampai(() => H[1].meja.gugur === false && H[1].meja.nyawa === 1, 3000, 'hidup lagi'); await sampai(() => L.ronde.pemain[p].candi === 2 && !L.ronde.pemain[p].gugur, 3000, 'layar tahu'); tutup()
+  }),
   uji('gugur mengakhiri ronde, hasil tersimpan, main lagi memulai ronde baru', async () => {
     const { L, H, tutup } = await mulai(2), p = H[1].ruang.aku, id = H[0].ruang.main
     lapor(H[1], { meja: { gugur: true, nyawa: 0 } }); await sampai(() => H[0].ruang.status === 'selesai', 3000); assert.equal(H[0].ruang.hasil.menang, H[0].ruang.aku); assert.equal(H[0].ruang.hasil.pemain.length, 2); assert.equal(kabar(L, 'usai')[0].menang, H[0].ruang.aku)
@@ -82,8 +118,16 @@ const cepat = () => [
     lapor(H[2], { meja: { gugur: true, nyawa: 0 } }); await sampai(() => L.ronde.pemain[p].gugur, 3000); H[2].kirim({ t: 'arwah', arah: 'kiri' }); H[2].kirim({ t: 'arwah', arah: 'terbang' }); await tunggu(300)
     assert.deepEqual(kabar(L, 'arwah').map(m => [m.p, m.arah]), [[p, 'kiri']]); assert.equal(kabar(H[0], 'arwah').length, 0); tutup()
   }),
+  uji('arwah melewati papan: layar pemilik memberi tahu, hanya HP pemilik papan yang menerima', async () => {
+    const { L, H, tutup } = await mulai(3), p = H[2].ruang.aku, ke = H[0].ruang.aku, lewat = { t: 'hantu', p, ke, x: .5, y: .25 }
+    L.kirim(lewat); await tunggu(150); assert.equal(kabar(H[0], 'hantu').length, 0, 'belum gugur, belum jadi arwah')
+    lapor(H[2], { meja: { gugur: true, nyawa: 0 } }); await sampai(() => L.ronde.pemain[p].gugur, 3000)
+    H[1].kirim(lewat); L.kirim({ ...lewat, x: 'kiri' }); L.kirim({ ...lewat, ke: p }); await tunggu(150); assert.equal(kabar(H[0], 'hantu').length, 0, 'dari HP atau data rusak diabaikan')
+    L.kirim(lewat); L.kirim({ t: 'hantu', p, ke }); await sampai(() => kabar(H[0], 'hantu').length === 2, 2000, 'pemilik papan menerima')
+    assert.deepEqual(kabar(H[0], 'hantu').map(m => [m.p, m.x, m.y]), [[p, .5, .25], [p, undefined, undefined]]); assert.equal(kabar(H[1], 'hantu').length, 0); tutup()
+  }),
   uji('bot bermain dan menyerang sendiri', async () => {
-    const { L, H, tutup } = await mulai(1, 3, 'gelut'); assert.equal(L.ruang.orang.length, 4); assert.equal(new Set(L.ruang.orang.map(o => o.karakter)).size, 4)
+    const { L, H, tutup } = await mulai(1, 3, 'gelut', true); assert.equal(L.ruang.orang.length, 4); assert.equal(new Set(L.ruang.orang.map(o => o.karakter)).size, 4)
     await sampai(() => L.ronde.pemain.slice(0, 4).filter((o, i) => i !== H[0].ruang.aku && /[a-gp]/i.test(o.papan)).length === 3, 9000, 'semua bot menaruh balok'); tutup()
   }),
 ]
