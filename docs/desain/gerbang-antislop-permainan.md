@@ -24,7 +24,7 @@ Cara memeriksa: Chrome tanpa tampilan di laptop, HP 812x375 dan 375x812, TV 1280
 | R-34 tema | LULUS | Satu tema |
 | R-35 dijalankan | LULUS | Uji peramban TV, HP, dan ronde penuh: tanpa galat atau peringatan konsol |
 | R-37 arah desain | LULUS | `rancangan.html` dan `kartu.css` |
-| R-39 semantik dan gerak | LULUS dengan catatan | `lang="id"`, judul, `main`, label isian, nama untuk tombol ikon. Kurangi gerak: penonton diam (diuji), guncangan layar dan joget pemenang berhenti (diperiksa di kode). Gerak penonton tidak punya tombol jeda bila perangkat tidak meminta gerak dikurangi |
+| R-39 semantik dan gerak | BELUM PENUH (tombol jeda) | `lang="id"`, judul, `main`, label isian, nama untuk tombol ikon. Kurangi gerak: penonton diam (diuji), guncangan layar dan joget pemenang berhenti (diperiksa di kode). Gerak penonton berjalan lebih dari 5 detik tanpa tombol jeda bila perangkat tidak meminta gerak dikurangi; dibiarkan karena animasi penonton diminta pengguna, menunggu keputusan pengguna |
 | R-40 kinerja | LULUS | Gambar berukuran tetap, tanpa skrip pihak ketiga. FPS belum diukur |
 
 ## Klik
