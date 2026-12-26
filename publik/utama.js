@@ -157,6 +157,7 @@ addEventListener('pageshow', e => { if (e.persisted) { html = null; tampil() } }
 /** Dipanggil beranda setelah hitungan mundur. Gagal dilempar kembali supaya beranda menampilkannya. */
 async function buat(g) {
   const r = await fetch(g.api, { method: 'POST' }), d = await r.json(); if (!r.ok) throw new Error(d.salah)
+  if (g.id === 'petasan') { simpanan.taruh('petasan:' + d.kode, d.kunci); location.href = g.layar + d.kode; return }
   if (g.id === 'candi') { simpanan.taruh('candi-layar:' + d.kode, d.kunci); location.href = g.layar + d.kode; return }
   simpanan.taruh('layar:' + d.kode, d.kunci); kode = d.kode; history.pushState(null, '', '/layar/' + kode); masuk(); bukaTutorial()
 }

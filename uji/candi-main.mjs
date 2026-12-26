@@ -81,7 +81,7 @@ const BAGIAN_UJI = {
     await tv.klik('#beranda [data-a="putar"]'); await putar(tv)
     // pindah saluran: nama, teks, dan videonya berganti
     const lama = (await video(tv)).src; await tv.klik(kartu(1)); assert.equal(await nama(tv), 'Adu Candi'); assert.equal(await adegan(tv), 'Seret balok di HP, hapus garisnya'); await putar(tv); assert.notEqual((await video(tv)).src, lama); assert.equal(await ditekan(tv), 'false,true,false'); await potret(tv, 'home-candi')
-    await tv.klik(kartu(2)); assert.equal(await nama(tv), 'Bomberman'); assert.equal(await tv.js("document.querySelector('" + ok + "').disabled"), true); assert.equal((await video(tv)).src, ''); await potret(tv, 'home-segera')
+    await tv.klik(kartu(2)); assert.equal(await nama(tv), 'Perang Petasan'); assert.equal(await tv.js("document.querySelector('" + ok + "').disabled"), false); await putar(tv); await potret(tv, 'home-petasan')
     // papan ketik: angka dan panah, fokus ikut kartu dan terlihat
     await tv.tombol('1', 'Digit1'); assert.equal(await nama(tv), 'Ular Tangga Nusantara'); await tv.tombol('ArrowDown'); assert.equal(await nama(tv), 'Adu Candi')
     await tv.js("document.querySelector('" + kartu(1) + "').focus()"); await tv.tombol('ArrowUp'); assert.equal(await tv.js('document.activeElement.dataset.v'), '0'); assert.notEqual(await tv.js('getComputedStyle(document.activeElement).outlineStyle'), 'none', 'fokus tidak tampak')

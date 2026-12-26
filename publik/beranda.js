@@ -6,7 +6,8 @@ export const GAME = [
     adegan: ['Dapat angka 6, bidak masuk papan', 'Kocok dadu dari HP masing-masing', 'Pakai kartu, lempar dua dadu', 'Kartu serang membuat lawan mundur'] },
   { id: 'candi', nama: 'Adu Candi', ket: '2 sampai 5 pemain, susun batu sampai candimu berdiri', sampul: '/adu-candi/sampul.webp', tombol: 'Masuk ruang', api: '/api/candi', layar: '/adu-candi/layar/',
     adegan: ['Seret balok di HP, hapus garisnya', 'Candi semua pemain tumbuh di layar', 'Isi cakra, pakai power up ke lawan', 'Amuk Batara Kala merobohkan candi'] },
-  { id: 'bomber', nama: 'Bomberman', ket: 'Segera hadir' },
+  { id: 'petasan', nama: 'Perang Petasan', ket: '2 sampai 5 pemain, robot terakhir yang bertahan menang', sampul: '/perang-petasan/sampul.webp', tombol: 'Ikut bermain', api: '/api/petasan', layar: '/perang-petasan/?kode=',
+    adegan: ['Taruh petasan, lalu cepat menjauh', 'Ledakan membongkar kotak dan membuka jalan', 'Awas, motor kurir melintasi arena', 'Kena ledakan, nyawa robot berkurang'] },
 ]
 const LAMA = 2.5, KUNCI = 'panduan-home'
 const IKON = { jalan: '<path d="M6 4h4v16H6zM14 4h4v16h-4z"/>', henti: '<path d="M7 4l13 8-13 8z"/>' }
