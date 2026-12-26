@@ -117,7 +117,9 @@ await uji('HP putus lebih dari 5 detik digerakkan bot, kembali dipegang pemain l
   const a2 = await hp(R.kode, 'Ayah', a.kunci); assert.equal(a2.ruang.aku, 0); await tunggu(3500)
   const p = posisi(R.L), n = R.L.kejadian.filter(k => k.i === 0 && k.jenis === 'taruh').length; await tunggu(1200)
   assert.deepEqual(posisi(R.L), p); assert.equal(R.L.kejadian.filter(k => k.i === 0 && k.jenis === 'taruh').length, n)
-  await pegang(a2, p[0] > 7 ? -1 : 1, 0, 300); await pegang(a2, 0, p[1] > 5 ? -1 : 1, 300); assert.notDeepEqual(posisi(R.L), p, 'nomor urut dari nol tidak diterima')
+  // arah mana pun bisa terhalang tumpukan sisa permainan bot: coba empat arah
+  for (const [x, z] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) { await pegang(a2, x, z, 300); if (posisi(R.L).join() !== p.join()) break }
+  assert.notDeepEqual(posisi(R.L), p, 'nomor urut dari nol tidak diterima')
 })
 await uji('HP yang kembali langsung tercatat ada tanpa menyentuh analog', async () => {
   const R = await ruang(['Ayah'], 0), a = R.H[0]; a.bisu = true; await sampai(() => R.L.ruang.orang[0].ada === false, 20000, 'dianggap terputus')
