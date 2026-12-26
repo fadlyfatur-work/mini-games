@@ -8,6 +8,7 @@ import { buatAdegan } from './gambar.js'
 import { buatPemotret, potretWajah } from './potret.js'
 import { ROBOT } from './robot.js'
 import { buatJam } from './sinkron.js'
+import { pasangLayarPenuh } from './alat.js'
 
 const MAKS = 5
 const $ = s => document.querySelector(s)
@@ -17,6 +18,7 @@ const pemotret = buatPemotret(), WAJAH = potretWajah(pemotret); pemotret.tutup()
 const adegan = buatAdegan($('#c')), jam = buatJam()
 
 let koneksi = null, orang = [], fase = null, arena = ARENA[0].id, S = null, hitung = 0, awasMotor = 0
+let beku = null          // saat dijeda: waktu gambar ditahan, sehingga robot dan penonton ikut diam
 
 const status = teks => { $('#status').textContent = teks }
 const tulis = (el, teks) => { if (el.textContent !== teks) el.textContent = teks }
@@ -98,15 +100,18 @@ function tampil() {
   const angka = fase === 'hitung' && hitung > 0; $('#hitung').hidden = !angka; if (angka) tulis($('#hitung'), String(Math.ceil(hitung)))
   const awas = !S || selesai || !main ? '' : awasMotor > sekarang() ? 'Awas, motor kurir!' : bahayaSempit(S).length ? 'Arena menyempit. Menjauh dari tepi!' : ''
   $('#awas').hidden = !awas; tulis($('#awas'), awas)
+  const bisaJeda = fase === 'hitung' || fase === 'main', tadiJeda = !$('#dijeda').hidden
+  $('#jeda').hidden = !bisaJeda; $('#dijeda').hidden = !(bisaJeda && beku !== null)
+  if (tadiJeda !== !$('#dijeda').hidden) (tadiJeda ? $('#jeda') : $('#lanjut')).focus()
   if (!main) lobi()
   else if (selesai) { if (!tadiSelesai) { hasil(); $('#lagi').focus() } }
   else if (S) papan()
 }
 
 function pesan(m) {
-  if (m.t === 'ruang') { orang = m.orang; fase = m.fase; arena = m.arena; if (fase === 'lobi') adegan.arena(arena); if (fase === 'lobi') { S = null; kunciPapan = '' } tampil() }
+  if (m.t === 'ruang') { orang = m.orang; fase = m.fase; arena = m.arena; if (fase === 'lobi') adegan.arena(arena); if (fase === 'lobi') { S = null; kunciPapan = '' } if (fase !== 'hitung' && fase !== 'main') beku = null; tampil() }
   else if (m.t === 'keadaan') {
-    jam.terima(m.w, sekarang()); S = m.S; hitung = m.hitung
+    jam.terima(m.w, sekarang()); S = m.S; hitung = m.hitung; beku = m.jeda ? beku ?? m.w : null
     for (const k of m.kejadian) if (k.jenis === 'abaLewat') awasMotor = sekarang() + 2.5
     adegan.terima(S, m.kejadian, m.w); tampil()
     // untuk uji: yang digambar harus sama dengan potretnya
@@ -142,8 +147,11 @@ $('#bot').onclick = () => koneksi.kirim({ t: 'bot', tambah: true })
 $('#mulai').onclick = () => koneksi.kirim({ t: 'mulai' })
 $('#lagi').onclick = () => { koneksi.kirim({ t: 'lagi' }); koneksi.kirim({ t: 'mulai' }) }
 $('#ke-lobi').onclick = () => koneksi.kirim({ t: 'lagi' })
+$('#jeda').onclick = () => koneksi.kirim({ t: 'jeda', nyala: beku === null })
+$('#lanjut').onclick = () => koneksi.kirim({ t: 'jeda', nyala: false })
+pasangLayarPenuh($('#penuh'))
 
-function putar() { adegan.gambar(jam.kini(sekarang())); requestAnimationFrame(putar) }
+function putar() { adegan.gambar(beku ?? jam.kini(sekarang())); requestAnimationFrame(putar) }
 function ukur() { document.documentElement.style.setProperty('--s', Math.min(innerWidth / 1920, innerHeight / 1080)); adegan.ukur() }
 addEventListener('resize', ukur)
 tetapMenyala(); ukur(); lobi(); requestAnimationFrame(putar); mulai()

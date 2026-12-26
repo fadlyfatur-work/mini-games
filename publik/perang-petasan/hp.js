@@ -1,5 +1,6 @@
 // Halaman HP: bergabung, memilih robot, mengendalikan robot sendiri (dengan prediksi), dan menonton hasil.
 import { kunciUntuk, sambung, simpanan, tetapMenyala } from '/sambungan.js'
+import { pasangLayarPenuh } from './alat.js'
 import { arahLempar, pasangAnalog } from './analog.js'
 import { buatJam, buatPrediksi } from './sinkron.js'
 
@@ -13,7 +14,7 @@ let koneksi = null, kodeRuang = '', namaKu = '', aku = -1, orang = [], fase = nu
 let pergi = false        // sudah menekan keluar: tetap di halaman gabung walau server masih menyimpan kursinya
 let baru = true          // pesan ruang pertama sesudah tersambung
 let mauPilih = false     // di layar hasil sudah menekan "Main lagi"
-let S = null, hitung = 0, terakhir = null, awasMotor = 0, layar = 'gabung'
+let S = null, hitung = 0, jeda = false, beku = null, terakhir = null, awasMotor = 0, layar = 'gabung'
 let D = null, memuat = false, adegan = null, P = null, lalu = 0, berputar = false
 let mau = { x: 0, z: 0 }, terkirim = { x: 0, z: 0 }, no = 0, kirimTerakhir = 0
 let ping = null, koreksi = [], gambarKe = 0, awalFps = 0, fps = 0
@@ -77,7 +78,7 @@ function putar() {
   if (layar === 'main' || layar === 'hasil') {
     kirim()
     if (P) adegan.robot(aku, fase === 'main' ? P.maju(dt) : P.robot())
-    adegan.kameraIkut(aku); adegan.gambar(jam.kini(kini))
+    adegan.kameraIkut(aku); adegan.gambar(beku ?? jam.kini(kini))
   }
   gambarKe++
   if (kini - awalFps >= 1) { fps = Math.round(gambarKe / (kini - awalFps)); gambarKe = 0; awalFps = kini; if (UKUR) tulisUkur() }
@@ -92,6 +93,7 @@ function tulisUkur() {
 function tampil() {
   const punya = S?.R[aku]
   layar = aku < 0 || pergi ? 'gabung' : fase === 'lobi' || (fase === 'hasil' && (mauPilih || !punya)) || !D ? 'pilih' : fase === 'hasil' ? 'hasil' : 'main'
+  $('#dijeda').hidden = !(jeda && layar === 'main')
   $('#gabung').hidden = layar !== 'gabung'; $('#pilih').hidden = layar !== 'pilih'; $('#main').hidden = layar !== 'main'; $('#hasil').hidden = layar !== 'hasil'; $('#ukur').hidden = !UKUR
   const dunia = layar === 'main' || layar === 'hasil', tadi = document.body.classList.contains('dunia')
   document.body.classList.toggle('dunia', dunia); document.body.classList.toggle('bermain', layar === 'main')
@@ -196,18 +198,22 @@ function pesan(m) {
     if (fase !== dulu && fase !== 'hasil') mauPilih = false
     if (fase !== dulu && fase === 'hitung') { P = null; koreksi = [] }
     if (fase === 'lobi') { S = null; P = null; terakhir = null }
+    if (fase !== 'hitung' && fase !== 'main') { jeda = false; beku = null }
     if (aku >= 0) { status(''); muat() } else status('')
     tampil()
   } else if (m.t === 'keadaan') {
     jam.terima(m.w, sekarang()); terakhir = m; S = m.S; hitung = m.hitung
+    if (!!m.jeda !== jeda) { jeda = !!m.jeda; if (jeda) berhenti() }
+    beku = jeda ? beku ?? m.w : null
     for (const k of m.kejadian) if (k.jenis === 'abaLewat') awasMotor = sekarang() + 2.5
     adegan?.terima(S, m.kejadian, m.w)
     const R = S.R[aku]
     if (R && D) {
       const [n, lama] = m.no[aku]
-      if (!P) { P = buatPrediksi(R, (r, mm, dt) => (fase === 'main' && S?.R[aku] ? D.majuRobot(S, aku, r, mm, dt) : r)); no = n }
+      if (!P) { P = buatPrediksi(R, (r, mm, dt) => (fase === 'main' && !jeda && S?.R[aku] ? D.majuRobot(S, aku, r, mm, dt) : r)); no = n }
       else { P.terima(R, n, lama); koreksi.push(P.koreksi()); if (koreksi.length > 40) koreksi.shift() }
     }
+    $('#dijeda').hidden = !(jeda && layar === 'main')
     if (layar === 'main') perbaruiHud(); else tampil()
   } else if (m.t === 'tolak') { if (layar === 'gabung') status(m.sebab); else tulis($('#pilih-pesan'), m.sebab) }
   else if (m.t === 'tutup') {
@@ -232,6 +238,10 @@ function masuk() {
 function tinggalkan() {
   berhenti(); koneksi.kirim({ t: 'keluar' }); pergi = true; namaKu = ''; tampil()
 }
+$('#jeda').onclick = () => koneksi.kirim({ t: 'jeda', nyala: !jeda })
+$('#lanjut').onclick = () => koneksi.kirim({ t: 'jeda', nyala: false })
+// layar penuh sekalian mengunci arah mendatar, bila perangkat mengizinkan
+pasangLayarPenuh($('#penuh'), () => screen.orientation?.lock?.('landscape').catch(() => {}))
 $('#siap').onclick = () => koneksi.kirim({ t: 'siap' })
 $('#keluar').onclick = () => { berhenti(); $('#tanya').returnValue = ''; $('#tanya').showModal() }
 $('#tanya').addEventListener('close', () => { if ($('#tanya').returnValue === 'ya') tinggalkan() })

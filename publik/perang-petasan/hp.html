@@ -46,7 +46,11 @@
     </div>
     <div class="atas-tengah"><p id="waktu" class="waktu plat" role="timer" aria-label="Sisa waktu"></p><p id="awas" class="awas plat" role="status" hidden></p></div>
     <canvas id="peta" class="peta" width="300" height="220" role="img" aria-label="Peta arena"></canvas>
-    <button id="keluar" class="keluar plat" type="button" aria-label="Keluar dari ronde"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M10 4H4v16h6 M15 8l5 4-5 4 M20 12H9"/></svg></button>
+    <div class="alat">
+      <button id="jeda" class="plat" type="button" aria-label="Jeda"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14"/></svg></button>
+      <button id="penuh" class="plat" type="button" aria-label="Layar penuh"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
+      <button id="keluar" class="plat" type="button" aria-label="Keluar dari ronde"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M10 4H4v16h6 M15 8l5 4-5 4 M20 12H9"/></svg></button>
+    </div>
     <div id="gerak" class="analog gerak" tabindex="0" role="application" aria-label="Analog gerak. Di keyboard pakai tombol panah."><i></i><b>gerak</b></div>
     <div id="gugur" class="pita plat" role="status" hidden><h2>Kamu gugur</h2><p>Ganggu yang masih bertahan dari pinggir.</p></div>
     <button id="pisang" class="tbl pisang" type="button" hidden>Lempar kulit pisang</button>
@@ -54,6 +58,7 @@
     <p id="ukur" hidden></p>
   </div>
 
+  <div id="dijeda" class="tirai" hidden><div class="plat" role="dialog" aria-labelledby="dijeda-judul"><h2 id="dijeda-judul">Dijeda</h2><button id="lanjut" class="tbl" type="button">Lanjutkan</button></div></div>
   <div id="putus" class="tirai" hidden><div class="plat" role="alert"><h2>Sambungan terputus</h2><p id="putus-teks"></p><button id="sambung" class="tbl" type="button">Coba sekarang</button></div></div>
   <div id="hasil" class="tirai" hidden><div class="plat"><img id="hasil-wajah" class="wajah" src="data:," alt="" width="220" height="250"><h2 id="hasil-judul"></h2><p id="hasil-ket"></p><button id="lagi" class="tbl" type="button">Main lagi</button><button id="pergi" class="tbl polos" type="button">Keluar ruang</button></div></div>
 </main>

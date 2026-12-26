@@ -82,6 +82,19 @@ await uji('layar memilih arena, dan ronde memakai denahnya', async () => {
   R.H[0].kirim({ t: 'arena', id: 'cfd' }); R.L.kirim({ t: 'arena', id: 'bulan' }); await tunggu(400); assert.equal(R.L.ruang.arena, 'gudang')
   R.L.kirim({ t: 'arena', id: 'cfd' }); await sampai(() => R.L.ruang.arena === 'cfd', 2000, 'ganti arena'); await mulai(R); assert.equal(R.L.keadaan.S.arena, 'cfd')
 })
+await uji('jeda menghentikan ronde; dilanjutkan tanpa masukan lama', async () => {
+  const R = await ruang(['Ayah'], 1); await mulai(R); const a = R.H[0]
+  a.kirim({ t: 'jeda', nyala: true }); await sampai(() => R.L.keadaan.jeda, 2000, 'jeda'); const t = R.L.keadaan.S.t, p = posisi(R.L)
+  await pegang(a, 1, 0, 900); a.kirim({ t: 'petasan', arah: null }); await tunggu(400)
+  assert.equal(R.L.keadaan.S.t, t); assert.deepEqual(posisi(R.L), p); assert.equal(bomMilik(R.L), 0)
+  R.L.kirim({ t: 'jeda', nyala: false }); await sampai(() => !R.L.keadaan.jeda && R.L.keadaan.S.t > t + 0.3, 3000, 'lanjut')
+  assert.deepEqual(posisi(R.L), p); assert.equal(bomMilik(R.L), 0)
+})
+await uji('jeda saat hitung mundur menahan hitungannya', async () => {
+  const R = await ruang(['Ayah'], 1); R.L.kirim({ t: 'mulai' }); await fase(R.L, 'hitung'); R.L.kirim({ t: 'jeda', nyala: true }); await tunggu(4000)
+  assert.equal(R.L.ruang.fase, 'hitung'); assert.ok(R.L.keadaan.hitung > 2, `${R.L.keadaan.hitung}`)
+  R.L.kirim({ t: 'jeda', nyala: false }); await fase(R.L, 'main', 5000)
+})
 await uji('pesan rusak diabaikan', async () => {
   const R = await ruang(['Ayah'], 1), a = R.H[0]; await mulai(R); a.kirim({ t: 'gerak', no: 5, x: 0, z: 0 })
   for (const t of ['bukan json', 'x'.repeat(5000), '{"t":"gerak","no":9,"x":NaN,"z":0}', '{"t":"gerak","no":2,"x":1,"z":0}', 'null', '{"t":"gerak","no":"10","x":1,"z":0}', '{"t":"petasan","arah":"kanan"}', '{"t":"petasan","arah":[1,0,0]}', '{"t":"petasan","arah":[1,1]}', '{"t":"petasan","arah":[null,0]}']) a.mentah(t)

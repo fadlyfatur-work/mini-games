@@ -12,6 +12,7 @@ import type { Env } from '../worker.ts'
 const MAKS = 5, NAMA_MAKS = 12, PESAN_MAKS = 200
 const BASI = 1000           // tanpa masukan baru selama ini, robot dianggap diam (HP terkunci atau pindah aplikasi)
 const DT_MAKS = 0.25        // server yang tersendat tidak boleh membuat robot melompat
+const JEDA_MAKS = 600_000   // jeda terlama sebelum ronde dilanjutkan sendiri (ms)
 const DENYUT_MATI = 12_000  // HP mengirim ping tiap 3 detik; lebih lama dari ini dianggap terputus
 const AMBIL_ALIH = 5000     // HP yang tidak terdengar selama ini di tengah ronde, robotnya dipegang bot
 const ROBOT = ['paket', 'horeg', 'pelari', 'streamer', 'pendaki', 'mancing']
@@ -38,6 +39,7 @@ export class RuangPetasan extends DurableObject<Env> {
   private kejadian: unknown[] = [] // terkumpul sampai siaran berikutnya
   private jam: ReturnType<typeof setInterval> | null = null
   private hitungSampai = 0
+  private jedaSejak = 0            // 0: tidak sedang dijeda
   private dunia = 0                // saat terakhir dunia dimajukan
   private adaTerakhir = ''
 
@@ -99,7 +101,7 @@ export class RuangPetasan extends DurableObject<Env> {
 
   // ---------- ronde ----------
   private keadaan(kejadian: unknown[]) {
-    return { t: 'keadaan', w: Date.now() / 1000, hitung: this.d!.fase === 'hitung' ? Math.max(0, (this.hitungSampai - Date.now()) / 1000) : 0, S: potretRonde(this.S), no: this.K.map(k => [k.no, k.lama]), kejadian }
+    return { t: 'keadaan', w: Date.now() / 1000, jeda: !!this.jedaSejak, hitung: this.d!.fase === 'hitung' ? Math.max(0, (this.hitungSampai - (this.jedaSejak || Date.now())) / 1000) : 0, S: potretRonde(this.S), no: this.K.map(k => [k.no, k.lama]), kejadian }
   }
   private siarkan() {
     const teks = tulis(this.keadaan(this.kejadian)); this.kejadian = []
@@ -134,13 +136,26 @@ export class RuangPetasan extends DurableObject<Env> {
   private jalankan() {
     if (!this.jam) this.jam = setInterval(() => this.detak(), 1000 / DETAK)
   }
+  /** Jeda menahan hitung mundur dan dunia; dilanjutkan tanpa membawa masukan yang tertahan. */
+  private aturJeda(nyala: boolean) {
+    if (nyala === !!this.jedaSejak) return
+    const kini = Date.now()
+    if (nyala) this.jedaSejak = kini
+    else {
+      this.hitungSampai += kini - this.jedaSejak; this.jedaSejak = 0; this.dunia = kini
+      for (const k of this.K) Object.assign(k, { m: diam(), aksi: {}, waktu: kini })
+    }
+    this.siarkan()
+  }
   private detak() {
     const d = this.d!, kini = Date.now()
-    if (d.fase === 'hitung' && kini >= this.hitungSampai) {
+    // tidak ada yang menonton, atau lupa dilanjutkan: ronde jalan lagi supaya selesai dan ruang bisa tidur
+    if (this.jedaSejak && (kini - this.jedaSejak > JEDA_MAKS || (!this.buka('hp').length && !this.buka('layar').length))) this.aturJeda(false)
+    if (d.fase === 'hitung' && !this.jedaSejak && kini >= this.hitungSampai) {
       d.fase = 'main'; this.dunia = kini; for (const k of this.K) k.waktu = kini
       void this.simpan(); this.kabari()
     }
-    if (d.fase === 'main') this.majuDunia(kini)
+    if (d.fase === 'main' && !this.jedaSejak) this.majuDunia(kini)
     if (JSON.stringify(this.orang()) !== this.adaTerakhir) this.kabari()
     if (d.fase === 'main' && this.S.selesai) {
       d.fase = 'hasil'; void this.simpan(); this.kabari(); this.siarkan()
@@ -167,6 +182,8 @@ export class RuangPetasan extends DurableObject<Env> {
       else return
     } else if (m.t === 'arena' && d.fase === 'lobi' && ARENA.includes(m.id as string)) {
       d.arena = m.id as string
+    } else if (m.t === 'jeda' && (d.fase === 'hitung' || d.fase === 'main')) {
+      this.aturJeda(m.nyala === true); return
     } else if (m.t === 'mulai' && d.fase === 'lobi') {
       const ada = this.orang().map(o => o.ada), ikut = d.orang.map((_, i) => i).filter(i => ada[i])
       if (!ikut.some(i => !d.orang[i].bot) || ikut.length < 2) return this.tolak(ws, 'Perlu paling sedikit 1 pemain dan 2 peserta.')
@@ -174,7 +191,7 @@ export class RuangPetasan extends DurableObject<Env> {
       for (const o of d.orang) o.robot ??= this.robotBebas()
       this.S = buatRonde({ arena: d.arena ?? 'gudang', robot: d.orang.map(o => o.robot), biji: crypto.getRandomValues(new Uint32Array(1))[0], durasi: Number(this.env.PETASAN_DURASI) || RONDE.durasi })
       for (const k of this.K) Object.assign(k, { m: diam(), aksi: {}, ingatan: { acak: pengacak(crypto.getRandomValues(new Uint32Array(1))[0]) }, lama: 0, dengar: Date.now() })
-      this.kejadian = []; this.hitungSampai = Date.now() + RONDE.hitung * 1000; d.fase = 'hitung'
+      this.kejadian = []; this.jedaSejak = 0; this.hitungSampai = Date.now() + RONDE.hitung * 1000; d.fase = 'hitung'
       this.jalankan()
     } else if (m.t === 'lagi' && d.fase === 'hasil') {
       const sisa = d.orang.map((_, i) => i).filter(i => !d.orang[i].keluar)
@@ -207,9 +224,11 @@ export class RuangPetasan extends DurableObject<Env> {
     const o = d.orang[i]
     if (m.t === 'gerak' && !santai) {
       const no = m.no; if (typeof no !== 'number' || !Number.isInteger(no) || no <= k.no) return
-      const kini = Date.now(); if (d.fase === 'main') this.majukan(i, kini)
+      const kini = Date.now(); if (d.fase === 'main' && !this.jedaSejak) this.majukan(i, kini)
       Object.assign(k, { m: bersihkan(m), no, lama: 0, terima: kini })
-    } else if (m.t === 'petasan' && d.fase === 'main' && arahSah(m.arah)) k.aksi.petasan = { arah: m.arah ?? null }
+    } else if (m.t === 'jeda' && (d.fase === 'hitung' || d.fase === 'main')) this.aturJeda(m.nyala === true)
+    else if (this.jedaSejak && (m.t === 'petasan' || m.t === 'skill' || m.t === 'pisang')) return
+    else if (m.t === 'petasan' && d.fase === 'main' && arahSah(m.arah)) k.aksi.petasan = { arah: m.arah ?? null }
     else if (m.t === 'skill' && d.fase === 'main') k.aksi.skill = true
     else if (m.t === 'pisang' && d.fase === 'main') k.aksi.pisang = true
     else if (m.t === 'pilih' && santai && ROBOT.includes(m.robot as string)) {
@@ -230,7 +249,7 @@ export class RuangPetasan extends DurableObject<Env> {
     const { jenis, kunci } = this.L(ws); if (jenis !== 'hp') return
     const i = this.kursi(kunci)
     if (i >= 0 && !this.buka('hp').some(w => w !== ws && this.L(w).kunci === kunci)) {
-      if (d.fase === 'main') this.majukan(i, Date.now())
+      if (d.fase === 'main' && !this.jedaSejak) this.majukan(i, Date.now())
       this.K[i].m = diam()
     }
     this.kabari()

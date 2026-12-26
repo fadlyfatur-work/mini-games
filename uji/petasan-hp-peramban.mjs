@@ -48,7 +48,10 @@ try {
   await sentuh('touchStart', [[gx, gy, 1]]); await sentuh('touchMove', [[gx + 60, gy, 1]]); await tunggu(150)
   await sentuh('touchStart', [[gx + 60, gy, 1], [jx, jy, 2]]); await tunggu(120); await sentuh('touchEnd', [[gx + 60, gy, 1]])
   await sampai(() => tv.kejadian.some(k => k.jenis === 'skill' && k.i === aku()), 3000, 'skill jari kedua')
-  await sampai(() => Math.hypot(saya().x - awal.x, saya().z - awal.z) > 0.4, 3000, 'bergerak').catch(e => { throw new Error(`${e.message}: awal ${JSON.stringify(awal)} kini ${JSON.stringify(saya())} petasan ${JSON.stringify(tv.S.bom)} tumpuk ${[1, 2].map(x => tv.S.tumpuk[x])} fase ${tv.ruang.fase}`) })
+  // arah kanan bisa saja terhalang tumpukan: putar analog sampai robot bergerak
+  const geser = () => Math.hypot(saya().x - awal.x, saya().z - awal.z)
+  for (const [ux, uz] of [[60, 0], [0, 60], [-60, 0], [0, -60]]) { if (geser() > 0.4) break; await sentuh('touchMove', [[gx + ux, gy + uz, 1]]); await tunggu(600) }
+  await sampai(() => geser() > 0.4, 2000, 'bergerak')
   await sentuh('touchEnd', [])
   await hp.sampai("document.querySelector('#jurus').disabled", 3000)
   console.log('lolos  gerak sambil menekan skill dengan jari kedua')
@@ -70,6 +73,9 @@ try {
   }
   await hp.klik('#keluar'); await hp.sampai("document.querySelector('#tanya').open"); await hp.tombol('Escape'); await hp.sampai("!document.querySelector('#tanya').open"); console.log('lolos  Escape menutup dialog')
 
+  await hp.klik('#jeda'); await hp.sampai(terlihat('#dijeda'), 3000); const beku = tv.S.t; await foto('jeda'); await tunggu(800); assert.equal(tv.S.t, beku)
+  await hp.klik('#lanjut'); await hp.sampai(`!${terlihat('#dijeda')}`, 3000); await sampai(() => tv.S.t > beku, 3000, 'lanjut'); console.log('lolos  jeda dan lanjutkan dari HP')
+  await hp.klik('#penuh'); await hp.sampai('!!document.fullscreenElement', 4000); await hp.klik('#penuh'); await hp.sampai('!document.fullscreenElement', 4000); console.log('lolos  layar penuh')
   await hp.klik('#keluar'); await hp.sampai("document.querySelector('#tanya').open"); await foto('tanya-keluar')
   await hp.klik('#tanya button[value=tetap]'); await hp.sampai("!document.querySelector('#tanya').open")
 

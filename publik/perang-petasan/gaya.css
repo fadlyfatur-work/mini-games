@@ -44,5 +44,10 @@ button:not(:disabled):hover { filter: brightness(1.06) } button:not(:disabled):a
 .hasil li { display: flex; gap: 18px; align-items: center; font-size: 30px; background: #FFFDF5; border-radius: 16px; padding: 10px 18px 10px 12px; box-shadow: 0 0 0 4px var(--garis-tinta) }
 .hasil li .wajah { width: 56px; height: 56px } .hasil li span:last-child { margin-left: auto; white-space: nowrap }
 .hasil .aksi { grid-column: 1 / -1; display: flex; justify-content: center; gap: 28px }
+.alat { position: absolute; right: 24px; bottom: 24px; z-index: 3; display: flex; gap: 18px }
+.alat button { width: 76px; height: 76px; display: grid; place-items: center; padding: 0; border: 0; color: var(--tinta); cursor: pointer } .alat svg { width: 36px; height: 36px }
+#ui:has(#lobi:not([hidden])) .alat { top: 76px; bottom: auto; right: 96px }
+.tirai { position: absolute; inset: 0; z-index: 2; display: grid; place-items: center; background: rgba(20, 14, 10, .55) }
+.tirai .plat { display: grid; gap: 32px; justify-items: center; padding: 48px 96px 56px } .tirai h2 { font-size: 80px }
 .sambungan { position: absolute; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 2; font-size: 30px; padding: 14px 30px 20px; white-space: nowrap; background: var(--emas) }
 @media (prefers-reduced-motion: reduce) { button:not(:disabled):active { translate: none } }
