@@ -1,6 +1,7 @@
 // Keadaan satu ronde dan urutan satu detaknya. Tanpa jaringan, jam nyata, dan angka acak saat main:
 // semua yang acak ditentukan dari `biji` saat ronde dibuat, supaya server, bot, dan uji mendapat hasil yang sama.
-import { gerak, KEBAL_SESUDAH, KERUSAKAN, kosongAwal, LAJU, LEBAR, muncul, pagar, RADIUS, rantai, SUMBU, TINGGI } from './aturan.js'
+import { jalanTepi, kurangi, langkahAkhir, lemparPisang, periksaSelesai, susunLewat, tertutup } from './akhir.js'
+import { gerak, KEBAL_SESUDAH, kosongAwal, LAJU, LEBAR, muncul, pagar, RADIUS, rantai, SUMBU, TINGGI } from './aturan.js'
 import { pengacak } from './acak.js'
 import { ambil, bagiIsi } from './bekal.js'
 import { batalPulih, jedaAwal, langkahSkill, pakaiSkill } from './skill.js'
@@ -23,7 +24,7 @@ export function buatRonde({ arena = 'gudang', biji = 7, robot, durasi = RONDE.du
   const tumpuk = susunTumpukan(arena, biji)
   return {
     arena, t: 0, durasi, selesai: null, sempit: 0, nomor: 0,
-    tumpuk, isi: bagiIsi(tumpuk, biji), item: [], bom: [], tameng: [], klon: [], pisang: [], lewat: [],
+    tumpuk, isi: bagiIsi(tumpuk, biji), item: [], bom: [], tameng: [], klon: [], pisang: [], lewat: susunLewat(arena, biji, durasi),
     R: robot.map((nama, i) => ({ robot: nama, ...muncul(i), hp: RONDE.hp, hidup: true, bawa: 1, jangkauan: 2, sepatu: 0, tendang: false, armor: false,
       kebal: 0, lambat: 0, kunci: 0, lari: 0, pulih: 0, aba: null, jeda: jedaAwal(nama), kena: 0, pisangJeda: 0 })),
   }
@@ -37,12 +38,12 @@ const menindih = (r, kx, kz) => Math.hypot(r.x - Math.min(kx + 1, Math.max(kx, r
 const adaBom = (S, kx, kz) => S.bom.some(b => diKotak(b, kx, kz))
 const adaTameng = (S, kx, kz) => S.tameng.some(t => t.kx === kx && t.kz === kz)
 /** Kotak yang tidak bisa ditempati petasan atau kotak tameng. */
-export const terisi = (S, kx, kz) => pagar(kx, kz, S.arena) || !!S.tumpuk[kz * LEBAR + kx] || adaTameng(S, kx, kz) || adaBom(S, kx, kz)
+export const terisi = (S, kx, kz) => pagar(kx, kz, S.arena) || tertutup(S, kx, kz) || !!S.tumpuk[kz * LEBAR + kx] || adaTameng(S, kx, kz) || adaBom(S, kx, kz)
 
-/** Kotak yang menahan robot i. Petasan yang sedang ditindih tidak menahan, supaya selalu bisa keluar. */
-export function padat(S, i) {
+/** Kotak yang menahan robot i di posisi r. Petasan yang sedang ditindih tidak menahan, supaya selalu bisa keluar. */
+export function padat(S, i, r = S.R[i]) {
   const R = S.R[i]
-  return (kx, kz) => pagar(kx, kz, S.arena) || !!S.tumpuk[kz * LEBAR + kx] || adaTameng(S, kx, kz) || (R.lari <= 0 && adaBom(S, kx, kz) && !menindih(R, kx, kz))
+  return (kx, kz) => pagar(kx, kz, S.arena) || tertutup(S, kx, kz) || !!S.tumpuk[kz * LEBAR + kx] || adaTameng(S, kx, kz) || (R.lari <= 0 && adaBom(S, kx, kz) && !menindih(r, kx, kz))
 }
 /** Kotak per detik; 0 berarti tidak bisa digerakkan. */
 export function laju(S, i) {
@@ -50,12 +51,18 @@ export function laju(S, i) {
   if (!R.hidup || R.kunci > 0) return 0
   return LAJU * (1 + 0.1 * R.sepatu) * (R.lambat > 0 ? 0.6 : 1) * (R.lari > 0 ? 1.6 : 1)
 }
-export function jalankanRobot(S, i, m, dt, K = []) {
+/** Posisi r milik robot i sesudah dt detik. Tidak mengubah apa pun, jadi juga dipakai HP untuk memprediksi. */
+export function majuRobot(S, i, r, m, dt) {
+  if (!S.R[i].hidup) return jalanTepi(r, m, dt)
   const v = laju(S, i)
-  if (!v) return
-  if (m?.x || m?.z) batalPulih(S, i, K)
-  tendang(S, i, m, K)
-  Object.assign(S.R[i], gerak(S.R[i], m, dt, S.arena, { padat: padat(S, i), laju: v }))
+  return v ? gerak(r, m, dt, S.arena, { padat: padat(S, i, r), laju: v }) : { x: r.x, z: r.z, hadap: r.hadap }
+}
+export function jalankanRobot(S, i, m, dt, K = []) {
+  if (laju(S, i)) {
+    if (m?.x || m?.z) batalPulih(S, i, K)
+    tendang(S, i, m, K)
+  }
+  Object.assign(S.R[i], majuRobot(S, i, S.R[i], m, dt))
 }
 
 /** Robot ber-item tendang yang mendorong petasan di depannya membuatnya meluncur, bila masih ada ruang. */
@@ -69,7 +76,7 @@ function tendang(S, i, m, K) {
   b.luncur = [dx, dz]; K.push({ jenis: 'tendang', i })
 }
 /** Kotak yang menghentikan petasan meluncur: benda padat, petasan lain, atau robot. */
-const buntu = (S, kx, kz, bom) => pagar(kx, kz, S.arena) || !!S.tumpuk[kz * LEBAR + kx] || adaTameng(S, kx, kz)
+const buntu = (S, kx, kz, bom) => pagar(kx, kz, S.arena) || tertutup(S, kx, kz) || !!S.tumpuk[kz * LEBAR + kx] || adaTameng(S, kx, kz)
   || S.bom.some(b => b !== bom && diKotak(b, kx, kz)) || S.R.some(R => R.hidup && Math.floor(R.x) === kx && Math.floor(R.z) === kz)
 
 function luncur(S, dt) {
@@ -101,11 +108,7 @@ export function lukai(S, i, pemilik, K) {
   const R = S.R[i]
   if (!R.hidup || R.kebal > 0 || R.lari > 0) return
   if (R.armor) { R.armor = false; R.kebal = KEBAL_SESUDAH; K.push({ jenis: 'armor', i }); return }
-  R.hp = Math.max(0, R.hp - KERUSAKAN); R.kebal = KEBAL_SESUDAH
-  if (pemilik !== i && S.R[pemilik]) S.R[pemilik].kena++
-  K.push({ jenis: 'kena', i, hp: R.hp })
-  batalPulih(S, i, K)
-  if (!R.hp) { R.hidup = false; K.push({ jenis: 'gugur', i }) }
+  kurangi(S, i, pemilik, K)
 }
 
 /** Semua petasan yang habis pada detak ini beserta yang tersulut, dihitung terhadap arena sebelum ledakan pertama. */
@@ -115,7 +118,7 @@ function ledakkan(S, K) {
   const petak = S.bom.map(b => ({ kx: Math.floor(b.x), kz: Math.floor(b.z), jangkauan: b.jangkauan }))
   const isi = (x, z) => (S.tumpuk[z * LEBAR + x] ? 'tumpuk' : adaTameng(S, x, z) ? 'tameng' : null)
   const kena = new Set(), api = new Map(), hancur = []
-  for (const awal of habis) for (const h of rantai(petak, awal, isi, S.arena)) {
+  for (const awal of habis) for (const h of rantai(petak, awal, isi, S.arena, (x, z) => tertutup(S, x, z))) {
     if (kena.has(h.i)) continue
     kena.add(h.i)
     const pemilik = S.bom[h.i].pemilik
@@ -148,10 +151,13 @@ export function langkahDunia(S, aksi, dt) {
     const a = aksi?.[i]
     if (R.hidup && a?.petasan && R.kunci <= 0 && R.lari <= 0) pasangPetasan(S, i, a.petasan.arah ?? null, K)
     if (a?.skill) pakaiSkill(S, i, K)
+    if (a?.pisang) lemparPisang(S, i, K, terisi)
   })
   langkahSkill(S, dt, K)
   luncur(S, dt)
   ledakkan(S, K)
+  langkahAkhir(S, K, { terisi, buntu })
   S.R.forEach((_, i) => ambil(S, i, K))
+  periksaSelesai(S, K)
   return K
 }

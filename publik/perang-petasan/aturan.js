@@ -114,21 +114,21 @@ export function gerak(r, m, dt, arena, { padat = (kx, kz) => pagar(kx, kz, arena
 export const SUMBU = 3, KERUSAKAN = 35, KEBAL_SESUDAH = 2, JEDA_RANTAI = 0.12   // detik, kecuali KERUSAKAN (HP)
 const ARAH = [['x', 1, 0], ['x', -1, 0], ['z', 0, 1], ['z', 0, -1]]
 /** Kotak yang kena ledakan berbentuk + di (kx, kz). isi(kx, kz) memberi jenis benda yang bisa hancur di kotak itu, atau kosong. */
-export function ledakan(kx, kz, jangkauan, isi, arena) {
+export function ledakan(kx, kz, jangkauan, isi, arena, tutup) {
   const petak = [{ kx, kz, jarak: 0, arah: 'x' }], hancur = []
   for (const [arah, dx, dz] of ARAH) for (let j = 1; j <= jangkauan; j++) {
     const x = kx + dx * j, z = kz + dz * j
-    if (pagar(x, z, arena)) break
+    if (pagar(x, z, arena) || tutup?.(x, z)) break
     petak.push({ kx: x, kz: z, jarak: j, arah })
     const jenis = isi(x, z); if (jenis) { hancur.push({ kx: x, kz: z, jarak: j, jenis }); break }
   }
   return { petak, hancur }
 }
 /** Urutan ledakan berantai mulai dari petasan[pemicu]. Semua dihitung terhadap arena sebelum ledakan pertama, jadi api tidak menembus tumpukan yang baru hancur. */
-export function rantai(petasan, pemicu, isi, arena) {
+export function rantai(petasan, pemicu, isi, arena, tutup) {
   const antre = [pemicu], hasil = []
   for (let n = 0, t = [0]; n < antre.length; n++) {
-    const i = antre[n], b = petasan[i], h = ledakan(b.kx, b.kz, b.jangkauan, isi, arena); hasil.push({ i, t: t[n], ...h })
+    const i = antre[n], b = petasan[i], h = ledakan(b.kx, b.kz, b.jangkauan, isi, arena, tutup); hasil.push({ i, t: t[n], ...h })
     petasan.forEach((c, j) => { if (!antre.includes(j) && h.petak.some(p => p.kx === c.kx && p.kz === c.kz)) { antre.push(j); t.push(t[n] + JEDA_RANTAI) } })
   }
   return hasil
