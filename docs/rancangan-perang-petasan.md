@@ -129,7 +129,7 @@ Item HP sengaja lebih kecil daripada skill Pendaki.
 | Si Paket | badan besar | roda tank, tas paket | Kotak tameng | 12 detik |
 | DJ Horeg | paling besar | dada berisi speaker | Gelombang suara | 14 detik |
 | Si Pelari | kurus, tinggi | kaki per, ikat kepala | Lari kebal | 24 detik |
-| Streamer Game | kepala besar | headset raksasa, visor berisi emoji | Klon hologram | 14 detik |
+| Si Gamer | kepala besar | headset raksasa, visor berisi emoji | Klon hologram | 14 detik |
 | Pendaki Healing | kecil, beban tinggi | carrier menjulang, lentera | Healing | 20 detik |
 | Mancing Mania | gempal, pendek | topi lebar, joran di punggung | Tarik pancing | 15 detik |
 
@@ -260,7 +260,7 @@ Semua gerakan ada di `publik/perang-petasan/animasi.js` (sikap robot) dan `efek-
 - Umum: diam, jalan, taruh, lempar, tendang, ambil item, kena ledakan, lambat, ditarik, terpeleset, gugur, lempar pisang, menang.
 - Skill: kotak tameng dilempar dari tas lalu berdiri; speaker DJ Horeg menghentak sesudah aba-aba 0,5 detik; Si Pelari condong dengan bayangan susul; klon hologram berlari lalu bertukar tempat; Pendaki duduk dengan lingkaran pengisi 2 detik; joran diayun sesudah aba-aba 0,4 detik.
 - Usulan untuk aturan main (belum diputuskan): animasi hanya tampilan. Perintah berlaku seketika di server, animasi mengikuti, supaya tombol tidak terasa terlambat.
-- Menang, khas tiap robot: Si Paket juggling paket; DJ Horeg nge-DJ di lantai disko; Si Pelari lari memutar lalu angkat piala; Streamer joget bareng dua hologramnya; Pendaki berdiri di puncak dengan bendera; Mancing Mania mengangkat ikan raksasa.
+- Menang, khas tiap robot: Si Paket juggling paket; DJ Horeg nge-DJ di lantai disko; Si Pelari lari memutar lalu angkat piala; Si Gamer joget bareng dua hologramnya; Pendaki berdiri di puncak dengan bendera; Mancing Mania mengangkat ikan raksasa.
 - Adegan ledakan (`adegan-ledak.js`, `efek-ledak.js`): sumbu 3 detik, api tertahan pagar dan tumpukan, ledakan berantai, kena lalu kebal, gugur, armor, kotak tameng, klon pecah, healing batal.
 - Aturan jangkauan dan rantai sudah ditulis di `aturan.js` (`ledakan`, `rantai`) dan diuji di `uji/petasan-ledakan.test.ts`. Dua angka masih usulan: jeda antar ledakan berantai 0,12 detik, dan seluruh rantai dihitung terhadap arena sebelum ledakan pertama (api tidak menembus tumpukan yang baru hancur).
 - Kena ledakan: bagian depan badan robot berjelaga, memudar di detik terakhir, hilang sesudah 5 detik (`kuatJelaga`).

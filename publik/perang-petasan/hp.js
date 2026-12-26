@@ -62,9 +62,9 @@ async function muat() {
   if (memuat || D) return
   memuat = true; tulis($('#pilih-pesan'), 'Memuat arena...')
   try {
-    const [g, p, r, a, l] = await Promise.all(['./gambar.js', './potret.js', './ronde.js', './aturan.js', './akhir.js'].map(m => import(m)))
+    const [g, p, r, a, l, { ROBOT }] = await Promise.all(['./gambar.js', './potret.js', './ronde.js', './aturan.js', './akhir.js', './robot.js'].map(m => import(m)))
     const pemotret = p.buatPemotret()
-    D = { ...a, ...l, majuRobot: r.majuRobot, JURUS: p.JURUS, ikonJurus: p.ikonJurus, wajah: p.potretWajah(pemotret), bekal: p.potretBekal(pemotret), warna: {} }
+    D = { ...a, ...l, ROBOT, majuRobot: r.majuRobot, JURUS: p.JURUS, ikonJurus: p.ikonJurus, wajah: p.potretWajah(pemotret), bekal: p.potretBekal(pemotret), warna: {} }
     $('#bom').src = p.potretPetasan(pemotret); pemotret.tutup()
     adegan = g.buatAdegan($('#c'), { ringan: true }); new ResizeObserver(() => adegan.ukur()).observe($('#c'))
     if (terakhir) adegan.terima(terakhir.S, [], terakhir.w)
@@ -111,7 +111,7 @@ function buatDaftar() {
     b.style.setProperty('--w', adegan.warna(id))
     const img = document.createElement('img'); img.className = 'wajah'; img.src = D.wajah[id]; img.alt = ''; img.width = 220; img.height = 250
     const teks = document.createElement('span'), nama = document.createElement('span'), ket = document.createElement('small')
-    nama.textContent = id[0].toUpperCase() + id.slice(1); teks.append(nama, ket); b.append(img, teks)
+    nama.textContent = D.ROBOT.find(r => r.id === id).nama; teks.append(nama, ket); b.append(img, teks)
     b.onclick = () => koneksi.kirim({ t: 'pilih', robot: id })
     return b
   }))

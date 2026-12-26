@@ -5,7 +5,7 @@ export const ROBOT = [
   { id: 'paket', nama: 'Si Paket', skill: 'Kotak tameng', warna: '#EE8A2B' },
   { id: 'horeg', nama: 'DJ Horeg', skill: 'Gelombang suara', warna: '#7347CF' },
   { id: 'pelari', nama: 'Si Pelari', skill: 'Lari kebal', warna: '#E5433D' },
-  { id: 'streamer', nama: 'Streamer Game', skill: 'Klon hologram', warna: '#15AFA4' },
+  { id: 'streamer', nama: 'Si Gamer', skill: 'Klon hologram', warna: '#15AFA4' },
   { id: 'pendaki', nama: 'Pendaki Healing', skill: 'Healing', warna: '#3F9E58' },
   { id: 'mancing', nama: 'Mancing Mania', skill: 'Tarik pancing', warna: '#2F72BF' },
 ]
