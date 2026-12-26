@@ -13,7 +13,7 @@ const PILIH_HILANG = 10_000, RUANG_BASI = 6 * 3600_000, JEDA_CHAT = 5000, JUMLAH
 const ARAH = ['atas', 'bawah', 'kiri', 'kanan']
 
 type Orang = { kunci: string; nama: string; karakter: number | null; sinyal: number; masuk?: number; keluar?: boolean; bot?: boolean; paham?: boolean }
-type Data = { kode: string; kunciLayar: string; status: 'lobi' | 'karakter' | 'panduan' | 'main' | 'selesai'; orang: Orang[]; mode: Mode; main: string | null; pilihSampai: number; hasil: { menang: number | 'seri'; pemain: { candi: number; gugur: boolean }[] } | null }
+type Data = { kode: string; kunciLayar: string; status: 'lobi' | 'karakter' | 'panduan' | 'main' | 'selesai'; orang: Orang[]; mode: Mode; main: string | null; pilihSampai: number; jeda?: boolean; hasil: { menang: number | 'seri'; pemain: { candi: number; gugur: boolean }[] } | null }
 type Lampiran = { jenis: 'layar' | 'hp'; kunci: string; sejak: number }
 
 export class RuangCandi extends DurableObject<Env> {
@@ -79,14 +79,19 @@ export class RuangCandi extends DurableObject<Env> {
   /** Keadaan ruang untuk semua. Kunci pemain tidak pernah ikut terkirim. */
   private kabari() {
     const d = this.d; if (!d) return
-    const isi = { t: 'ruang', kode: d.kode, status: d.status, mode: d.mode, main: d.main, ketua: this.ketua(), hasil: d.hasil, hitung: this.r ? Math.max(0, this.mulaiPada - Date.now()) : 0, adaLayar: this.layar().length > 0, orang: d.orang.map((o, i) => ({ nama: o.nama, karakter: o.karakter, paham: !!o.paham, sinyal: o.sinyal, ada: !!o.bot || !!this.wsOrang(i), keluar: !!o.keluar, bot: !!o.bot })) }
+    const isi = { t: 'ruang', kode: d.kode, status: d.status, mode: d.mode, main: d.main, ketua: this.ketua(), hasil: d.hasil, jeda: !!d.jeda, hitung: this.r && !d.jeda ? Math.max(0, this.mulaiPada - Date.now()) : 0, adaLayar: this.layar().length > 0, orang: d.orang.map((o, i) => ({ nama: o.nama, karakter: o.karakter, paham: !!o.paham, sinyal: o.sinyal, ada: !!o.bot || !!this.wsOrang(i), keluar: !!o.keluar, bot: !!o.bot })) }
     for (const w of this.layar()) this.kirim(w, { ...isi, tuan: this.L(w).kunci === d.kunciLayar })
     for (const w of this.hp()) this.kirim(w, { ...isi, aku: d.orang.findIndex(o => o.kunci === this.L(w).kunci) })
   }
   /** Keadaan ronde yang boleh dilihat semua orang: isi kartu tidak ikut. */
   private keadaan() {
     const r = this.r!
-    return { t: 'ronde', main: this.d!.main, mode: r.mode, jam: r.jam, sisa: RONDE - r.jam, beku: r.beku, genderang: r.genderang, target: r.target, mahkota: r.mahkota(), pemain: r.pemain.map(o => ({ tanya: o.sukma > 0, candi: o.candi, cakra: o.cakra, simpanan: o.simpanan, roboh: o.roboh, jeda: o.jeda, papan: o.meja.papan, nyawa: o.meja.nyawa, gugur: o.meja.gugur, perisai: o.perisai, kebal: o.kebal, adaKartu: !!o.kartu, antre: o.antre.map(({ sisa, dari, jenis, n, roboh }) => ({ sisa, dari, jenis, n, roboh })) })) }
+    return { t: 'ronde', tinggalBot: this.tinggalBot(), main: this.d!.main, mode: r.mode, jam: r.jam, sisa: RONDE - r.jam, beku: r.beku, genderang: r.genderang, target: r.target, mahkota: r.mahkota(), pemain: r.pemain.map(o => ({ tanya: o.sukma > 0, candi: o.candi, cakra: o.cakra, simpanan: o.simpanan, roboh: o.roboh, jeda: o.jeda, papan: o.meja.papan, nyawa: o.meja.nyawa, gugur: o.meja.gugur, perisai: o.perisai, kebal: o.kebal, adaKartu: !!o.kartu, antre: o.antre.map(({ sisa, dari, jenis, n, roboh }) => ({ sisa, dari, jenis, n, roboh })) })) }
+  }
+  /** Semua orang sudah gugur atau keluar, jadi yang masih bermain hanya bot. */
+  private tinggalBot() {
+    const r = this.r!, H = [...r.pemain.keys()].filter(i => !r.pemain[i].meja.gugur)
+    return H.length > 0 && H.every(i => this.d!.orang[i].bot || this.d!.orang[i].keluar) && !r.pemain.some(o => o.sukma)
   }
   /** Bagian milik satu HP. Meja hanya disertakan bila server yang mengubahnya, atau HP baru tersambung. */
   private kirimAku(ws: WebSocket, meja = false) {
@@ -109,7 +114,7 @@ export class RuangCandi extends DurableObject<Env> {
       if (m.t === 'paham' && d.status === 'panduan') { d.orang[i].paham = true; return this.periksaKarakter() }
       if (m.t === 'keluar' && d.status === 'main') { d.orang[i].keluar = true; this.simpan(); ws.close(4001, 'keluar'); return this.pergi(ws) }
       if (m.t === 'keluar' && (d.status === 'lobi' || d.status === 'karakter' || d.status === 'panduan')) { d.orang.splice(i, 1); if (!this.cukup()) d.status = 'lobi'; return this.periksaKarakter() }
-      if (d.status === 'main' && this.r) return this.aksi(ws, i, m)
+      if (d.status === 'main' && this.r && m.t !== 'lanjutkan') return this.aksi(ws, i, m)   // ketua melanjutkan jeda dari HP
     }
     if (!atur) return
     // layar memberi tahu papan mana yang sedang dilewati arwah; diteruskan hanya ke HP pemilik papan itu
@@ -129,7 +134,10 @@ export class RuangCandi extends DurableObject<Env> {
       d.orang = d.orang.filter((o, k) => o.bot || this.wsOrang(k)); if (!this.cukup()) { this.simpan(); return this.kabari() }
       d.status = 'karakter'; for (const o of d.orang) o.karakter = null; this.simpan(); return this.kabari()
     }
-    if (m.t === 'lobi' && (d.status === 'karakter' || d.status === 'panduan' || d.status === 'selesai')) { this.keLobi(); this.simpan(); this.kabari(); return this.jadwalkan() }
+    if ((m.t === 'lobi' && (d.status === 'karakter' || d.status === 'panduan' || d.status === 'selesai')) || (m.t === 'akhiri' && d.status === 'main')) { this.keLobi(); this.simpan(); this.kabari(); return this.jadwalkan() }
+    if (m.t === 'jeda' && d.status === 'main' && this.r && !d.jeda) { this.detak(); if (d.main && this.r.menang === null) { d.jeda = true; this.simpan(); this.kabari() } return }
+    if (m.t === 'lanjutkan' && d.status === 'main' && this.r && d.jeda) return this.lanjutkan()
+    if (m.t === 'pemenang' && d.status === 'main' && this.r && !d.jeda) { this.detak(); if (this.r.menang === null && this.tinggalBot()) this.sebar(this.r.selesaikan()); return }
     if (m.t === 'lagi' && d.status === 'selesai') { d.orang = d.orang.filter(o => !o.keluar); if (!this.cukup()) { this.keLobi(); this.simpan(); this.kabari(); return this.jadwalkan() } return this.mulaiMain() }
   }
   async webSocketClose(ws: WebSocket) { await this.pergi(ws) }
@@ -182,14 +190,20 @@ export class RuangCandi extends DurableObject<Env> {
   }
   private keLobi() {
     const d = this.d!; this.berhenti(); this.r = null
-    d.status = 'lobi'; d.main = d.hasil = null; d.pilihSampai = 0; d.orang = d.orang.filter(o => !o.keluar)
+    d.status = 'lobi'; d.main = d.hasil = null; d.jeda = false; d.pilihSampai = 0; d.orang = d.orang.filter(o => !o.keluar)
   }
 
   // ---------- ronde ----------
+  /** Lanjut setelah jeda: hitungan mundur lagi, jam ronde baru berjalan sesudahnya. */
+  private lanjutkan() {
+    this.d!.jeda = false; this.mulaiPada = this.sejak = Date.now() + HITUNG_MUNDUR; this.hitungSelesai = false
+    this.simpan(); this.kabari(); this.semua(this.keadaan()); for (const w of this.hp()) this.kirimAku(w, true)
+  }
   private async mulaiMain() {
     const d = this.d!; this.berhenti()
-    d.status = 'main'; d.hasil = null; d.pilihSampai = 0; d.main = crypto.randomUUID()
+    d.status = 'main'; d.jeda = false; d.hasil = null; d.pilihSampai = 0; d.main = crypto.randomUUID()
     this.r = new Ronde({ mode: d.mode, tokoh: d.orang.map(o => TOKOH[o.karakter!]), biji: crypto.getRandomValues(new Uint32Array(1))[0] })
+    this.r.bisaDitahan = i => !this.diwakili(i, Date.now())
     this.mulaiPada = Date.now() + HITUNG_MUNDUR; this.sejak = this.mulaiPada; this.hitungSelesai = false; this.disiarkan = 0
     this.nanti = d.orang.map(o => o.bot ? jedaBot(Math.random, false, d.mode === 'santai') : 0)
     this.pewaktu = setInterval(() => this.detak(), DETAK)
@@ -201,7 +215,7 @@ export class RuangCandi extends DurableObject<Env> {
   private diwakili(i: number, kini: number) { const o = this.d!.orang[i]; return !!o.bot || !!o.keluar || (!this.wsOrang(i) && kini - (this.putus.get(o.kunci) ?? 0) >= PUTUS_SEBENTAR) }
   /** Majukan jam ronde sampai sekarang, lalu jalankan giliran bot. */
   private detak() {
-    const r = this.r; if (!r || this.d?.status !== 'main') return
+    const r = this.r; if (!r || this.d?.status !== 'main' || this.d.jeda) return
     const kini = Date.now(); if (kini < this.mulaiPada) return
     if (!this.hitungSelesai) { this.hitungSelesai = true; this.kabari() }
     const ms = kini - this.sejak; this.sejak = kini
@@ -236,6 +250,8 @@ export class RuangCandi extends DurableObject<Env> {
   }
   private aksi(ws: WebSocket, i: number, m: { t?: string; [k: string]: unknown }) {
     this.detak(); const r = this.r!; if (this.d!.status !== 'main') return
+    if (m.t === 'usaiSorot') return r.usaiSorot(i)
+    if (this.d!.jeda) { if (m.t === 'lapor') this.kirimAku(ws, true); return }   // laporan yang berpapasan dengan jeda dibatalkan, mejanya dikirim ulang
     if (m.t === 'arwah') { if (r.pemain[i].meja.gugur && ARAH.includes(m.arah as string)) for (const w of this.layar()) this.kirim(w, { t: 'arwah', p: i, arah: m.arah }); return }
     if (Date.now() < this.mulaiPada) return
     const ke = Number.isInteger(m.ke) ? m.ke as number : undefined

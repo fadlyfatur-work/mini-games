@@ -77,6 +77,12 @@ button.mulai:disabled{background:#2b2140;color:#b9abd6}
 
 /* arena */
 #langit{position:absolute;inset:0;width:100%;height:100%}
+#kendali{position:absolute;left:8px;top:8px;z-index:20;display:flex;gap:8px}
+#kendali button{min-height:44px;padding:4px 12px}
+#dijeda{position:absolute;inset:0;z-index:12;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:rgba(26,16,38,.94);text-align:center}
+#dijeda[hidden],#kendali[hidden]{display:none}
+#tanya-akhiri{background:var(--panel);color:var(--gading);border:4px solid var(--tinta);padding:20px;max-width:440px;text-align:center}
+#tanya-akhiri::backdrop{background:rgba(26,16,38,.7)}
 #waktu{position:absolute;left:50%;top:8px;transform:translateX(-50%);padding:6px 16px;background:var(--panel);border:3px solid var(--tinta);font:22px/1.4 var(--judul);color:var(--jingga)}
 .pemain{position:absolute;display:flex;flex-direction:column;gap:4px}
 .nama{display:flex;align-items:center;gap:6px;height:32px;padding:0 8px;background:var(--panel);border:3px solid var(--tinta);white-space:nowrap;overflow:hidden}

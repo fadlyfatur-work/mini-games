@@ -81,7 +81,7 @@ const cepat = () => [
     assert.equal(L.ronde.pemain[p].candi, 0); assert.equal(kabar(H[1], 'awas').length + kabar(H[1], 'skill').length, 0)
     lapor(H[0], { garis: 2 }); await sampai(() => H[0].aku.simpanan === 2 && L.ronde.pemain[p].candi === 2, 3000, 'garis tercatat')
     H[0].kirim({ t: 'kirim' }); const awas = await sampai(() => kabar(H[1], 'awas')[0], 3000), kena = await sampai(() => kabar(H[1], 'kena')[0], 5000)
-    assert.equal(awas.ke, 1); assert.equal(kena.jenis, 'puing'); assert.ok(kena.pada - awas.pada > 1700 && kena.pada - awas.pada < 2700, 'jeda ' + (kena.pada - awas.pada)); assert.ok(kabar(L, 'kena').length >= 1)
+    assert.equal(awas.ke, 1); assert.equal(kena.jenis, 'puing'); assert.ok(kena.pada - awas.pada > 1700 && kena.pada - awas.pada < 2700, 'jeda ' + (kena.pada - awas.pada)); await sampai(() => kabar(L, 'kena').length >= 1, 3000, 'layar utama ikut diberi tahu')
     assert.ok(L.ronde.jam > 2000 && L.ronde.sisa < 600_000); tutup()
   }),
   uji('kartu hanya diketahui pemiliknya; chat dibatasi satu tiap 5 detik', async () => {
@@ -125,6 +125,35 @@ const cepat = () => [
     H[1].kirim(lewat); L.kirim({ ...lewat, x: 'kiri' }); L.kirim({ ...lewat, ke: p }); await tunggu(150); assert.equal(kabar(H[0], 'hantu').length, 0, 'dari HP atau data rusak diabaikan')
     L.kirim(lewat); L.kirim({ t: 'hantu', p, ke }); await sampai(() => kabar(H[0], 'hantu').length === 2, 2000, 'pemilik papan menerima')
     assert.deepEqual(kabar(H[0], 'hantu').map(m => [m.p, m.x, m.y]), [[p, .5, .25], [p, undefined, undefined]]); assert.equal(kabar(H[1], 'hantu').length, 0); tutup()
+  }),
+  uji('jeda: jam dan serangan berhenti, dijeda dari layar tuan, ketua boleh melanjutkan, lanjut dengan hitungan 3 detik', async () => {
+    const { L, H, tutup } = await mulai(2), q = H[1].ruang.aku
+    H[1].kirim({ t: 'jeda' }); await tunggu(200); assert.equal(L.ruang.jeda, false, 'bukan ketua')
+    lapor(H[0], { garis: 2 }); await sampai(() => H[0].aku.simpanan === 2, 3000, 'simpanan'); H[0].kirim({ t: 'kirim' }); await sampai(() => kabar(H[1], 'awas')[0], 3000, 'aba-aba')
+    L.kirim({ t: 'jeda' }); await sampai(() => H[1].ruang.jeda, 3000, 'dijeda'); const jam = L.ronde.jam
+    await tunggu(2800); assert.equal(kabar(H[1], 'kena').length, 0, 'serangan tetap tiba saat jeda')
+    lapor(H[1], { garis: 4 }); await tunggu(300); assert.equal(L.ronde.pemain[q].candi, 0, 'laporan saat jeda diterima')
+    H[0].kirim({ t: 'lanjutkan' }); await sampai(() => !H[1].ruang.jeda && H[1].ruang.hitung > 2000, 3000, 'hitungan mundur')
+    const a = Date.now(), kena = await sampai(() => kabar(H[1], 'kena')[0], 9000, 'tiba setelah lanjut'); assert.ok(kena.pada - a > 2700, 'tiba sebelum hitungan selesai: ' + (kena.pada - a))
+    assert.ok(L.ronde.jam - jam < 3000, 'jam ikut berjalan saat jeda: ' + (L.ronde.jam - jam)); tutup()
+  }),
+  uji('akhiri: dari layar tuan, ronde langsung ditutup ke ruang tunggu', async () => {
+    const { L, H, tutup } = await mulai(2)
+    H[1].kirim({ t: 'akhiri' }); await tunggu(200); assert.equal(L.ruang.status, 'main')
+    L.kirim({ t: 'akhiri' }); await sampai(() => H[1].ruang.status === 'lobi', 3000, 'ruang tunggu'); assert.equal(L.ruang.hasil, null); tutup()
+  }),
+  uji('lihat pemenang: hanya saat yang masih bermain tinggal bot', async () => {
+    const { L, H, tutup } = await mulai(1, 2), saya = H[0].ruang.aku
+    await sampai(() => L.ronde, 3000, 'ronde'); assert.equal(L.ronde.tinggalBot, false); L.kirim({ t: 'pemenang' }); await tunggu(300); assert.equal(L.ruang.status, 'main', 'masih ada orang')
+    lapor(H[0], { meja: { gugur: true, nyawa: 0 } }); await sampai(() => L.ronde.tinggalBot, 3000, 'tinggal bot'); L.kirim({ t: 'pemenang' })
+    await sampai(() => L.ruang.status === 'selesai', 3000, 'hasil'); assert.notEqual(L.ruang.hasil.menang, saya); tutup()
+  }),
+  uji('pop-up menahan serangan susulan sampai HP korban menutupnya', async () => {
+    const { L, H, tutup } = await mulai(2), q = H[1].ruang.aku
+    for (let i = 0; i < 3; i++) lapor(H[1], { garis: 4 }); await sampai(() => L.ronde?.pemain[q].cakra === 100, 3000, 'cakra penuh')
+    H[1].kirim({ t: 'skill' }); await sampai(() => kabar(H[0], 'skill')[0], 3000, 'power up'); H[1].kirim({ t: 'kirim' })
+    await tunggu(3500); assert.equal(kabar(H[0], 'kena').length, 0, 'serangan menembus pop-up')
+    H[0].kirim({ t: 'usaiSorot' }); const a = Date.now(), kena = await sampai(() => kabar(H[0], 'kena')[0], 4000, 'tiba setelah ditutup'); assert.ok(kena.pada - a > 1500 && kena.pada - a < 2800, 'jeda ' + (kena.pada - a)); tutup()
   }),
   uji('bot bermain dan menyerang sendiri', async () => {
     const { L, H, tutup } = await mulai(1, 3, 'gelut', true); assert.equal(L.ruang.orang.length, 4); assert.equal(new Set(L.ruang.orang.map(o => o.karakter)).size, 4)

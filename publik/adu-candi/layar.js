@@ -89,8 +89,18 @@ function bangunArena() {
   $('#papan-papan').replaceChildren(...panel.map(P => P.kotak)); $('#hias').replaceChildren()
 }
 
+/** Jeda, akhiri, dan lihat pemenang hanya di layar tuan rumah. */
+function tampilKendali() {
+  const jeda = !!R.jeda
+  $('#kendali').hidden = !R.tuan; $('#jeda').hidden = jeda
+  $('#pemenang').hidden = jeda || !S?.tinggalBot
+  const d = $('#dijeda'), baru = jeda && d.hidden; d.hidden = !jeda
+  $('#lanjutkan').hidden = !R.tuan; $('#ket-jeda').textContent = R.tuan ? 'Waktu dan papan berhenti. Ketua juga bisa melanjutkan dari HP.' : 'Menunggu permainan dilanjutkan.'
+  if (baru && R.tuan) $('#lanjutkan').focus()
+}
 function tampilArena() {
   if (!S || !panel.length || S.main !== main) return
+  tampilKendali()
   const s = Math.max(0, Math.ceil(S.sisa / 1000)); $('#waktu').textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
   langit(S.jam / RONDE)
   $('#arena').classList.toggle('beku', S.beku > 0)
@@ -220,7 +230,7 @@ function tampil() {
   if (R.status === 'lobi') { layar('lobi'); return tampilLobi() }
   if (R.status === 'karakter' || R.status === 'panduan') { layar('karakter'); return tampilKarakter() }
   if (R.status === 'selesai') { layar('hasil'); return tampilHasil() }
-  layar('arena'); tampilArena()
+  layar('arena'); tampilKendali(); tampilArena()
 }
 function pesan(m) {
   if (m.t === 'tutup') { kon.tutup(); kon = R = S = null; history.replaceState(null, '', '/adu-candi/'); $('#ket-mulai').textContent = 'Ruang tidak ditemukan. Buat ruang baru.'; return tampil() }
@@ -228,7 +238,8 @@ function pesan(m) {
     if (R?.status === 'main' && m.status === 'selesai') suara.bunyi('menang')
     R = m
     if (R.status === 'main' && R.main !== main) { main = R.main; S = null; mulai = performance.now() + R.hitung; bangunArena(); hitungMundur() }
-    if (R.status !== 'main') { main = null; S = null }
+    if (R.status === 'main') mulai = performance.now() + R.hitung   // sesudah jeda hitungannya mulai lagi
+    else { main = null; S = null; $('#tanya-akhiri').close() }
     return tampil()
   }
   if (m.t === 'ronde') { S = m; suara.musik('arena', !!S.genderang); return tampilArena() }
@@ -268,6 +279,12 @@ $('#tambah').onclick = () => kon.kirim({ t: 'tambahBot' })
 $('#mulai-main').onclick = () => kon.kirim({ t: 'mulai' })
 $('#ke-lobi').onclick = $('#hasil-lobi').onclick = () => kon.kirim({ t: 'lobi' })
 $('#lagi').onclick = () => kon.kirim({ t: 'lagi' })
+$('#jeda').onclick = () => kon.kirim({ t: 'jeda' })
+$('#lanjutkan').onclick = () => kon.kirim({ t: 'lanjutkan' })
+$('#pemenang').onclick = () => kon.kirim({ t: 'pemenang' })
+$('#akhiri').onclick = () => $('#tanya-akhiri').showModal()
+$('#batal-akhiri').onclick = () => $('#tanya-akhiri').close()
+$('#ya-akhiri').onclick = () => { $('#tanya-akhiri').close(); kon.kirim({ t: 'akhiri' }) }
 
 $('#tambah').prepend(gambarIkon('robot'))
 $('#barisan').append(...TOKOH.map(t => muka(t, '')))

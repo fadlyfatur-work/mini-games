@@ -21,7 +21,7 @@ function garisTepi(x, w, h) {
 }
 export function gambarTokoh(c, id) {
   c.width = 27; c.height = 29
-  const x = c.getContext('2d'), t = cariTokoh(id), r = (warna, i, j, w = 1, h = 1) => { x.fillStyle = warna; x.fillRect(i, j, w, h) }
+  const x = c.getContext('2d', { willReadFrequently: true }), t = cariTokoh(id), r = (warna, i, j, w = 1, h = 1) => { x.fillStyle = warna; x.fillRect(i, j, w, h) }
   const kulit = id === 'gunadharma' ? '#c98d63' : '#e3a878', hitam = '#2b1c17', emas = '#f6c445', besar = id === 'gajahmada' ? 1 : 0
   x.clearRect(0, 0, c.width, c.height)
   r(kulit, 9, 25, 3, 3); r(kulit, 15, 25, 3, 3)                                   // kaki
@@ -76,7 +76,7 @@ const IKON = {
   santai: [...WAJAH('#f6c445'),['#1a1026',2,5,5,3],['#1a1026',9,5,5,3],['#1a1026',7,5,2,1],['#fff',3,6,1,1],['#fff',10,6,1,1],['#1a1026',5,11,6,1],['#1a1026',4,10,1,1],['#1a1026',11,10,1,1]],
 }
 export function gambarIkon(nama) {
-  const c = kanvas(18, 18), x = c.getContext('2d')
+  const c = kanvas(18, 18), x = c.getContext('2d', { willReadFrequently: true })
   for (const [w, i, j, a, b] of IKON[nama]) { x.fillStyle = w; x.fillRect(i + 1, j + 1, a, b) }
   garisTepi(x, 18, 18); c.setAttribute('aria-hidden', 'true'); return c
 }
@@ -85,7 +85,7 @@ export function gambarIkon(nama) {
 export function gambarCandi(c, tingkat, target = 60) {
   c.width = 34; c.height = 62
   const tinggi = Math.round(tingkat * 60 / target)
-  const x = c.getContext('2d'), penuh = kanvas(34, 62), p = penuh.getContext('2d')
+  const x = c.getContext('2d'), penuh = kanvas(34, 62), p = penuh.getContext('2d', { willReadFrequently: true })
   const r = (warna, lebar, y, h = 1, i = 17 - lebar / 2) => { p.fillStyle = warna; p.fillRect(Math.round(i), 61 - y - h, lebar, h) }
   for (let y = 0; y < 15; y++) r(y % 4 === 3 ? '#8b7f8f' : '#6f6478', y < 5 ? 32 : y < 10 ? 28 : 24, y)
   for (let y = 15; y < 30; y++) r(y % 5 === 4 ? '#8b7f8f' : '#7b7084', 20, y)

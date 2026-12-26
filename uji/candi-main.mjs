@@ -164,9 +164,8 @@ const BAGIAN_UJI = {
     // serangan puing: korban melihat adegan, layar berguncang dan bergetar
     await lapor(a, { garis: 2 }); await a.sampai("document.querySelector('#sasaran').textContent.includes('puing')"); await kosongkan()
     await a.js("[...document.querySelectorAll('#sasaran button')].find(x=>x.textContent === 'Serang').click()")
-    await b.sampai("document.querySelector('#sorot-adegan')?.dataset.nama === 'serangan-puing' && !document.querySelector('#sorot').hidden", 6000)
+    await b.sampai("/puing/.test(document.querySelector('#info').textContent) && /masuk|mengirim/.test(document.querySelector('#info').textContent)", 6000); assert.deepEqual(await b.js("[document.querySelector('#sorot').hidden, document.querySelector('#adegan-hp').hidden, document.querySelector('#info').getBoundingClientRect().top >= document.querySelector('#papan').getBoundingClientRect().bottom]"), [true, true, true], 'puing cukup teks di bawah papan')
     assert.ok(await b.js("document.querySelector('#main').classList.contains('guncang')")); assert.ok(await getaran(b) >= 1); assert.equal(await a.js("document.querySelector('#main').classList.contains('guncang')"), false); await tidur(500); await potret(b, 'hp-kena-puing')
-    await b.klik('#sorot-tutup'); await b.sampai("document.querySelector('#sorot').hidden", 2000)
     // power up lawan: tampil di kedua HP, yang tidak terkena tidak berguncang
     for (let i = 0; i < 3; i++) await lapor(a, { garis: 4 })
     await a.sampai("!document.querySelector('#skill').disabled"); await tidur(2500); await b.js("document.querySelector('#main').classList.remove('guncang'); getaran.length=0")
@@ -420,7 +419,7 @@ const BAGIAN_UJI = {
     await a.js("[...document.querySelectorAll('#sasaran button')].find(x=>x.textContent === 'Serang').click()")
     await b.sampai("/puing dari Kakek Sugeng/i.test(document.querySelector('#info').textContent)", 4000); await satu(b, 'puing datang'); await potret(b, 'baris-puing')
     await satu(a, 'puing dikirim')
-    await b.sampai("/Kena puing/.test(document.querySelector('#info').textContent)", 6000); await satu(b, 'kena puing')
+    await b.sampai("/puing masuk/.test(document.querySelector('#info').textContent)", 6000); await satu(b, 'kena puing')
     bersih(l); bersih(tv); bersih(a); bersih(b)
   },
   // suara: disintesis, TV memutar musik dan efek besar, HP hanya bunyi pendek miliknya, keduanya bisa dibisukan
@@ -533,36 +532,74 @@ const BAGIAN_UJI = {
     for (const h of [a, b]) await h.sampai("!!window.UJI?.siap()", 12000)
     const sorot = () => b.js("(()=>{const s=document.querySelector('#sorot');if(!s||s.hidden)return null;const c=document.querySelector('#sorot-adegan'),h=[...document.querySelectorAll('#sorot-hati canvas')];return {judul:document.querySelector('#sorot-judul').textContent,ket:document.querySelector('#sorot-ket').textContent,adegan:c.hidden?null:c.dataset.nama,lebar:Math.round(c.getBoundingClientRect().width),hati:h.length?[h.length,h.filter(x=>x.classList.contains('habis')).length]:null}})()")
     const sisa = () => b.js("document.querySelector('#sisa').textContent"), riwayat = () => b.js("(async () => (await import('/adu-candi/suara.js')).suara.uji.riwayat)()")
-    // diserang: adegan besar, pengirim dan jumlahnya tertulis, waktu berhenti
+    // puing: cukup teks di bawah papan berisi pengirim dan jumlahnya, permainan jalan terus
+    const spanduk = () => b.js("(()=>{const k=document.querySelector('#adegan-hp');return k.offsetParent?k.innerText:''})()")
     await a.js("UJI.kirim({ t: 'lapor', l: { meja: UJI.meja(), garis: 2, kombo: 0, pusaka: false } })"); await a.sampai("document.querySelector('#sasaran').textContent.includes('puing')")
     await a.js("[...document.querySelectorAll('#sasaran button')].find(x=>x.textContent === 'Serang').click()")
-    await b.sampai("!!document.querySelector('#sorot') && !document.querySelector('#sorot').hidden", 8000)
-    let s = await sorot(); assert.equal(s.adegan, 'serangan-puing'); assert.ok(s.lebar >= 300, 'adegan terlalu kecil: ' + s.lebar); assert.match(s.ket, /Ayah/); assert.match(s.ket, /\d+ puing/); assert.equal(s.hati, null)
-    const t = await sisa(); await tidur(1400); assert.equal(await sisa(), t, 'waktu tidak dijeda'); await potret(b, 'sorot-serangan')
-    await b.klik('#sorot-tutup'); assert.equal(await sorot(), null)
+    const info = () => b.js("document.querySelector('#info').textContent")
+    await b.sampai("/puing/.test(document.querySelector('#info').textContent) && /masuk|mengirim/.test(document.querySelector('#info').textContent) && !!document.querySelector('#petak .baru')", 8000)
+    assert.equal(await sorot(), null, 'puing tidak boleh menghalangi'); assert.equal(await spanduk(), '', 'puing tidak memakai spanduk'); assert.match(await info(), /Ayah/); assert.match(await info(), /\d+ puing/)
+    const t = await sisa(); await tidur(1400); assert.notEqual(await sisa(), t, 'waktu ikut berhenti'); await potret(b, 'teks-serangan')
     const baru = await b.js("[document.querySelectorAll('#petak .baru').length, [...UJI.meja().papan].filter(c => c === 'p').length]"); assert.ok(baru[0] > 0 && baru[0] === baru[1], 'puing baru tidak ditandai: ' + baru); await potret(b, 'sorot-puing-baru')
-    await b.sampai("!document.querySelector('#petak .baru')", 5000); await tidur(1200); assert.notEqual(await sisa(), t, 'waktu tidak jalan lagi')
-    // sorotan menutup sendiri
+    await b.sampai("!document.querySelector('#petak .baru')", 5000)
+    // nyawa berkurang: spanduk, getar, dan bunyi, tanpa menghalangi
     await b.js("getaran.length=0; UJI.atur({ ...UJI.meja(), papan: ('a.'.repeat(5) + '.a'.repeat(5)).repeat(4), tiga: [9, 9, 9], nyawa: 5 })")
-    const dibuka = Date.now(); s = await sorot(); assert.equal(s?.judul, 'Nyawa berkurang'); assert.match(s.ket, /tinggal 4/i); assert.deepEqual(s.hati, [5, 1]); assert.equal(s.adegan, null)
-    assert.ok(await b.js('getaran.length') > 0, 'tidak bergetar'); assert.ok((await riwayat()).includes('nyawa')); await potret(b, 'sorot-nyawa')
-    await b.sampai("document.querySelector('#sorot').hidden", 7000)
-    const lama = Date.now() - dibuka; assert.ok(lama >= 2500 && lama <= 3900, 'pop-up harus tertutup sekitar 3 detik: ' + lama)
+    assert.equal(await sorot(), null, 'nyawa berkurang tidak boleh menghalangi'); assert.match(await spanduk(), /Nyawa berkurang[\s\S]*tinggal 4/i)
+    assert.ok(await b.js('getaran.length') > 0, 'tidak bergetar'); assert.ok((await riwayat()).includes('nyawa')); await potret(b, 'spanduk-nyawa')
     // nyawa bertambah: tiap 5 garis
     await b.js("UJI.atur({ ...UJI.meja(), papan: 'a'.repeat(9) + '.'.repeat(71), tiga: [0, 0, 0], garis: 9 })"); await b.klik('#baki button:not(:disabled)'); await b.klik(petak(9, 0))
     await b.sampai("/Nyawa \\+1/.test(document.querySelector('#adegan-hp').innerText)", 3000); assert.equal(await b.js('UJI.meja().nyawa'), 5); assert.ok((await riwayat()).includes('pulih')); await potret(b, 'nyawa-pulih')
-    // santet: pop-up 3 detik dulu, baru papan beku 3 detik, jadi bekunya tetap terasa
+    // santet: pop-up 5 detik dulu, baru papan beku 3 detik, jadi bekunya tetap terasa
     for (let i = 0; i < 80 && !(await a.js("/Santet/.test(document.querySelector('#kartu').getAttribute('aria-label'))")); i++) {
       if (await a.js("/^Kartu /.test(document.querySelector('#kartu').getAttribute('aria-label'))")) await a.js("UJI.kirim({ t: 'kartu', ke: 1 })")
       await tidur(120); await a.js("UJI.kirim({ t: 'lapor', l: { meja: UJI.meja(), garis: 0, kombo: 0, pusaka: true } })"); await tidur(150)
     }
-    await tidur(9000); await b.sampai("document.querySelector('#sorot').hidden && document.querySelector('#kunci').hidden && document.querySelector('#kala').hidden", 8000)
+    // kartu yang antre datang satu per satu: tunggu sampai 3 detik tidak ada apa-apa
+    for (let tenang = 0, i = 0; tenang < 12; i++, await tidur(250)) { assert.ok(i < 400, 'pop-up tidak habis'); tenang = await b.js("document.querySelector('#sorot').hidden && document.querySelector('#kunci').hidden && document.querySelector('#kala').hidden") ? tenang + 1 : 0 }
     await a.js("UJI.kirim({ t: 'kartu', ke: 1 })")
     await b.sampai("!document.querySelector('#sorot').hidden && document.querySelector('#sorot-judul').textContent === 'Santet'", 6000)
-    await b.sampai("document.querySelector('#sorot').hidden", 4500)
+    const dibuka = Date.now(), tombolLanjut = () => b.js("getComputedStyle(document.querySelector('#sorot-tutup')).visibility")
+    assert.equal(await tombolLanjut(), 'hidden', 'tombol Lanjut muncul terlalu cepat'); await tidur(1000); assert.equal(await tombolLanjut(), 'hidden')
+    await tidur(1500); assert.equal(await tombolLanjut(), 'visible', 'tombol Lanjut harus muncul di detik kedua'); await potret(b, 'sorot-kartu')
+    await b.sampai("document.querySelector('#sorot').hidden", 5000); const lama = Date.now() - dibuka; assert.ok(lama >= 4500 && lama <= 5900, 'pop-up harus tertutup sekitar 5 detik: ' + lama)
     await b.sampai("!document.querySelector('#kunci').hidden", 1000); const beku = Date.now()
     await b.sampai("document.querySelector('#kunci').hidden", 5000); assert.ok(Date.now() - beku > 2000, 'beku santet tertelan pop-up')
     assert.equal(await a.js("document.querySelector('#sorot').hidden"), true)
+    bersih(tv); bersih(a); bersih(b)
+  },
+  // TV: jeda, akhiri, lihat pemenang. HP: power up dan kartu sekali tekan
+  async kontrol() {
+    const { tv, masuk } = await ruang()
+    const a = await masuk('Ayah'), b = await masuk('Ibu')
+    const main = async () => {
+      await tv.sampai("!document.querySelector('#mulai-main').disabled"); await tv.klik('#mulai-main')
+      for (const [h, k] of [[a, 4], [b, 2]]) { await h.sampai("!document.querySelector('#pilih').hidden"); await h.klik(`#pilih [data-tokoh="${k}"]`) }
+      await paham(a, b); for (const h of [a, b]) await h.sampai("!!window.UJI?.siap()", 12000)
+    }
+    const tampak = (o, sel) => o.js(`!!document.querySelector('${sel}')?.offsetParent`)
+    await main()
+    // power up (Keris Gandring) dan kartu langsung dipakai sekali tekan
+    for (let i = 0; i < 3; i++) await a.js("UJI.kirim({ t: 'lapor', l: { meja: UJI.meja(), garis: 4, kombo: 0, pusaka: false } })")
+    await a.sampai("!document.querySelector('#skill').disabled"); await a.klik('#skill'); await a.sampai("document.querySelector('#skill').disabled", 3000)
+    await b.sampai("!document.querySelector('#sorot').hidden", 5000)
+    await a.js("UJI.kirim({ t: 'lapor', l: { meja: UJI.meja(), garis: 0, kombo: 0, pusaka: true } })"); await a.sampai("!document.querySelector('#kartu').disabled")
+    await a.klik('#kartu'); await a.sampai("/^Belum punya/.test(document.querySelector('#kartu').getAttribute('aria-label'))", 3000)
+    await tidur(9000)
+    // jeda: tirai di TV dan HP, waktu berhenti, ketua bisa melanjutkan
+    await tv.klik('#jeda'); for (const o of [tv, a, b]) await o.sampai("!!document.querySelector('#dijeda').offsetParent || !document.querySelector('#dijeda').hidden", 3000)
+    const jam = () => Promise.all([tv.js("document.querySelector('#waktu').textContent"), b.js("document.querySelector('#sisa').textContent")])
+    const t = await jam(); await tidur(1500); assert.deepEqual(await jam(), t, 'waktu tidak berhenti'); assert.equal(await tampak(tv, '#jeda'), false)
+    assert.equal(await a.js("document.querySelector('#lanjutkan').hidden"), false); assert.equal(await b.js("document.querySelector('#lanjutkan').hidden"), true); await potret(tv, 'tv-jeda'); await potret(a, 'hp-jeda')
+    await a.klik('#lanjutkan'); await tv.sampai("!document.querySelector('#hitung').hidden && document.querySelector('#dijeda').hidden", 3000); await tidur(4500); assert.notDeepEqual(await jam(), t, 'waktu tidak jalan lagi')
+    // akhiri: bisa dibatalkan, lalu benar-benar kembali ke ruang tunggu
+    assert.equal(await tampak(tv, '#pemenang'), false)
+    await tv.klik('#akhiri'); await tv.sampai("document.querySelector('#tanya-akhiri').open", 2000); await potret(tv, 'tv-tanya-akhiri'); await tv.klik('#batal-akhiri'); await tidur(300); assert.equal(await tampak(tv, '#akhiri'), true)
+    await tv.klik('#akhiri'); await tv.klik('#ya-akhiri'); await tv.sampai("!document.querySelector('#lobi').hidden", 3000); for (const h of [a, b]) await h.sampai("!document.querySelector('#tunggu').hidden", 3000)
+    // lihat pemenang: muncul setelah semua orang gugur dan hanya bot yang masih bermain
+    await tv.klik('#tambah'); await tv.klik('#tambah'); await main(); assert.equal(await tampak(tv, '#pemenang'), false)
+    for (const h of [a, b]) await h.js("UJI.atur({ ...UJI.meja(), gugur: true, nyawa: 0 })")
+    await tv.sampai("!!document.querySelector('#pemenang').offsetParent", 5000); await potret(tv, 'tv-pemenang'); await tv.klik('#pemenang')
+    await tv.sampai("!document.querySelector('#hasil').hidden", 4000); assert.match(await tv.js("document.querySelector('#judul-hasil').textContent"), /Bot menang|Seri/)
     bersih(tv); bersih(a); bersih(b)
   },
   async latihan() {
@@ -597,9 +634,8 @@ const BAGIAN_UJI = {
     await s.js('UJI.atur({ ...UJI.meja(), nyawa: 10 })'); await s.sampai("document.querySelectorAll('#nyawa canvas').length === 10", 3000)
     const H = await s.js("(()=>{const c=[...document.querySelectorAll('#nyawa canvas')],k=document.querySelector('header');return [c.filter(x=>x.className==='habis').length, new Set(c.map(x=>Math.round(x.getBoundingClientRect().y))).size, k.scrollWidth<=k.clientWidth, Math.round(document.querySelector('#namaku').parentElement.getBoundingClientRect().width), document.querySelector('#nyawa').getAttribute('aria-label')]})()")
     assert.deepEqual(H.slice(0, 3), [0, 2, true], 'header 10 hati: ' + H); assert.ok(H[3] >= 110, 'nama terjepit: ' + H[3]); assert.equal(H[4], 'Nyawa 10 dari 10'); await s.sampai("document.querySelector('#adegan-hp').hidden", 5000); await potret(s, 'nyawa-10')
-    await s.js(`UJI.atur({ ...UJI.meja(), papan: ${selang}, tiga: [1, 1, 1] })`); await s.sampai("!document.querySelector('#sorot').hidden", 3000)
-    const S = await s.js("(()=>{const c=[...document.querySelectorAll('#sorot-hati canvas')].map(x=>x.getBoundingClientRect());return [c.length, document.querySelectorAll('#sorot-hati canvas.habis').length, c.every(r=>r.x>=0&&r.right<=360), new Set(c.map(r=>Math.round(r.y))).size]})()")
-    assert.deepEqual(S, [10, 1, true, 2], 'pop-up 10 hati: ' + S); await potret(s, 'sorot-10'); bersih(s)
+    await s.js(`UJI.atur({ ...UJI.meja(), papan: ${selang}, tiga: [1, 1, 1] })`); await s.sampai("/Nyawa berkurang/.test(document.querySelector('#adegan-hp').innerText) && !!document.querySelector('#adegan-hp').offsetParent", 3000)
+    assert.equal(await s.js("document.querySelector('#sorot').hidden"), true); await potret(s, 'nyawa-10-berkurang'); bersih(s)
     bersih(h)
   },
   async ronde() {
