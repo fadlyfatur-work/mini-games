@@ -47,6 +47,7 @@ const PANAH = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowD
 function dariPanah() { let x = 0, z = 0; for (const k of ditekan) { x += PANAH[k][0]; z += PANAH[k][1] } const p = Math.max(1, Math.hypot(x, z)); mau = { x: x / p, z: z / p }; kirim(!x && !z) }
 for (const jenis of ['keydown', 'keyup']) document.addEventListener(jenis, e => {
   if (layar !== 'main' || $('#tanya').open) return
+  if (jeda) { if (jenis === 'keydown' && e.key === 'Escape') $('#lanjut').click(); return }
   if (PANAH[e.key]) { e.preventDefault(); if (jenis === 'keydown') ditekan.add(e.key); else ditekan.delete(e.key); dariPanah() }
   else if (jenis === 'keydown' && !e.repeat && e.key === 'f') aksi({ t: 'petasan', arah: null })
   else if (jenis === 'keydown' && !e.repeat && e.key === 'e') aksi({ t: 'skill' })
@@ -206,7 +207,7 @@ function pesan(m) {
     tampil()
   } else if (m.t === 'keadaan') {
     jam.terima(m.w, sekarang()); terakhir = m; S = m.S; hitung = m.hitung
-    if (!!m.jeda !== jeda) { jeda = !!m.jeda; if (jeda) berhenti() }
+    if (!!m.jeda !== jeda) { jeda = !!m.jeda; if (jeda) { berhenti(); requestAnimationFrame(() => $('#lanjut').focus()) } }
     beku = jeda ? beku ?? m.w : null
     for (const k of m.kejadian) if (k.jenis === 'abaLewat') awasMotor = sekarang() + 2.5
     adegan?.terima(S, m.kejadian, m.w)

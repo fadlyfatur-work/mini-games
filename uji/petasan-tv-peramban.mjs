@@ -59,6 +59,7 @@ try {
   await tidur(4000); await foto('main')
   await tv.klik('#jeda'); await tv.sampai(terlihat('#dijeda'), 3000); const beku = await teks('#waktu'); await foto('jeda'); await tidur(1600); assert.equal(await teks('#waktu'), beku)
   await tv.klik('#lanjut'); await tv.sampai(`!${terlihat('#dijeda')} && document.querySelector('#waktu').textContent !== '${beku}'`, 4000); lolos('jeda dan lanjutkan')
+  await tv.klik('#jeda'); await tv.sampai(terlihat('#dijeda'), 3000); await tv.tombol('Escape'); await tv.sampai(`!${terlihat('#dijeda')}`, 3000); lolos('Escape melanjutkan di TV')
   await tv.klik('#penuh'); await tv.sampai('!!document.fullscreenElement', 4000); await tv.klik('#penuh'); await tv.sampai('!document.fullscreenElement', 4000); lolos('layar penuh')
   await tv.sampai(terlihat('#awas'), 30000); await foto('menyempit')
   await tv.sampai(terlihat('#hasil'), 45000); assert.equal(await tv.js('document.activeElement.id'), 'lagi'); assert.equal(await tv.js("document.querySelectorAll('#peringkat li').length"), 5); await foto('hasil')

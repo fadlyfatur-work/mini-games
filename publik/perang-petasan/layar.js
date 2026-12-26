@@ -149,6 +149,7 @@ $('#lagi').onclick = () => { koneksi.kirim({ t: 'lagi' }); koneksi.kirim({ t: 'm
 $('#ke-lobi').onclick = () => koneksi.kirim({ t: 'lagi' })
 $('#jeda').onclick = () => koneksi.kirim({ t: 'jeda', nyala: beku === null })
 $('#lanjut').onclick = () => koneksi.kirim({ t: 'jeda', nyala: false })
+addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#dijeda').hidden) $('#lanjut').click() })
 pasangLayarPenuh($('#penuh'))
 
 function putar() { adegan.gambar(beku ?? jam.kini(sekarang())); requestAnimationFrame(putar) }

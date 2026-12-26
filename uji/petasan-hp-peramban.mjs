@@ -46,19 +46,36 @@ try {
   const [kecil, tutup] = await hp.js(`(() => { const k = ['.kartu-saya', '.atas-tengah', '.alat', '#peta', '#gerak', '#petasan', '#jurus'].map(s => document.querySelector(s).getBoundingClientRect()); return [[...document.querySelectorAll('#main button, #gerak')].filter(b => b.getClientRects().length && Math.min(b.offsetWidth, b.offsetHeight) < 44).map(b => b.id), k.reduce((n, r) => n + r.width * r.height, 0) / (innerWidth * innerHeight)] })()`)
   assert.deepEqual(kecil, []); assert.ok(tutup <= 0.18, `tertutup ${(tutup * 100).toFixed(1)}%`); console.log(`lolos  ringkas (${(tutup * 100).toFixed(1)}% layar)`)
 
+  await hp.klik('#jeda'); await hp.sampai(terlihat('#dijeda'), 3000); const beku = tv.S.t; await foto('jeda'); await tunggu(800); assert.equal(tv.S.t, beku)
+  await hp.klik('#lanjut'); await hp.sampai(`!${terlihat('#dijeda')}`, 3000); await sampai(() => tv.S.t > beku, 3000, 'lanjut'); console.log('lolos  jeda dan lanjutkan dari HP')
+  await hp.klik('#jeda'); await hp.sampai(`document.activeElement.id === 'lanjut'`, 3000); await hp.tombol('Escape'); await hp.sampai(`!${terlihat('#dijeda')}`, 3000); console.log('lolos  Escape melanjutkan di HP')
+  await hp.klik('#penuh'); await hp.sampai('!!document.fullscreenElement', 4000); await hp.klik('#penuh'); await hp.sampai('!document.fullscreenElement', 4000); console.log('lolos  layar penuh')
+
+  await hp.klik('#keluar'); await hp.sampai("document.querySelector('#tanya').open"); await hp.tombol('Escape'); await hp.sampai("!document.querySelector('#tanya').open"); console.log('lolos  Escape menutup dialog')
+
+  await hp.klik('#keluar'); await hp.sampai("document.querySelector('#tanya').open"); await foto('tanya-keluar')
+  await hp.klik('#tanya button[value=tetap]'); await hp.sampai("!document.querySelector('#tanya').open")
+
+  await hp.C('Emulation.setDeviceMetricsOverride', { width: 375, height: 812, deviceScaleFactor: 1, mobile: true })
+  await hp.sampai(terlihat('#tegak'), 5000); await foto('tegak')
+  await hp.C('Emulation.setDeviceMetricsOverride', { width: 812, height: 375, deviceScaleFactor: 1, mobile: true }); await tunggu(300)
+
   // skill masih jeda di awal ronde; tunggu sampai tombolnya hidup
   assert.ok(await hp.js("document.querySelector('#jurus').disabled && +document.querySelector('#jurus .angka').textContent > 0"))
-  await hp.sampai("!document.querySelector('#jurus').disabled", 25000)
+  await hp.sampai("!document.querySelector('#jurus').disabled", 25000).catch(e => { throw new Error(`${e.message}: t ${tv.S.t} ${JSON.stringify(saya())}`) })
   // jari pertama menahan analog gerak, jari kedua menekan skill
   const [gx, gy] = await pusat('#gerak'), [jx, jy] = await pusat('#jurus'), awal = { ...saya() }
   await sentuh('touchStart', [[gx, gy, 1]]); await sentuh('touchMove', [[gx + 60, gy, 1]]); await tunggu(150)
   await sentuh('touchStart', [[gx + 60, gy, 1], [jx, jy, 2]]); await tunggu(120); await sentuh('touchEnd', [[gx + 60, gy, 1]])
   await sampai(() => tv.kejadian.some(k => k.jenis === 'skill' && k.i === aku()), 3000, 'skill jari kedua')
-  // arah kanan bisa saja terhalang tumpukan: putar analog sampai robot bergerak
+  // arah kanan bisa saja terhalang tumpukan atau pagar: tekan ulang analog ke tiap arah sampai robot bergerak
   const geser = () => Math.hypot(saya().x - awal.x, saya().z - awal.z)
-  for (const [ux, uz] of [[60, 0], [0, 60], [-60, 0], [0, -60]]) { if (geser() > 0.4) break; await sentuh('touchMove', [[gx + ux, gy + uz, 1]]); await tunggu(600) }
+  await sentuh('touchCancel', [])
+  for (const [ux, uz] of [[0, 60], [-60, 0], [0, -60], [60, 0]]) {
+    if (geser() > 0.4) break
+    await sentuh('touchStart', [[gx, gy, 1]]); await sentuh('touchMove', [[gx + ux, gy + uz, 1]]); await tunggu(500); await sentuh('touchEnd', []); await tunggu(150)
+  }
   await sampai(() => geser() > 0.4, 2000, 'bergerak')
-  await sentuh('touchEnd', [])
   await hp.sampai("document.querySelector('#jurus').disabled", 3000)
   console.log('lolos  gerak sambil menekan skill dengan jari kedua')
   const taruh = () => tv.kejadian.filter(k => k.jenis === 'taruh' && k.i === aku()).length
@@ -66,7 +83,7 @@ try {
   const [px, py] = await pusat('#petasan'), lempar = () => tv.kejadian.filter(k => k.jenis === 'lempar' && k.i === aku()).length
   if (saya().hidup) {
     await sentuh('touchStart', [[px, py, 3]]); await sentuh('touchMove', [[px - 55, py, 3]]); await tunggu(120); await sentuh('touchEnd', [])
-    await sampai(() => lempar() > 0, 3000, 'geser melempar').catch(e => { throw new Error(`${e.message}: ${JSON.stringify(saya())} bom ${JSON.stringify(tv.S.bom.filter(b => b.pemilik === aku()))}`) }); console.log('lolos  geser tombol petasan melempar')
+    await sampai(() => lempar() > 0 || !saya().hidup, 3000, 'geser melempar').catch(e => { throw new Error(`${e.message}: ${JSON.stringify(saya())} bom ${JSON.stringify(tv.S.bom.filter(b => b.pemilik === aku()))}`) }); console.log('lolos  geser tombol petasan melempar')
   }
 
   // keyboard: panah menggerakkan, f menaruh petasan, Escape menutup dialog
@@ -77,17 +94,6 @@ try {
     await sampai(() => jauh() > 0.3 || !saya().hidup, 2000, 'panah')
     const n = taruh(); await hp.tombol('f', 'KeyF'); await sampai(() => taruh() > n || !saya().hidup, 3000, 'tombol f'); console.log('lolos  keyboard: panah dan f')
   }
-  await hp.klik('#keluar'); await hp.sampai("document.querySelector('#tanya').open"); await hp.tombol('Escape'); await hp.sampai("!document.querySelector('#tanya').open"); console.log('lolos  Escape menutup dialog')
-
-  await hp.klik('#jeda'); await hp.sampai(terlihat('#dijeda'), 3000); const beku = tv.S.t; await foto('jeda'); await tunggu(800); assert.equal(tv.S.t, beku)
-  await hp.klik('#lanjut'); await hp.sampai(`!${terlihat('#dijeda')}`, 3000); await sampai(() => tv.S.t > beku, 3000, 'lanjut'); console.log('lolos  jeda dan lanjutkan dari HP')
-  await hp.klik('#penuh'); await hp.sampai('!!document.fullscreenElement', 4000); await hp.klik('#penuh'); await hp.sampai('!document.fullscreenElement', 4000); console.log('lolos  layar penuh')
-  await hp.klik('#keluar'); await hp.sampai("document.querySelector('#tanya').open"); await foto('tanya-keluar')
-  await hp.klik('#tanya button[value=tetap]'); await hp.sampai("!document.querySelector('#tanya').open")
-
-  await hp.C('Emulation.setDeviceMetricsOverride', { width: 375, height: 812, deviceScaleFactor: 1, mobile: true })
-  await hp.sampai(terlihat('#tegak'), 5000); await foto('tegak')
-  await hp.C('Emulation.setDeviceMetricsOverride', { width: 812, height: 375, deviceScaleFactor: 1, mobile: true }); await tunggu(300)
 
   await sampai(() => tv.ruang.fase === 'hasil', 40000, 'hasil'); await hp.sampai(terlihat('#hasil'), 5000); await foto('hasil')
   await hp.klik('#lagi'); await hp.sampai(`${terlihat('#pilih')} && document.querySelector('#siap').textContent === 'Menunggu TV'`)

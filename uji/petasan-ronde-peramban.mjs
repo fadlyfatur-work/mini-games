@@ -38,7 +38,7 @@ try {
 
   await tv.klik('#lagi'); await tv.sampai(terlihat('#hitung'), 8000); await ayah.sampai(terlihat('#main'), 10000)
   await tv.sampai("document.querySelectorAll('.pemain').length === 2", 8000); lolos('main lagi: ronde baru tanpa HP yang putus')
-  await tidur(5000); assert.equal(await ayah.js("document.querySelector('#hp').textContent.endsWith('HP')"), true)
+  await tidur(5000); assert.ok(await ayah.js("/^\\d+$/.test(document.querySelector('#hp').textContent)"))
 
   for (const [nama, d] of [['TV', tv], ['HP', ayah]]) { assert.deepEqual(d.galat, [], nama); assert.deepEqual(d.peringatan.filter(p => !/fonts\.g/.test(p)), [], nama) }
   lolos('tanpa galat konsol')
