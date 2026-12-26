@@ -1,6 +1,6 @@
 // Kamus Game: ikonnya di sebelah Musik hanya di dalam ruang, lima bagian, papan ketik, dan muat di tiga ukuran layar. node uji/kamus.mjs <folder>. Server harus menyala.
 import { bukaChrome, tidur } from './peramban.mjs'
-const F = process.argv[2] ?? '.', ch = await bukaChrome(), salah = [], cek = (b, t) => { console.log(b ? 'lolos ' : 'GAGAL ', t); if (!b) salah.push(t) }, JUMLAH = { karakter: 9, kartu: 21, landmark: 10, ular: 2, aturan: 7 }
+const F = process.argv[2] ?? '.', ch = await bukaChrome(), salah = [], cek = (b, t) => { console.log(b ? 'lolos ' : 'GAGAL ', t); if (!b) salah.push(t) }, JUMLAH = { karakter: 10, kartu: 21, landmark: 10, ular: 2, aturan: 7 }
 {   // angka di bagian Ular harus sama dengan papan yang dipakai
   const { readFileSync } = await import('node:fs'), teks = readFileSync(new URL('../publik/kamus.js', import.meta.url), 'utf8')
   for (const [mode, n] of [['santai', 'Santai'], ['gelut', 'Gelut']]) for (const [warna, jenis] of [['oranye', 'sanca'], ['hijau', 'sawah']]) {
