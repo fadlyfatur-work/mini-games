@@ -2,9 +2,11 @@
 // semua yang acak ditentukan dari `biji` saat ronde dibuat, supaya server, bot, dan uji mendapat hasil yang sama.
 import { gerak, KEBAL_SESUDAH, KERUSAKAN, kosongAwal, LAJU, LEBAR, muncul, pagar, RADIUS, rantai, SUMBU, TINGGI } from './aturan.js'
 import { pengacak } from './acak.js'
+import { ambil, bagiIsi } from './bekal.js'
 
 const PADAT_TUMPUKAN = 0.62   // bagian kotak bebas yang diberi tumpukan
 export const RONDE = { durasi: 180, hitung: 3, hp: 100, lempar: 3 }   // detik, detik, HP, kotak
+const LUNCUR = 6   // kotak per detik untuk petasan yang ditendang
 const EMPAT = [[1, 0], [-1, 0], [0, 1], [0, -1]], sisaWaktu = (v, dt) => (v - dt > 1e-9 ? v - dt : 0)
 
 /** 165 angka (indeks kz * LEBAR + kx): 1 berarti ada tumpukan. */
@@ -17,9 +19,10 @@ export function susunTumpukan(arena, biji) {
 }
 
 export function buatRonde({ arena = 'gudang', biji = 7, robot, durasi = RONDE.durasi }) {
+  const tumpuk = susunTumpukan(arena, biji)
   return {
     arena, t: 0, durasi, selesai: null, sempit: 0, nomor: 0,
-    tumpuk: susunTumpukan(arena, biji), isi: {}, item: [], bom: [], tameng: [], klon: [], pisang: [], lewat: [],
+    tumpuk, isi: bagiIsi(tumpuk, biji), item: [], bom: [], tameng: [], klon: [], pisang: [], lewat: [],
     R: robot.map((nama, i) => ({ robot: nama, ...muncul(i), hp: RONDE.hp, hidup: true, bawa: 1, jangkauan: 2, sepatu: 0, tendang: false, armor: false,
       kebal: 0, lambat: 0, kunci: 0, lari: 0, pulih: 0, aba: null, jeda: 0, kena: 0, pisangJeda: 0 })),
   }
@@ -46,9 +49,34 @@ export function laju(S, i) {
   if (!R.hidup || R.kunci > 0) return 0
   return LAJU * (1 + 0.1 * R.sepatu) * (R.lambat > 0 ? 0.6 : 1) * (R.lari > 0 ? 1.6 : 1)
 }
-export function jalankanRobot(S, i, m, dt) {
+export function jalankanRobot(S, i, m, dt, K = []) {
   const v = laju(S, i)
-  if (v) Object.assign(S.R[i], gerak(S.R[i], m, dt, S.arena, { padat: padat(S, i), laju: v }))
+  if (!v) return
+  tendang(S, i, m, K)
+  Object.assign(S.R[i], gerak(S.R[i], m, dt, S.arena, { padat: padat(S, i), laju: v }))
+}
+
+/** Robot ber-item tendang yang mendorong petasan di depannya membuatnya meluncur, bila masih ada ruang. */
+function tendang(S, i, m, K) {
+  const R = S.R[i], mx = m?.x || 0, mz = m?.z || 0
+  if (!R.tendang || !(mx || mz)) return
+  const [dx, dz] = Math.abs(mx) >= Math.abs(mz) ? [Math.sign(mx), 0] : [0, Math.sign(mz)]
+  const kx = Math.floor(R.x) + dx, kz = Math.floor(R.z) + dz, b = S.bom.find(x => !x.luncur && diKotak(x, kx, kz))
+  if (!b || menindih(R, kx, kz) || Math.abs(dx ? R.x - (dx > 0 ? kx : kx + 1) : R.z - (dz > 0 ? kz : kz + 1)) > RADIUS + 0.05) return
+  if (buntu(S, kx + dx, kz + dz, b)) return
+  b.luncur = [dx, dz]; K.push({ jenis: 'tendang', i })
+}
+/** Kotak yang menghentikan petasan meluncur: benda padat, petasan lain, atau robot. */
+const buntu = (S, kx, kz, bom) => pagar(kx, kz, S.arena) || !!S.tumpuk[kz * LEBAR + kx] || adaTameng(S, kx, kz)
+  || S.bom.some(b => b !== bom && diKotak(b, kx, kz)) || S.R.some(R => R.hidup && Math.floor(R.x) === kx && Math.floor(R.z) === kz)
+
+function luncur(S, dt) {
+  for (const b of S.bom) for (let sisa = LUNCUR * dt; b.luncur && sisa > 1e-9; sisa -= 0.4) {
+    const [dx, dz] = b.luncur, sumbu = dx ? 'x' : 'z', arah = dx || dz, kx = Math.floor(b.x), kz = Math.floor(b.z)
+    const tengah = (dx ? kx : kz) + 0.5, baru = b[sumbu] + arah * Math.min(0.4, sisa)
+    if (buntu(S, kx + dx, kz + dz, b) && (baru - tengah) * arah >= 0) { b[sumbu] = tengah; b.luncur = null }
+    else b[sumbu] = baru
+  }
 }
 
 /** arah kosong: taruh di kotak sendiri. Selain itu lempar sejauh 3 kotak, mundur sampai ketemu kotak kosong. */
@@ -70,6 +98,7 @@ function pasangPetasan(S, i, arah, K) {
 export function lukai(S, i, pemilik, K) {
   const R = S.R[i]
   if (!R.hidup || R.kebal > 0 || R.lari > 0) return
+  if (R.armor) { R.armor = false; R.kebal = KEBAL_SESUDAH; K.push({ jenis: 'armor', i }); return }
   R.hp = Math.max(0, R.hp - KERUSAKAN); R.kebal = KEBAL_SESUDAH
   if (pemilik !== i && S.R[pemilik]) S.R[pemilik].kena++
   K.push({ jenis: 'kena', i, hp: R.hp })
@@ -93,7 +122,11 @@ function ledakkan(S, K) {
   }
   S.bom = S.bom.filter((_, j) => !kena.has(j))
   for (const h of hancur) {
-    if (h.jenis === 'tumpuk') S.tumpuk[h.kz * LEBAR + h.kx] = 0
+    if (h.jenis === 'tumpuk') {
+      const k = `${h.kx},${h.kz}`
+      S.tumpuk[h.kz * LEBAR + h.kx] = 0
+      if (S.isi[k]) { S.item.push([h.kx, h.kz, S.isi[k]]); delete S.isi[k] }
+    }
     else S.tameng = S.tameng.filter(t => t.kx !== h.kx || t.kz !== h.kz)
   }
   S.R.forEach((R, i) => { const k = `${Math.floor(R.x)},${Math.floor(R.z)}`; if (api.has(k)) lukai(S, i, api.get(k), K) })
@@ -111,6 +144,8 @@ export function langkahDunia(S, aksi, dt) {
     const a = aksi?.[i]
     if (R.hidup && a?.petasan && R.kunci <= 0 && R.lari <= 0) pasangPetasan(S, i, a.petasan.arah ?? null, K)
   })
+  luncur(S, dt)
   ledakkan(S, K)
+  S.R.forEach((_, i) => ambil(S, i, K))
   return K
 }
