@@ -29,6 +29,7 @@ try {
   await foto('gabung')
   await hp.js("document.querySelector('#nama').value = 'Ayah'"); await hp.klik('#gabung button')
   await hp.sampai(`${terlihat('#pilih')} && document.querySelectorAll('#daftar button').length === 6`, 30000)
+  await hp.sampai('!!document.fullscreenElement', 4000); console.log('lolos  ketukan pertama membuka layar penuh')
   assert.equal(await hp.js(`document.querySelector('[data-robot="streamer"] span span').textContent`), 'Si Gamer')
   await hp.klik('[data-robot="horeg"]'); await sampai(() => tv.ruang.orang[aku()]?.robot === 'horeg', 5000, 'pilih')
   // HP pertama adalah ketua ruang: arena, bot, dan mulai dari sini
@@ -54,7 +55,7 @@ try {
   await hp.klik('#jeda'); await hp.sampai(terlihat('#dijeda'), 3000); const beku = tv.S.t; await foto('jeda'); await tunggu(800); assert.equal(tv.S.t, beku)
   await hp.klik('#lanjut'); await hp.sampai(`!${terlihat('#dijeda')}`, 3000); await sampai(() => tv.S.t > beku, 3000, 'lanjut'); console.log('lolos  jeda dan lanjutkan dari HP')
   await hp.klik('#jeda'); await hp.sampai(`document.activeElement.id === 'lanjut'`, 3000); await hp.tombol('Escape'); await hp.sampai(`!${terlihat('#dijeda')}`, 3000); console.log('lolos  Escape melanjutkan di HP')
-  await hp.klik('#penuh'); await hp.sampai('!!document.fullscreenElement', 4000); await hp.klik('#penuh'); await hp.sampai('!document.fullscreenElement', 4000); console.log('lolos  layar penuh')
+  await hp.klik('#penuh'); await hp.sampai('!document.fullscreenElement', 4000); await hp.klik('#keluar'); await hp.tombol('Escape'); assert.ok(!await hp.js('!!document.fullscreenElement'), 'sesudah ditutup sendiri, tidak dipaksa penuh lagi'); await hp.klik('#penuh'); await hp.sampai('!!document.fullscreenElement', 4000); await hp.klik('#penuh'); await hp.sampai('!document.fullscreenElement', 4000); console.log('lolos  layar penuh')
 
   await hp.klik('#keluar'); await hp.sampai("document.querySelector('#tanya').open"); await hp.tombol('Escape'); await hp.sampai("!document.querySelector('#tanya').open"); console.log('lolos  Escape menutup dialog')
 
@@ -62,7 +63,16 @@ try {
   await hp.klik('#tanya button[value=tetap]'); await hp.sampai("!document.querySelector('#tanya').open")
 
   await hp.C('Emulation.setDeviceMetricsOverride', { width: 375, height: 812, deviceScaleFactor: 1, mobile: true })
-  await hp.sampai(terlihat('#tegak'), 5000); await foto('tegak')
+  await tunggu(500)
+  // HP tegak: halaman diputar sendiri, tetap digambar 812 x 375, dan analog mengikuti arah halaman
+  assert.deepEqual(await hp.js("[document.querySelector('#c').clientWidth, document.querySelector('#c').clientHeight]"), [812, 375])
+  const keluarLayar = await hp.js("['.kartu-saya', '.alat', '#peta', '#gerak', '#petasan', '#jurus'].filter(s => { const r = document.querySelector(s).getBoundingClientRect(); return r.left < -1 || r.top < -1 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1 })")
+  assert.deepEqual(keluarLayar, [])
+  const [tx, ty] = await pusat('#gerak'); assert.ok(tx < 190 && ty < 190, `analog gerak di kiri bawah halaman = kiri atas layar: ${tx},${ty}`)
+  await sentuh('touchStart', [[tx, ty, 9]]); await sentuh('touchMove', [[tx, ty + 50, 9]]); await tunggu(100)
+  const [kx, kz] = await hp.js("['--x', '--y'].map(v => parseFloat(document.querySelector('#gerak').style.getPropertyValue(v)))"); await sentuh('touchEnd', [])
+  assert.ok(kx > 10 && Math.abs(kz) < 3, `jari turun harus jadi kanan: ${kx},${kz}`)
+  await foto('tegak')
   await hp.C('Emulation.setDeviceMetricsOverride', { width: 812, height: 375, deviceScaleFactor: 1, mobile: true }); await tunggu(300)
 
   // skill masih jeda di awal ronde; tunggu sampai tombolnya hidup

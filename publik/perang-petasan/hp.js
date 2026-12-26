@@ -9,6 +9,8 @@ const JEDA_KIRIM = 50, JEDA_ULANG = 500, DT_MAKS = 0.25   // ms, ms, detik (sama
 const $ = s => document.querySelector(s)
 const UKUR = new URLSearchParams(location.search).has('ukur')
 const sekarang = () => performance.now() / 1000
+// HP tegak di layar permainan: halaman diputar lewat hp.css, jadi geseran jari ikut diputar
+const tegak = matchMedia('(orientation: portrait)'), diputar = () => tegak.matches && document.body.classList.contains('dunia')
 const jam = buatJam()
 
 let koneksi = null, kodeRuang = '', namaKu = '', aku = -1, orang = [], fase = null, ketua = -1, arena = ''
@@ -34,8 +36,8 @@ function kirim(paksa = false) {
 }
 const aksi = m => { if (layar === 'main' && fase === 'main') koneksi.kirim(m) }
 
-const lepasGerak = pasangAnalog($('#gerak'), (x, z) => { mau = { x, z }; kirim(!x && !z) })
-const lepasBom = pasangAnalog($('#petasan'), () => {}, { dariSentuh: true, selesai: (x, z) => aksi({ t: 'petasan', arah: arahLempar(x, z) }) })
+const lepasGerak = pasangAnalog($('#gerak'), (x, z) => { mau = { x, z }; kirim(!x && !z) }, { diputar })
+const lepasBom = pasangAnalog($('#petasan'), () => {}, { dariSentuh: true, diputar, selesai: (x, z) => aksi({ t: 'petasan', arah: arahLempar(x, z) }) })
 $('#petasan').addEventListener('click', e => { if (!e.detail) aksi({ t: 'petasan', arah: null }) })   // hanya dari keyboard
 /** Tombol aksi bereaksi saat jari mendarat: ketukan jari kedua (sambil menggeser analog) tidak selalu menjadi `click`. */
 function tombolAksi(el, pesan) {
@@ -56,7 +58,7 @@ for (const jenis of ['keydown', 'keyup']) document.addEventListener(jenis, e => 
 /** HP dikunci, pindah aplikasi, diputar tegak, atau dialog keluar terbuka: robot berhenti saat itu juga. */
 function berhenti() { lepasGerak(); lepasBom(); ditekan.clear(); mau = { x: 0, z: 0 }; kirim(true) }
 document.addEventListener('visibilitychange', () => { if (document.hidden) berhenti() })
-matchMedia('(orientation: portrait)').addEventListener('change', e => { if (e.matches) berhenti() })
+tegak.addEventListener('change', berhenti)
 document.addEventListener('contextmenu', e => { if (document.body.classList.contains('dunia')) e.preventDefault() })
 
 // ---------- gambar 3D ----------
@@ -260,8 +262,8 @@ function tinggalkan() {
 }
 $('#jeda').onclick = () => koneksi.kirim({ t: 'jeda', nyala: !jeda })
 $('#lanjut').onclick = () => koneksi.kirim({ t: 'jeda', nyala: false })
-// layar penuh sekalian mengunci arah mendatar, bila perangkat mengizinkan
-pasangLayarPenuh($('#penuh'), () => screen.orientation?.lock?.('landscape').catch(() => {}))
+// layar penuh sejak ketukan pertama, sekalian mengunci arah mendatar bila perangkat mengizinkan
+pasangLayarPenuh($('#penuh'), () => screen.orientation?.lock?.('landscape').catch(() => {}), { bawaan: true })
 $('#siap').onclick = () => koneksi.kirim({ t: 'siap' })
 $('#ketua-arena').onchange = e => koneksi.kirim({ t: 'arena', id: e.target.value })
 $('#ketua-mulai').onclick = () => koneksi.kirim({ t: 'mulai' })
