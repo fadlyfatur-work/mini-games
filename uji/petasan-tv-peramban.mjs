@@ -64,6 +64,8 @@ try {
   await tekan('#mulai', ' '); await tv.sampai(terlihat('#hitung'), 6000); await foto('hitung')
   await tv.sampai(`!${terlihat('#hitung')} && document.querySelectorAll('.pemain').length === 5 && /^\\d:\\d\\d$/.test(document.querySelector('#waktu').textContent)`, 8000)
   await tidur(4000); await foto('main')
+  // nama 12 huruf tetap utuh saat pemiliknya gugur ("Gugur" lebih lebar daripada angka HP)
+  assert.deepEqual(await tv.js(`[...document.querySelectorAll('.pemain .baris')].filter(b => { const [n, h] = b.children, lama = h.textContent; h.textContent = 'Gugur'; const potong = n.scrollWidth > n.clientWidth; h.textContent = lama; return potong }).map(b => b.children[0].textContent)`), [], 'nama terpotong saat gugur')
   await tv.klik('#jeda'); await tv.sampai(terlihat('#dijeda'), 3000); const beku = await teks('#waktu'); await foto('jeda'); await tidur(1600); assert.equal(await teks('#waktu'), beku)
   await tv.klik('#lanjut'); await tv.sampai(`!${terlihat('#dijeda')} && document.querySelector('#waktu').textContent !== '${beku}'`, 4000); lolos('jeda dan lanjutkan')
   await tv.klik('#jeda'); await tv.sampai(terlihat('#dijeda'), 3000); await tv.tombol('Escape'); await tv.sampai(`!${terlihat('#dijeda')}`, 3000); lolos('Escape melanjutkan di TV')

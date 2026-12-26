@@ -73,6 +73,9 @@ try {
   const [kx, kz] = await hp.js("['--x', '--y'].map(v => parseFloat(document.querySelector('#gerak').style.getPropertyValue(v)))"); await sentuh('touchEnd', [])
   assert.ok(kx > 10 && Math.abs(kz) < 3, `jari turun harus jadi kanan: ${kx},${kz}`)
   await foto('tegak')
+  await hp.klik('#keluar'); await hp.sampai("document.querySelector('#tanya').open"); await tunggu(300)
+  assert.ok(await hp.js("(r => r.left >= -1 && r.top >= -1 && r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1 && r.height > r.width)(document.querySelector('#tanya').getBoundingClientRect())"), 'dialog keluar tidak ikut diputar')
+  await foto('tegak-tanya'); await hp.klik('#tanya button[value=tetap]'); await hp.sampai("!document.querySelector('#tanya').open")
   await hp.C('Emulation.setDeviceMetricsOverride', { width: 812, height: 375, deviceScaleFactor: 1, mobile: true }); await tunggu(300)
 
   // geser di luar kontroler mengintip arena; dilepas, pandangan kembali ke robot
