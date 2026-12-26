@@ -176,7 +176,7 @@ export class RuangPetasan extends DurableObject<Env> {
       this.K = sisa.map(i => this.K[i]); d.orang = sisa.map(i => d.orang[i])
       for (const o of d.orang) o.siap = o.bot
       this.S = null; d.fase = 'lobi'
-    } else return
+    } else return this.kabari()   // layar yang tertinggal (ruang sempat tidur, lalu kembali ke lobi) disamakan lagi
     await this.simpan(); this.kabari()
   }
   private robotBebas() { return ROBOT.find(r => !this.d!.orang.some(o => o.robot === r))! }

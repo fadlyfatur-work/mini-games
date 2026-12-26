@@ -72,6 +72,11 @@ await uji('masukan yang berhenti dikirim dianggap nol', async () => {
   const R = await ruang(['Ayah'], 1); await mulai(R); R.H[0].gerak(0, 1); await tunggu(1500); const p = posisi(R.L); await tunggu(500)
   assert.deepEqual(posisi(R.L), p); assert.ok(p[1] > 0.5)
 })
+await uji('TV di layar hasil bisa kembali ke lobi sesudah semua HP pergi dan ruang tertidur', async () => {
+  const R = await ruang(['Ayah'], 1); await mulai(R); await fase(R.L, 'hasil', 45000)
+  R.H[0].putus(); await tunggu(20000)   // tanpa HP jamnya berhenti, lalu ruang boleh ditidurkan dan ingatan rondenya hilang
+  R.L.kirim({ t: 'lagi' }); await fase(R.L, 'lobi', 3000)
+})
 await uji('pesan rusak diabaikan', async () => {
   const R = await ruang(['Ayah'], 1), a = R.H[0]; await mulai(R); a.kirim({ t: 'gerak', no: 5, x: 0, z: 0 })
   for (const t of ['bukan json', 'x'.repeat(5000), '{"t":"gerak","no":9,"x":NaN,"z":0}', '{"t":"gerak","no":2,"x":1,"z":0}', 'null', '{"t":"gerak","no":"10","x":1,"z":0}', '{"t":"petasan","arah":"kanan"}', '{"t":"petasan","arah":[1,0,0]}', '{"t":"petasan","arah":[1,1]}', '{"t":"petasan","arah":[null,0]}']) a.mentah(t)
