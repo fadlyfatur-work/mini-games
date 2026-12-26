@@ -24,7 +24,7 @@ type Orang = { kunci: string; nama: string; karakter: number | null; sinyal: num
 type Data = { kode: string; kunciLayar: string; status: 'lobi' | 'karakter' | 'main' | 'selesai'; orang: Orang[]; mode: Mode; detik: number; ikuti: boolean; main: { id: string; opsi: Opsi; versi: number } | null; pilihSampai: number; jeda?: number; lanjut?: number; awal?: number; lama?: number }   // jeda: sejak kapan permainan dijeda, 0 bila tidak. lanjut: kapan hitungan mundur setelah jeda habis. awal: kapan papan pertama terlihat. lama: lama permainan tanpa jeda, dalam milidetik
 /** putar: layar sedang memutar kejadian. buka: pertanyaan terbuka untuk dijawab. */
 type Babak = { no: number; fase: 'putar' | 'buka'; kejadian: Kejadian[]; mulai: number; layarPertama: number; dibuka: number; tenggat: number; jawab: Jawab; sistem: number[]; tampil?: boolean }   // tampil: papan sudah terlihat di layar utama
-type Lampiran = { jenis: 'layar' | 'hp'; kunci: string; sejak: number; selesai: number }
+type Lampiran = { jenis: 'layar' | 'hp'; kunci: string; sejak: number; selesai: number; siap?: boolean }   // siap: HP selesai memuat gambar, peta, dan dadunya
 
 export class Ruang extends DurableObject<Env> {
   private d: Data | null = null
@@ -91,6 +91,7 @@ export class Ruang extends DurableObject<Env> {
   private cukup() { const L = this.d!.orang; return L.length >= 2 && L.some(o => !o.bot) }
   /** Layar milik pembuat ruang. Bila ia tidak ada, layar penonton menggantikannya. */
   private layarUtama(ws: WebSocket) { const k = this.d!.kunciLayar; return this.L(ws).kunci === k || !this.layar().some(w => this.L(w).kunci === k) }
+  private hpSiap(i: number) { const w = this.wsOrang(i); return !!w && !!this.L(w).siap }
   private tandaAda() { return this.d!.orang.map((o, i) => this.wsOrang(i) ? 1 : o.keluar ? 2 : 0).join('') }
   /** HP yang mati tanpa pamit baru ketahuan dari ping-nya; semua layar diberi tahu begitu itu terlihat. */
   private periksaAda() { if (this.d && this.tandaAda() !== this.adaTerakhir) this.kabari() }
@@ -98,7 +99,7 @@ export class Ruang extends DurableObject<Env> {
   private kabari() {
     const d = this.d; if (!d) return
     this.adaTerakhir = this.tandaAda()
-    const isi = { t: 'ruang', main: d.main?.id ?? null, ketua: this.ketua(), kode: d.kode, status: d.status, jeda: !!d.jeda, hitung: Math.max(0, (d.lanjut ?? 0) - Date.now()), mode: d.mode, detik: d.detik, ikuti: d.ikuti, papan: d.main?.opsi.papan ?? null, lama: d.status === 'selesai' ? d.lama : 0, adaLayar: this.layar().length > 0, orang: d.orang.map((o, i) => ({ nama: o.nama, karakter: o.karakter, sinyal: o.sinyal, ada: !!o.bot || !!this.wsOrang(i), keluar: !!o.keluar, bot: !!o.bot })) }
+    const isi = { t: 'ruang', main: d.main?.id ?? null, ketua: this.ketua(), kode: d.kode, status: d.status, jeda: !!d.jeda, hitung: Math.max(0, (d.lanjut ?? 0) - Date.now()), mode: d.mode, detik: d.detik, ikuti: d.ikuti, papan: d.main?.opsi.papan ?? null, lama: d.status === 'selesai' ? d.lama : 0, adaLayar: this.layar().length > 0, orang: d.orang.map((o, i) => ({ nama: o.nama, karakter: o.karakter, sinyal: o.sinyal, ada: !!o.bot || !!this.wsOrang(i), keluar: !!o.keluar, bot: !!o.bot, siap: !!o.bot || this.hpSiap(i) })) }
     for (const w of this.layar()) this.kirim(w, { ...isi, tuan: this.L(w).kunci === d.kunciLayar })
     for (const w of this.hp()) this.kirim(w, { ...isi, aku: d.orang.findIndex(o => o.kunci === this.L(w).kunci) })
   }
@@ -146,6 +147,7 @@ export class Ruang extends DurableObject<Env> {
     } else {
       if (m.t === 'gabung') return this.gabung(ws, L.kunci, i, String(m.nama ?? ''))
       if (i < 0) return
+      if (m.t === 'siap') { if (!L.siap) { ws.serializeAttachment({ ...L, siap: true }); this.kabari() } return }
       if (m.t === 'jawab') return this.terima(i, m.no, m.j as Jawaban)
       if (m.t === 'sinkron') return this.susul(ws, i, m.main, Number(m.no))
       if (m.t === 'ketuk') return this.ketukan(i, m.no, Number(m.n))

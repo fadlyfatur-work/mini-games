@@ -41,6 +41,8 @@ aturKartu()
 // ---------- potongan HTML ----------
 export const aman = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])   // nama diketik pemain
 export const gambar = n => `./png/siap/${n}.webp`
+/** Orang yang HP-nya tersambung tetapi masih memuat gambar, dalam satu kalimat: "Ayah, Ibu, dan Dika". Kosong bila semua siap. */
+export const belumSiap = O => new Intl.ListFormat('id').format(O.filter(o => !o.bot && o.ada && !o.siap).map(o => aman(o.nama)))
 export const badan = c => gambar('badan-' + c)
 // di layar 1x dipakai gambar kecil supaya wajah tidak pecah
 export const muka = (i, karakter, s = 76) => `<div class="muka" style="--c:${WARNA[i][0]};width:${s}px;height:${s}px"><img alt="" width="${s}" height="${s}" ${s > 60 ? `src="${gambar('wajah-' + karakter)}"` : `srcset="${gambar('kecil-' + karakter)} 1x, ${gambar('wajah-' + karakter)} 2x" src="${gambar('wajah-' + karakter)}"`}></div>`

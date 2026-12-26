@@ -1,7 +1,7 @@
 // HP pemain: gabung, pilih karakter, lalu menjawab pertanyaan server. Isi kartu hanya tampil di sini.
 // Angka dadu, waktu, dan hasil selalu dari server; halaman ini hanya menampilkan dan mengirim pilihan.
 import { sambung as sambungRuang, simpanan, kunciUntuk, salinTautan, tetapMenyala, penjagaVersi } from '/sambungan.js'
-import { KARAKTER, WARNA, DETIK, aturKartu, LANDMARK, GAME, NAMA_DUEL, aman, badan, berkilau, cerita, gambar, inisial, kartu, KARTU, kartuHTML, muka, mukaKartu, posisi, punggung, sinyal } from '/ular-tangga/data.js'
+import { KARAKTER, WARNA, DETIK, aturKartu, LANDMARK, GAME, NAMA_DUEL, aman, badan, belumSiap, berkilau, cerita, gambar, inisial, kartu, KARTU, kartuHTML, muka, mukaKartu, posisi, punggung, sinyal } from '/ular-tangga/data.js'
 import { gambarKoin, gambarUlar } from '/ular-tangga/koin.js'
 import { benda } from '/ular-tangga/duel.js'
 import { jam as waktu, kini, nanti } from '/jam.js'
@@ -30,8 +30,19 @@ const ikon = ([j, v]) => j === 'muka' ? muka(v, orang(v).karakter, 42) : `<img a
 const tangan = Object.fromEntries(['kertas', 'gunting', 'batu'].map(id => { const c = document.createElement('canvas'); c.width = c.height = 168; benda(c.getContext('2d'), id, 84, 84, 1.12); return [id, c.toDataURL()] }))
 const kepala = (status, i = aku()) => { const o = orang(i), w = giliranku(), n = K && R.status === 'main' ? posisi(K.s.pemain, i) : 0; return `<div class="kepala-hp">${o.karakter === null ? inisial(i, o.nama, 52) : muka(i, o.karakter, 52)}<div><div class="nama-hp"><b>${aman(o.nama)}</b>${n ? `<span class="tag emas">Posisi ${n}</span>` : ''}</div><span>${status}</span></div>${w ? `<div class="waktu-hp" role="timer" style="--c:${WARNA[i][0]};--sisa:100%"><i></i><em></em></div>` : ''}</div>` }
 const kartuBesar = (id, kecil, putar) => `<div class="mini-kartu${kecil ? ' kecil' : ''}">${kartuHTML(kartu(id), { putar })}</div>`
-// gambar kartu diambil sebelum permainan mulai, supaya kartu yang baru didapat langsung tampil
-const gambarSiap = [], muatKartu = () => { if (!gambarSiap.length) for (const src of [gambar('punggung'), ...KARTU.flatMap(c => [mukaKartu(c.id), mukaKartu(c.id, true)])]) gambarSiap.push(Object.assign(new Image(), { src })) }
+// Semua gambar, peta, dan dadu diambil di latar belakang sejak pemain masuk lobi, urut dari yang pertama dipakai. Papan dipilih server saat mulai, jadi semua petanya diambil.
+const gambarSiap = [], dataPeta = {}, muatGambar = src => new Promise((ya, tidak) => { const i = new Image(); i.onload = () => { gambarSiap.push(i); ya() }; i.onerror = tidak; i.src = src })   // gambarnya disimpan supaya peramban tidak mengambilnya lagi
+const ambilPeta = k => dataPeta[k] ??= fetch(`./data/papan/${k}.json`).then(r => { if (!r.ok) throw new Error(r.status); return r.json() }).catch(e => { delete dataPeta[k]; throw e })
+const antrean = [...KARAKTER.flatMap((_, c) => ['wajah-', 'kecil-'].map(j => gambar(j + c))), () => D.muat().then(m => { if (!m) throw new Error('dadu') }), ...['santai', 'gelut'].flatMap(m => [1, 2, 3, 4].map(n => () => ambilPeta(`${m}-${n}`))), gambar('punggung'), ...KARTU.flatMap(c => [mukaKartu(c.id), mukaKartu(c.id, true), gambar(c.id)]), ...LANDMARK.map(l => `./aset/landmark/${l[1]}.webp`), ...KARAKTER.map((_, c) => badan(c))]
+let asetSiap = false, sedangMuat = false
+async function muatAset() {
+  if (sedangMuat || asetSiap) return; sedangMuat = true; const gagal = []
+  const jalur = async () => { for (let a; (a = antrean.shift());) try { await (typeof a === 'string' ? muatGambar(a) : a()) } catch { gagal.push(a) } }
+  await Promise.all([jalur(), jalur(), jalur(), jalur()]); sedangMuat = false; antrean.push(...gagal); if (gagal.length) return void setTimeout(muatAset, 3000)
+  asetSiap = true; kabariSiap()
+}
+/** Koneksi baru belum tahu HP ini sudah siap, jadi dikabarkan lagi sampai server mencatatnya. */
+const kabariSiap = () => { if (asetSiap && R && aku() >= 0 && !orang(aku()).siap) kon.kirim({ t: 'siap' }) }
 const duaKartu = (ids, ket) => `<div class="dua-kartu">${ids.map((id, k) => `<div><div>${kartuHTML(kartu(id), { kecil: true })}</div>${ket?.[k] ?? ''}</div>`).join('')}</div>`
 const tombol = (t, a, kelas = 'utama', atr = '') => `<button class="tombol ${kelas}" type="button" data-a="${a}" ${atr}>${t}</button>`
 const deret = () => `<div class="deret-inisial">${R.orang.map((o, i) => inisial(i, o.nama, 36)).join('')}${R.orang.length < 5 ? '<div class="kosong"></div>' : ''}</div>`
@@ -41,7 +52,7 @@ const barisKartu = id => { const c = kartu(id); return `<div class="baris-kartu$
 // peta mini: ular dan tangga gelut baru tampil setelah ditemukan, sama dengan papan
 let peta = { kunci: '', data: null }
 const PASTEL = ['#C6E6F4', '#F8D3BE', '#ECE6D6', '#D6EDBD', '#E3DCCF', '#C5E5BB', '#FAE2B0', '#C9DFF2', '#E0ECC2', '#CDEADD']
-async function muatPeta() { const k = `${R.mode}-${R.papan}`; if (peta.kunci === k) return; peta = { kunci: k, data: null }; try { const d = await (await fetch(`./data/papan/${k}.json`)).json(); if (peta.kunci === k) { peta.data = d; gambarPeta() } } catch { peta.kunci = '' } }
+async function muatPeta() { const k = `${R.mode}-${R.papan}`; if (peta.kunci === k) return; peta = { kunci: k, data: null }; try { const d = await ambilPeta(k); if (peta.kunci === k) { peta.data = d; gambarPeta() } } catch { peta.kunci = '' } }
 function gambarPeta() {
   const cv = isi.querySelector('canvas.peta'); if (!cv || !K) return; if (!peta.data || peta.kunci !== `${R.mode}-${R.papan}`) { muatPeta(); return }   // tiap permainan memakai papan lain
   const d = peta.data, C = R.mode === 'gelut' ? 15 : 10, u = 60, g = cv.getContext('2d'), X = x => x * u, Y = y => 600 - y * u, pusat = n => { const r = Math.floor((n - 1) / C), c = (n - 1) % C; return [(r % 2 ? C - 1 - c : c) + 0.5, r + 0.5] }, tampak = n => R.mode === 'santai' || K.s.terbuka.includes(n)
@@ -91,8 +102,8 @@ const lobiKetua = () => `<div style="display:flex;align-items:center;justify-con
   <span class="label">Game</span><div class="pilihan aktif"><i class="bulat"></i><b>Ular Tangga Nusantara</b></div><p style="margin-top:8px;font-size:14px">Tetris dan Bomberman segera hadir.</p>
   <span class="label">Mode</span><div class="segmen-hp">${[['santai', 'Santai'], ['gelut', 'Gelut']].map(([id, n]) => `<button type="button" class="${R.mode === id ? 'aktif' : ''}" aria-pressed="${R.mode === id}" data-a="mode" data-v="${id}">${n}</button>`).join('')}</div><p style="margin-top:8px;font-size:14px">${R.mode === 'gelut' ? 'Baku hantam kita disini! (150\u00a0petak)' : 'Main ular tangga buat seru-seruan aja (100\u00a0petak)'}</p>
   <span class="label">Lama satu giliran</span><div style="display:flex;gap:6px">${DETIK[R.mode].map(d => `<button type="button" class="chip-hp${R.detik === d ? ' aktif' : ''}" style="margin:0;flex:1;padding:0;justify-content:center;white-space:nowrap" aria-pressed="${R.detik === d}" data-a="detik" data-v="${d}">${d} dtk</button>`).join('')}</div>
-  <div class="dorong">${R.orang.length < 2 ? '<p style="text-align:center;margin-bottom:10px">Tunggu teman, atau tambahkan bot.</p>' : ''}${tombol('Mulai Ular Tangga', 'mulai', 'emas', R.orang.length < 2 ? 'disabled' : '')}</div>`
-const tunggu = () => `${kepala('Pemain ' + (aku() + 1))}<div class="tengah"><h1>Menunggu ketua memulai</h1><p>${nama(R.ketua)} sedang memilih game dan mode. Pilihannya tampil di layar utama.</p></div><div style="display:flex;justify-content:center;margin-bottom:12px">${deret()}</div>${tautan()}${tombol('Keluar dari ruang', 'keluar', 'teks')}`
+  <div class="dorong">${R.orang.length < 2 ? '<p style="text-align:center;margin-bottom:10px">Tunggu teman, atau tambahkan bot.</p>' : `<p class="kabar-siap" role="status">${belumSiap(R.orang) ? `HP ${belumSiap(R.orang)} masih memuat gambar. Kamu tetap bisa mulai.` : 'Semua HP siap.'}</p>`}${tombol('Mulai Ular Tangga', 'mulai', 'emas', R.orang.length < 2 ? 'disabled' : '')}</div>`
+const tunggu = () => `${kepala('Pemain ' + (aku() + 1))}<div class="tengah"><h1>Menunggu ketua memulai</h1><p>${nama(R.ketua)} sedang memilih game dan mode. Pilihannya tampil di layar utama.</p><p class="kabar-siap" role="status">${orang(aku()).siap ? 'HP-mu siap.' : 'HP-mu sedang memuat gambar.'}</p></div><div style="display:flex;justify-content:center;margin-bottom:12px">${deret()}</div>${tautan()}${tombol('Keluar dari ruang', 'keluar', 'teks')}`
 const karakter = () => {
   const milik = c => R.orang.findIndex(o => o.karakter === c), ku = orang(aku()).karakter; if (pilihKar === null || (milik(pilihKar) >= 0 && milik(pilihKar) !== aku())) pilihKar = ku ?? KARAKTER.findIndex((_, c) => milik(c) < 0)
   const sudah = ku === pilihKar, sisa = R.orang.filter(o => o.karakter === null && !o.bot).length
@@ -221,7 +232,7 @@ const TENAGA = [['lemah', 'Tenaga lemah'], ['sedang', 'Tenaga sedang'], ['kuat',
 const D = {
   K: null, n: 0, sibuk: false, fase: 'siap', mulai: 0, waktu: 0, angka: null, gagal3d: false, tahan: null, no: -1, letak: 0, ayun: 1.6, area: null
   , tenaga(i) { $('tenaga').dataset.pilih = i === null ? '' : TENAGA[i][0] }
-  , async muat() { if (this.modul) return this.modul; return this.modul = import('/ular-tangga/kocok-dadu.js').catch(() => { this.gagal3d = true; return null }) }
+  , async muat() { if (this.modul) return this.modul; return this.modul = import('/ular-tangga/kocok-dadu.js').catch(() => { this.modul = null; return null }) }   // gagal karena koneksi: dicoba lagi lain kali, sementara itu angkanya tampil sebagai tulisan
   , async siapkan() {   // dipanggil setiap kali layar dadu tampil
     const t = K.tanya; $('dadu-kepala').innerHTML = kepala(t?.jenis === 'kocok' && t.alasan === 'landmark' ? 'Bonus landmark' : 'Giliranmu')
     if (this.sibuk || this.no === K.no) return; this.no = K.no; this.fase = 'siap'; this.angka = null; this.area = null; this.letak = 0; this.tenaga(null); $('tenaga').style.setProperty('--letak', 0); $('dadu-angka').hidden = true; const luar = !saya().petak, lm = K.kejadian.findLast(k => k.j === 'landmark' && k.p === aku()), [j, k] = t.jenis === 'giliran' ? luar ? ['Butuh angka 6', 'Dapatkan angka 6 untuk masuk papan, lalu kocok sekali lagi.'] : ['Kocok dadumu', petunjuk()] : t.alasan === 'enam' ? ['Angka 6, kocok lagi', `Kocokan ${t.ke} dari 3.${t.ke === 3 ? ' Bila dapat 6 lagi, langkahnya hangus.' : ''}`] : t.alasan === 'kembar' ? ['Angka kembar, kocok lagi', `Kocokan ${t.ke} dari 3.${t.ke === 3 ? ' Bila kembar lagi, langkahnya hangus.' : ''}`] : t.alasan === 'landmark' ? [lm ? LANDMARK[lm.landmark][0] : 'Kocok dadu bonus', lm ? LANDMARK[lm.landmark][2] : petunjuk()] : ['Kocok dadumu', petunjuk()]
@@ -289,7 +300,7 @@ const tutupIntip = m => { if (K?.tanya?.jenis === 'intip' && K.tanya.pemain.incl
 function pesan(m) {
   if (m.t === 'tutup') { if (m.sebab === 'pindah') terpindah = true; else { hapusSesi(); salah = `Ruang ${kode} tidak ditemukan. Periksa kodenya.`; kode = null; R = null; history.replaceState(null, '', '/gabung') } return tampil() }
   if (m.t === 'susul') return terimaSusul(m)
-  if (m.t === 'ruang') { const lama = R?.status, tadi = waktu.beku; R = m; aturKartu(m.mode); if (m.status !== 'lobi') muatKartu(); waktu.atur(m.jeda, m.hitung, lepas); if (waktu.beku && !tadi) bekukan(); if (perluSinkron) { perluSinkron = false; mulaiSinkron() } if (m.status !== lama) { salah = ''; if (lama && (m.status === 'karakter' || m.status === 'lobi')) segarkan(); if (m.status === 'karakter' || m.status === 'lobi') { pilihKar = null; K = null } if (m.status === 'main') { K = null; persen = 0; bergerak = false; D.muat() } duel = hasil = null; mulaiDuel = 0; dapat = tertutup = sorotan = null } if (aku() < 0) { if (lama && sesi?.kode === kode) hapusSesi() } else simpanSesi(); return tampil() }
+  if (m.t === 'ruang') { const lama = R?.status, tadi = waktu.beku; R = m; aturKartu(m.mode); if (aku() >= 0) { muatAset(); kabariSiap() } waktu.atur(m.jeda, m.hitung, lepas); if (waktu.beku && !tadi) bekukan(); if (perluSinkron) { perluSinkron = false; mulaiSinkron() } if (m.status !== lama) { salah = ''; if (lama && (m.status === 'karakter' || m.status === 'lobi')) segarkan(); if (m.status === 'karakter' || m.status === 'lobi') { pilihKar = null; K = null } if (m.status === 'main') { K = null; persen = 0; bergerak = false; D.muat() } duel = hasil = null; mulaiDuel = 0; dapat = tertutup = sorotan = null } if (aku() < 0) { if (lama && sesi?.kode === kode) hapusSesi() } else simpanSesi(); return tampil() }
   if (m.t === 'tolak') { salah = aman(m.sebab); return tampil() }
   if (m.t === 'muat') { persen = m.p; if (!K) tampil(); return }
   if (m.t === 'dapat') { dapat = m.kartu; getar(80); nanti(4000, () => { dapat = null; tampil() }); return tampil() }
