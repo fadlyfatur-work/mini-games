@@ -10,8 +10,8 @@ const coba = (z: number, mz: number) => gerak({ x: 8.5, z, hadap: 0 }, { x: 0, z
 test('menindih benda padat: bisa menjauh tanpa terlempar', () => {
   const p = coba(9.85, -1); assert.ok(Math.abs(p.z - (9.85 - 0.175)) < 1e-9, `${p.z}`); assert.equal(p.x, 8.5)
 })
-test('menindih benda padat: tidak bisa masuk lebih dalam dan tidak terpental', () => {
-  assert.equal(coba(9.85, 1).z, 9.85)
+test('menindih benda padat: mundur ke tengah kotaknya dengan laju biasa, tetap menghadap ke sana', () => {
+  const p = coba(9.85, 1); assert.ok(Math.abs(p.z - (9.85 - 0.175)) < 1e-9, `${p.z}`); assert.equal(p.hadap, 0)
 })
 test('dinding di luar arena tidak membuat gerak berputar tanpa henti', () => {
   const dinding = (kx: number, kz: number) => kz >= 10

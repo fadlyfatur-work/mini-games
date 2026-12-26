@@ -71,7 +71,7 @@ function tendang(S, i, m, K) {
   if (!R.tendang || !(mx || mz)) return
   const [dx, dz] = Math.abs(mx) >= Math.abs(mz) ? [Math.sign(mx), 0] : [0, Math.sign(mz)]
   const kx = Math.floor(R.x) + dx, kz = Math.floor(R.z) + dz, b = S.bom.find(x => !x.luncur && diKotak(x, kx, kz))
-  if (!b || menindih(R, kx, kz) || Math.abs(dx ? R.x - (dx > 0 ? kx : kx + 1) : R.z - (dz > 0 ? kz : kz + 1)) > RADIUS + 0.05) return
+  if (!b || menindih(R, kx, kz) || Math.abs(dx ? R.x - (dx > 0 ? kx : kx + 1) : R.z - (dz > 0 ? kz : kz + 1)) > 0.55) return   // hanya dari tengah kotak sebelahnya
   if (buntu(S, kx + dx, kz + dz, b)) return
   b.luncur = [dx, dz]; K.push({ jenis: 'tendang', i })
 }

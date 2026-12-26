@@ -1,16 +1,22 @@
 // Prediksi robot sendiri (HP) dan penghalusan robot lain (HP dan TV). Tanpa jaringan dan jam nyata.
 import { gerak } from './aturan.js'
 
-const DIAM = 0.05, LOMPAT = 1, TARIK = 0.2   // kotak, kotak, bagian selisih yang ditutup tiap keadaan server
+const LOMPAT = 1, HALUS = 0.1   // kotak; detik sampai sisa selisih tampilan tinggal sepertiga
 const salin = r => ({ x: r.x, z: r.z, hadap: r.hadap })
 
 /** jalankan(posisi, masukan, detik): satu langkah gerak. HP memberi yang memakai benda padat dan laju dari potret terakhir. */
 export function buatPrediksi(awal, jalankan = gerak) {
-  let r = salin(awal), terakhir = 0, selisih = 0, riwayat = [{ no: 0, m: { x: 0, z: 0 }, lama: 0 }]
+  let r = salin(awal), terakhir = 0, selisih = 0, geserX = 0, geserZ = 0, riwayat = [{ no: 0, m: { x: 0, z: 0 }, lama: 0 }]
+  // yang tampil = posisi menurut aturan + sisa selisih yang menyusut, supaya koreksi tidak terlihat sebagai loncatan
+  const tampil = () => ({ x: r.x + geserX, z: r.z + geserZ, hadap: r.hadap })
   return {
     ubah(no, m) { riwayat.push({ no, m: { x: m.x, z: m.z }, lama: 0 }) },
-    maju(dt) { const s = riwayat.at(-1); s.lama += dt; r = jalankan(r, s.m, dt); return salin(r) },
-    /** Mulai dari posisi server, putar ulang yang belum dijalankannya, lalu dekati hasilnya. */
+    maju(dt) {
+      const s = riwayat.at(-1); s.lama += dt; r = jalankan(r, s.m, dt)
+      const susut = Math.exp(-dt / HALUS); geserX *= susut; geserZ *= susut
+      return tampil()
+    },
+    /** Mulai dari posisi server, putar ulang yang belum dijalankannya, dan pakai hasilnya sebagai posisi aturan. */
     terima(server, no, lama) {
       if (no < terakhir) return
       terakhir = no; riwayat = riwayat.filter(s => s.no >= no)
@@ -19,10 +25,10 @@ export function buatPrediksi(awal, jalankan = gerak) {
       let p = salin(server)
       for (const s of riwayat) { const d = s.no === no ? s.lama - lama : s.lama; if (d > 1e-9) p = jalankan(p, s.m, d) }
       selisih = Math.hypot(p.x - r.x, p.z - r.z)
-      if (selisih > LOMPAT) r = p
-      else if (selisih >= DIAM) r = { x: r.x + (p.x - r.x) * TARIK, z: r.z + (p.z - r.z) * TARIK, hadap: p.hadap }
+      const dulu = tampil(); r = p; geserX = dulu.x - p.x; geserZ = dulu.z - p.z
+      if (Math.hypot(geserX, geserZ) > LOMPAT) geserX = geserZ = 0
     },
-    robot: () => salin(r),
+    robot: tampil,
     koreksi: () => selisih,
   }
 }

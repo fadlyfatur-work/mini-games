@@ -67,49 +67,74 @@ export const TITIK_MUNCUL = [[0, 0], [14, 10], [14, 0], [0, 10], [7, 5]]
 export function muncul(i) { const [kx, kz] = TITIK_MUNCUL[i]; return { x: kx + 0.5, z: kz + 0.5, hadap: 0 } }
 
 export const LAJU = 3.5, RADIUS = 0.35, DETAK = 20
-const LANGKAH = 0.05, jepit = (v, a, b) => Math.min(b, Math.max(a, v))
 
 export function bersihkan(m) {
   const x = Number.isFinite(m?.x) ? m.x : 0, z = Number.isFinite(m?.z) ? m.z : 0, p = Math.max(1, Math.hypot(x, z))
   return { x: x / p, z: z / p }
 }
 
-/** Keluarkan lingkaran robot dari benda padat, hanya sepanjang sumbu yang baru saja digeser ke arah `arah`, dari posisi `asal`.
- * Kotak yang sudah tertindih sebelum bergerak tidak pernah mementalkan robot: di depan ia menahan, di belakang ia dibiarkan. */
-function dorong(p, sumbu, arah, padat, asal) {
-  if (!arah) return
-  for (let kx = Math.floor(p.x - RADIUS); kx <= Math.floor(p.x + RADIUS); kx++) for (let kz = Math.floor(p.z - RADIUS); kz <= Math.floor(p.z + RADIUS); kz++) {
-    if (!padat(kx, kz)) continue
-    const dx = p.x - jepit(p.x, kx, kx + 1), dz = p.z - jepit(p.z, kz, kz + 1)
-    if (dx * dx + dz * dz >= RADIUS * RADIUS - 1e-12) continue
-    const beda = sumbu === 'x' ? dz : dx, butuh = Math.sqrt(RADIUS * RADIUS - beda * beda), tepi = sumbu === 'x' ? kx : kz
-    if ((tepi + 0.5 - asal) * arah <= 0) continue
-    p[sumbu] = arah > 0 ? Math.min(p[sumbu], Math.max(asal, tepi - butuh)) : Math.max(p[sumbu], Math.min(asal, tepi + 1 + butuh))
+// Robot berjalan di garis tengah kotak: salah satu sumbunya selalu tepat di tengah, jadi belok hanya terjadi di tengah kotak.
+const BALIK = 0.3     // dilepas sesudah lewat tengah paling jauh segini: kembali ke kotak itu, selebihnya maju ke kotak depan
+const PINDAH = 0.15   // selisih kedua sumbu analog di bawah ini dianggap miring 45 derajat: arah hadap dipertahankan
+const KEDUA = 0.35    // arah kedua dipakai bila arah utama tertahan
+const tengah = v => Math.floor(v) + 0.5
+const melenceng = v => Math.abs(v - tengah(v)) > 1e-9
+const seberang = sumbu => (sumbu === 'x' ? 'z' : 'x')
+/** Apakah kotak pada posisi `maju` di `sumbu` dan `samping` di sumbu satunya padat? */
+const halang = (padat, sumbu, maju, samping) => (sumbu === 'x' ? padat(Math.floor(maju), Math.floor(samping)) : padat(Math.floor(samping), Math.floor(maju)))
+/** Dua tengah kotak yang mengapit v. */
+const apit = v => { const bawah = Math.floor(v - 0.5) + 0.5; return [bawah, bawah + 1] }
+/** Kotak di tengah `c` boleh dituju bila robot sudah berada di dalamnya atau kotaknya tidak padat. */
+const bisa = (padat, sumbu, c, p) => Math.floor(c) === Math.floor(p[sumbu]) || !halang(padat, sumbu, c, p[seberang(sumbu)])
+
+/** Titik berikut bila robot ingin bergerak ke arah `tanda` pada `sumbu`: { sumbu, ke }, atau kosong bila tertahan. */
+function tuju(p, sumbu, tanda, padat) {
+  const lain = seberang(sumbu)
+  if (melenceng(p[lain])) {   // sedang di antara dua kotak: ke tengah yang terdekat yang membuka jalan, baru belok
+    const c = apit(p[lain]).filter(c => bisa(padat, lain, c, p) && !halang(padat, sumbu, tengah(p[sumbu]) + tanda, c))
+      .sort((a, b) => Math.abs(a - p[lain]) - Math.abs(b - p[lain]))[0]
+    return c === undefined ? null : { sumbu: lain, ke: c }
   }
+  const c = tengah(p[sumbu])
+  if ((c - p[sumbu]) * tanda > 1e-9) return { sumbu, ke: c }
+  if (!halang(padat, sumbu, c + tanda, p[lain])) return { sumbu, ke: c + tanda }
+  return melenceng(p[sumbu]) ? { sumbu, ke: c, mundur: true } : null   // depan padat: kembali, tetap menghadap ke sana
+}
+/** Tanpa arah, atau tidak bisa belok: selesaikan perjalanan ke tengah kotak. Arah hadap tidak diubah. */
+function rapikan(p, padat) {
+  const [sumbu, lain] = Math.abs(p.x - tengah(p.x)) >= Math.abs(p.z - tengah(p.z)) ? ['x', 'z'] : ['z', 'x']
+  if (!melenceng(p[sumbu])) return melenceng(p[lain]) ? { sumbu: lain, ke: tengah(p[lain]) } : null
+  const tanda = Math.round(sumbu === 'x' ? Math.sin(p.hadap) : Math.cos(p.hadap)), [a, b] = apit(p[sumbu])
+  if (!tanda) return { sumbu, ke: tengah(p[sumbu]) }
+  const belakang = tanda > 0 ? a : b, depan = tanda > 0 ? b : a
+  return { sumbu, ke: Math.abs(p[sumbu] - belakang) <= BALIK || !bisa(padat, sumbu, depan, p) ? belakang : depan }
 }
 
-/** Terhalang di sudut tiang: geser ke tengah lorong yang sebagian sudah dimasuki badan robot, supaya pemain tidak harus pas. */
-function bantuBelok(p, sumbu, arah, dt, padat, laju) {
-  const lain = sumbu === 'x' ? 'z' : 'x', depan = Math.floor(p[sumbu]) + arah
-  const tengah = [p[lain] - RADIUS, p[lain], p[lain] + RADIUS].map(Math.floor)
-    .filter(k => !(sumbu === 'x' ? padat(depan, k) : padat(k, depan))).map(k => k + 0.5)
-    .sort((a, b) => Math.abs(a - p[lain]) - Math.abs(b - p[lain]))[0]
-  if (tengah === undefined) return
-  const geser = jepit(tengah - p[lain], -laju * dt, laju * dt)
-  const asal = p[lain]
-  p[lain] += geser; dorong(p, lain, Math.sign(geser), padat, asal)
+/** Arah yang diminta analog, utama dulu: [sumbu, tanda, hadap]. */
+function arahMinta(x, z, hadap) {
+  const ax = Math.abs(x), az = Math.abs(z), miring = Math.abs(ax - az) < PINDAH
+  const xDulu = miring ? Math.abs(Math.sin(hadap)) > 0.5 : ax > az
+  const satu = (sumbu, v) => [sumbu, Math.sign(v), Math.atan2(sumbu === 'x' ? Math.sign(v) : 0, sumbu === 'z' ? Math.sign(v) : 0)]
+  const [utama, kedua] = xDulu ? [['x', x], ['z', z]] : [['z', z], ['x', x]]
+  return [utama[1] && satu(...utama), Math.abs(kedua[1]) > KEDUA && satu(...kedua)].filter(Boolean)
 }
 
 /** Posisi robot setelah `dt` detik dengan masukan `m`. Tidak mengubah `r`.
  * padat: kotak yang menahan (bawaan pagar saja). laju: kotak per detik. */
 export function gerak(r, m, dt, arena, { padat = (kx, kz) => pagar(kx, kz, arena), laju = LAJU } = {}) {
-  const { x: mx, z: mz } = bersihkan(m), p = { x: r.x, z: r.z, hadap: mx || mz ? Math.atan2(mx, mz) : r.hadap }
-  const n = Math.max(1, Math.ceil(dt / LANGKAH - 1e-9)), h = dt / n, utama = Math.abs(mx) >= Math.abs(mz) ? 'x' : 'z', arah = Math.sign(utama === 'x' ? mx : mz)
-  for (let i = 0; i < n; i++) {
-    const tuju = p[utama] + (utama === 'x' ? mx : mz) * laju * h
-    const ax = p.x; p.x += mx * laju * h; dorong(p, 'x', Math.sign(mx), padat, ax)
-    const az = p.z; p.z += mz * laju * h; dorong(p, 'z', Math.sign(mz), padat, az)
-    if (arah && Math.abs(p[utama] - tuju) > 1e-9) bantuBelok(p, utama, arah, h, padat, laju)
+  const { x: mx, z: mz } = bersihkan(m), p = { x: r.x, z: r.z, hadap: r.hadap }, minta = arahMinta(mx, mz, r.hadap)
+  if (minta.length) p.hadap = minta[0][2]
+  let sisa = laju * dt * (minta.length ? Math.min(1, Math.hypot(mx, mz)) : 1)
+  while (sisa > 1e-12) {
+    let t = null
+    for (const [sumbu, tanda] of minta) if ((t = tuju(p, sumbu, tanda, padat))) break
+    t ??= rapikan(p, padat)
+    if (!t) break
+    const jarak = t.ke - p[t.sumbu], jauh = Math.abs(jarak)
+    if (jauh <= 1e-9) { p[t.sumbu] = t.ke; break }
+    if (minta.length && !t.mundur) p.hadap = Math.atan2(t.sumbu === 'x' ? Math.sign(jarak) : 0, t.sumbu === 'z' ? Math.sign(jarak) : 0)
+    p[t.sumbu] = sisa >= jauh - 1e-9 ? t.ke : p[t.sumbu] + Math.sign(jarak) * sisa
+    sisa -= jauh
   }
   return p
 }

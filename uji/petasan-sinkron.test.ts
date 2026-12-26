@@ -23,14 +23,21 @@ test('server sepakat walau terlambat', () => {
 })
 
 test('server menolak', () => {
-  const P = buatPrediksi(muncul(0)); P.ubah(1, { x: 1, z: 0 }); P.maju(0.2)
-  for (let i = 0; i < 30; i++) P.terima(muncul(0), 1, 0.2)
+  const P = buatPrediksi(muncul(0)); P.ubah(1, { x: 1, z: 0 }); P.maju(0.2); P.ubah(2, { x: 0, z: 0 })
+  for (let i = 0; i < 30; i++) { P.terima(muncul(0), 2, 0); P.maju(0.05) }
   assert.ok(jarak(P.robot(), muncul(0)) < 0.05)
 })
 
 test('selisih jauh langsung pindah', () => {
   const P = buatPrediksi(muncul(0)); P.terima(muncul(1), 0, 0)
   assert.deepEqual(P.robot(), muncul(1))
+})
+
+test('koreksi ditampilkan sedikit demi sedikit, tanpa loncatan', () => {
+  const P = buatPrediksi({ x: 2.5, z: 0.5, hadap: 0 }, (r: any) => r)   // tanpa gerak: yang terlihat hanya penghalusannya
+  P.terima({ x: 2, z: 0.5, hadap: 0 }, 0, 0); assert.equal(P.robot().x, 2.5, 'tidak boleh meloncat saat pesan datang')
+  let dulu = 2.5
+  for (let i = 0; i < 10; i++) { const x = P.maju(0.016).x; assert.ok(x < dulu && dulu - x < 0.12, `langkah ${i}: ${dulu} -> ${x}`); dulu = x }
 })
 
 test('keadaan basi diabaikan', () => {
