@@ -1,7 +1,7 @@
-// Efek dan lagu yang sungguh diputar di layar utama untuk tiap kejadian, juga sesudah halaman dimuat ulang dan hanya papannya yang ditekan. node uji/bunyi.mjs [landmark|kartu|akhir]
+// Efek dan lagu yang sungguh diputar di layar utama untuk tiap kejadian, juga sesudah halaman dimuat ulang dan hanya papannya yang ditekan. node uji/bunyi.mjs [landmark|kartu|akhir|bokem]
 import { bukaChrome, tidur } from './peramban.mjs'
 const [bagian = 'akhir'] = process.argv.slice(2), ch = await bukaChrome(), salah = [], cek = (b, t) => { console.log(b ? 'lolos ' : 'GAGAL ', t); if (!b) salah.push(t) }
-const { bacaPapan } = await import('../src/ular-tangga/papan.ts'), B = bacaPapan('gelut', 1), orang = ['Ayah', 'Ibu', 'Dina'].map((nama, i) => ({ nama, karakter: [0, 3, 6][i], sinyal: 3, ada: true })), tanya = { jenis: 'giliran', pemain: [0], detik: 22, kartu: [], dadu: 1 }
+const { bacaPapan } = await import('../src/ular-tangga/papan.ts'), B = bacaPapan('gelut', 1), orang = ['Ayah', 'Ibu', 'Dina'].map((nama, i) => ({ nama, karakter: [bagian === 'bokem' ? 9 : 0, 3, 6][i], sinyal: 3, ada: true })), tanya = { jenis: 'giliran', pemain: [0], detik: 22, kartu: [], dadu: 1 }
 const s = (p, x = {}) => ({ giliran: 0, terbuka: [], kotakHilang: [], istirahat: [], urutan: null, pemain: p.map((petak, i) => ({ petak, kartu: 0, tidur: x.tidur?.includes(i) ?? false, lewat: 1, duaDadu: 0 })), ...x.s }), L = k => [...B.landmark].find(([, v]) => v === k)[0], [bawah, atas] = [...B.tangga][0], [kepala, ekor] = [...B.ular][0], buka = [...B.kotak].find(n => n > 40)
 const NAMA = ['toba', 'gadang', 'monas', 'angklung', 'borobudur', 'klotok', 'bentar', 'pinisi', 'buas', 'honai'], bencana = (kartu, kena, tidur = []) => [[{ j: 'kotak', p: 0, petak: buka }, { j: 'bencana', p: 0, kartu, kena, tidur }], s([buka, ...[70, 20].map((n, i) => kena.find(x => x.p === i + 1)?.ke ?? n)], { tidur, s: { kotakHilang: [buka] } }), s([buka, 70, 20]), ['bencana', kartu]]
 // [kejadian, akhir, awal, efek yang harus ada, lagu yang harus sempat main]
@@ -15,6 +15,11 @@ const KASUS = {
     , koin: [[{ j: 'ular', p: 0, dari: kepala, ke: ekor }], s([ekor, 70, 20], { s: { terbuka: [kepala] } }), s([kepala, 70, 20]), ['kling', 'telan']]
     , duel: [[{ j: 'duel', p: 0, q: 1, jenis: 'kgb', petak: buka + 3 }, { j: 'rondeKgb', pilihan: ['batu', 'gunting'], menang: 0, nilai: [1, 0], ronde: 1 }, { j: 'duelSelesai', p: 0, q: 1, menang: 0, mundur: [{ p: 1, dari: buka + 3, ke: buka }] }], s([buka + 3, buka, 20], { s: { kotakHilang: [buka] } }), s([66, buka + 3, 20]), ['gulung', 'fanfare', 'kalah', 'butir'], 'duel']
     , menang: [[{ j: 'selesai', urutan: [0, 1, 2] }], s([150, 70, 20], { s: { urutan: [0, 1, 2] } }), s([150, 70, 20]), ['tepuk'], 'menang', null] }
+  // Bokem satu-satunya karakter yang bersuara, dan suaranya mengikuti gerakannya
+  , bokem: { senang: [[{ j: 'landmark', p: 0, landmark: 1 }], s([L(1), 70, 20]), s([L(1), 70, 20]), ['bokem-senang']]
+    , takut: [[{ j: 'ular', p: 0, dari: kepala, ke: ekor }], s([ekor, 70, 20], { s: { terbuka: [kepala] } }), s([kepala, 70, 20]), ['bokem-takut', 'telan']]
+    , sedih: [[{ j: 'duel', p: 1, q: 0, jenis: 'kgb', petak: buka + 3 }, { j: 'rondeKgb', pilihan: ['batu', 'gunting'], menang: 0, nilai: [1, 0], ronde: 1 }, { j: 'duelSelesai', p: 1, q: 0, menang: 1, mundur: [{ p: 0, dari: buka + 3, ke: buka }] }], s([buka, buka + 3, 20], { s: { kotakHilang: [buka] } }), s([buka + 3, 66, 20]), ['fanfare', 'kalah', 'bokem-sedih']]
+    , menang: [[{ j: 'selesai', urutan: [0, 1, 2] }], s([150, 70, 20], { s: { urutan: [0, 1, 2] } }), s([150, 70, 20]), ['tepuk', 'bokem-menang'], 'menang', null] }
 }[bagian]
 try {
   const H = await ch.perangkat('http://localhost:8787/?laju=2', { w: 960, h: 540, hp: false }); await H.sampai('!!window.UJI'); await H.klik('[data-a=buat]'); await H.sampai("UJI.R?.status==='lobi'"); const R = await H.js('UJI.R')

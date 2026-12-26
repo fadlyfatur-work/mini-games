@@ -50,9 +50,11 @@ export default async function pasang(X) {
   const efek = new THREE.Group(); scene.add(efek)
   const BB = BASE_R / 0.16   // besar bidak terhadap ukuran awal; benda kartu ikut membesar
   const PUTAR_Y = 0.3 * BB   // titik putar saat berguling: kira-kira tengah badan
+  const SUARA = { 9: { senang: 'bokem-senang', takut: 'bokem-takut', sedih: 'bokem-sedih', khas: 'bokem-menang' } }   // karakter yang bersuara
   class Bidak {
     constructor(ci, warna, nama) {
       this.ci = ci; this.nama = nama; this.warna = warna; this.a = new Aktor(ci, { tebal: 0.025, wajahKali: 1 })
+      const S = SUARA[ci]; if (S) { const main = this.a.main.bind(this.a); this.a.main = (n, o) => { const s = this.bisu ? null : S[n]; if (this.suara && s !== this.suara) diamkan(this.suara); this.suara = s; if (s) bunyi(s); return main(n, o) } }   // suara mengikuti gerakan dan memudar saat gerakannya berganti
       const alas = new THREE.Mesh(new THREE.LatheGeometry(roundedProfile(BASE_R, BASE_H, 0.018).map(q => new THREE.Vector2(...q)), 48), vinyl(warna, { clearcoat: 0.7, clearcoatRoughness: 0.2 })), ga = new THREE.Group(); alas.castShadow = alas.receiveShadow = true; ga.add(alas); kartunkan(ga, { tebal: 0.0085 })
       this.g = new THREE.Group(); this.guling = new THREE.Group(); this.isi = new THREE.Group(); this.arah = new THREE.Group(); this.arah.scale.setScalar(CS); this.arah.position.y = BASE_H; this.arah.add(this.a.root)
       this.alas = ga; this.isi.add(ga, this.arah); this.isi.position.y = -PUTAR_Y; this.guling.position.y = PUTAR_Y; this.guling.add(this.isi); this.g.add(this.guling); scene.add(this.g); this.hadap(0); this.kartu = null; this.petak = 1
@@ -749,11 +751,13 @@ export default async function pasang(X) {
       bersihkan(); R3.setPixelRatio(min(2, max(1, devicePixelRatio))); await document.fonts.load('700 24px Nunito'); const s = new THREE.Scene(), k = new THREE.OrthographicCamera(); s.background = new THREE.Color('#F4EEE3'); s.environment = scene.environment; s.add(new THREE.HemisphereLight('#FFFFFF', '#D9C8A3', 0.6)); const l = new THREE.DirectionalLight('#FFE6C4', 1.75); l.position.set(-2, 5, 4); s.add(l); k.position.set(0, 2.5, 14); k.lookAt(0, 0, 0); k.updateMatrixWorld()
       const ini = { s, k, L, siap: false }; pentas = ini; for (const { i } of L) { const p = pemain[i]; s.add(p.g); p.g.visible = true; p.hadap(-HIGH_YAW); p.alas.visible = false; p.arah.position.y = 0 } susunPodium(); await R3.compileAsync(s, k); ini.siap = true; kabari({ podium: true })
       const diam = matchMedia('(prefers-reduced-motion: reduce)').matches
+      // gerakan di podium berulang terus, suaranya cukup sekali (bisu)
       L.forEach(async ({ i }, n) => {
         const p = pemain[i], dasar = () => ini.L[n].alas
-        if (n > 2 || n && L.length < 4) { for (;;) { await p.a.main('sedih', { lalu: 'sedih' }); if (diam) return } }
+        if (n > 2 || n && L.length < 4) { for (;;) { const tangis = p.a.main('sedih', { lalu: 'sedih' }); p.bisu = true; await tangis; if (diam) return } }
         await tunggu(0.3 * n); for (let r = 0; ; r++) {
           if (diam) { p.a.main('senang'); return }
+          p.bisu = r > 0
           const sorak = p.a.main('senang'); for (let j = 0; j < 3; j++) { await jalankan(0.5, q => { p.pos.copy(dasar()).y += lambung(0.14, 0.86, q, 0.16 * ini.L[n].besar); p.pampat(max(0, 1 - abs(q - 0.06) / 0.1) * 0.5 + max(0, 1 - abs(q - 0.93) / 0.1) * 0.5) }) } p.pampat(0); p.pos.copy(dasar()); await sorak; await p.a.main('khas'); await tunggu(0.4)
         }
       })

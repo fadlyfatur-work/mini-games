@@ -16,7 +16,7 @@ const GAYA = `
   @media (max-width: 700px) { #muat .regu { flex-wrap: wrap } #muat .regu > div { flex-basis: 30vw } }
   @media (prefers-reduced-motion: reduce) { #muat .regu > div { animation: none; opacity: 1 } }`
 
-export const NAMA = ['Pak RT', 'Mang Cilok', 'Pace Papua', 'Mbok Jamu', 'Uni Padang', 'Bang Ojek', 'Gek Penari', 'Bu Klotok', 'Mama Papeda']   // urutan sama dengan karakter.js
+export const NAMA = ['Pak RT', 'Mang Cilok', 'Pace Papua', 'Mbok Jamu', 'Uni Padang', 'Bang Ojek', 'Gek Penari', 'Bu Klotok', 'Mama Papeda', 'Bokem']   // urutan sama dengan karakter.js
 const berkas = nama => nama.toLowerCase().replace(/ /g, '-')
 // pemain: nama karakter menurut urutan giliran
 export async function layarMuat(pemain) {

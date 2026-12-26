@@ -85,6 +85,16 @@ const gemetar = (a, t, kuat = 1, x = 0.58, y = 0.75) => {
 }
 // jongkok sebelum lompat dan gepeng saat mendarat; y = tinggi badan sekarang
 const lenting = (a, t, lompatan) => { for (const [t0, t1, h] of lompatan) { a.tambah('badan', { pos: [0, lambung(t0, t1, t, h), 0] }); const j = jendela(t0 - 0.16, t0 + 0.03, t, 0.08) + 0.9 * jendela(t1 - 0.02, t1 + 0.18, t, 0.07), r = t > t0 && t < t1 ? 0.05 * abs(C((t - t0) / (t1 - t0) * PI)) : 0; a.tambah('badan', { skala: [1 + 0.07 * j - r * 0.5, 1 - 0.13 * j + r, 1 + 0.07 * j - r * 0.5] }) } }
+// cincin suara Bokem keluar beruntun dari mulut, membesar sambil menjauh lalu memudar. `a0` sampai `a1` = lama berteriak.
+const pudarkan = (g, o) => g.traverse(m => { if (!m.isMesh) return; if (!m.userData.sendiri) { m.material = m.material.clone(); m.material.transparent = true; m.castShadow = false; m.userData.sendiri = true } m.material.opacity = o })
+const gelombang = (a, t, a0, a1, { umur, jeda, jauh, besar } = {}) => {
+  for (let i = 0, n = Math.ceil(umur / jeda); i < n; i++) {
+    const k = floor((t - a0 - i * jeda) / (n * jeda)), lahir = a0 + i * jeda + k * n * jeda, u = (t - lahir) / umur; if (k < 0 || lahir > a1 - 0.1 || u >= 1) continue
+    const e = 1 - (1 - u) ** 1.7; a.taruh('gt' + i, 'gelombang-teriak-' + (1 + i % 3), { di: 'kepala', pos: [0, 0.215, 0.4 + jauh * e], skala: 0.35 + besar * e, ubah: g => pudarkan(g, 1 - halus(0.55, 1, u)) })
+  }
+}
+// isi 0 sampai 1: es di plastik; plastiknya ikut mengempis
+const isiPlastik = (a, isi, goyang = 0) => { a.tambah('isiEs', { skala: [max(0.03, 0.35 + 0.65 * isi) * (1 - 0.5 * goyang), max(0.02, isi) * (1 + goyang), max(0.03, 0.35 + 0.65 * isi) * (1 - 0.5 * goyang)] }); a.tambah('kantongEs', { skala: [0.62 + 0.38 * isi, 1, 0.5 + 0.5 * isi] }) }
 const LUWES = (_, __, k) => { const c = 1.5; return k <= 0 ? 0 : k >= 1 ? 1 : 1 + (c + 1) * (k - 1) ** 3 + c * (k - 1) ** 2 }   // campuran yang sedikit terlewat lalu kembali
 const JATUH = (_, __, k) => pantul(min(1, max(0, k)))
 const P = i => POSE[i], dg = (f, ...lagi) => (p, r) => { f(p, r); for (const l of lagi) l(p) }   // pose + ubahan
@@ -104,6 +114,9 @@ const K = {
   oNaik: p => { p.wajah('senang'); p.raih('Kanan', [-0.33, 0.68, 0.4]); p.raih('Kiri', [0.33, 0.68, 0.4]) },
   gPutar: p => { p.wajah('nikmat'); p.gerak('kepala', { rot: [0, -0.15, -0.08] }); p.raih('Kanan', [-0.62, 1.05, 0.14]); p.raih('Kiri', [0.56, 1.18, 0.05]) },
   kDayung: p => { p.wajah('senang'); p.raih('Kanan', [-0.5, 0.72, 0.36]); p.raih('Kiri', [0, 0.95, 0.46]) },
+  bIsap: P(9).menunggu, bEjek: P(9).ejek, bPenuh: dg(P(9).menunggu, p => { p.wajah('kembung'); p.gerak('kepala', { rot: [0.06, 0, 0], skala: 1.1 }) }),
+  bAncang: p => { p.wajah('kembung'); p.gerak('badan', { rot: [-0.12, 0, 0], skala: [1.07, 0.88, 1.07] }); p.gerak('kepala', { rot: [-0.12, 0, 0], skala: 1.16 }); p.raih('Kanan', [-0.44, 0.6, 0.24]); p.raih('Kiri', [0.44, 0.6, 0.24]) },
+  bBangga: dg(P(9).senang, p => { p.wajah('senang'); p.raih('Kiri', [0.54, 1.2, 0.14]) }),
   mmLepas: p => { p.wajah('senang'); p.gerak('kepala', { rot: [-0.22, 0, 0] }); p.raih('Kanan', [-0.42, 1.62, 0.14]); p.raih('Kiri', [0.45, 1.3, 0.14]) },
 }
 
@@ -223,6 +236,41 @@ export const GERAK = [
       a.tambah('topi', { pos: [0, max(0, y - badan * (k > 0 && k < 1 ? 1 : 0)), 0], rot: [0, k > 0 && k < 1 ? 2 * PI * halus(0, 1, k) : 0, 0.12 * S(max(0, min(1, k)) * 2 * PI)] }); a.tambah('pisang', { pos: [0, lambung(0.85, 1.55, t, 0.14) + lambung(1.55, 2.3, t, 0.1) + lambung(2.34, 2.6, t, 0.06), 0] }); const j = jendela(2.2, 2.45, t, 0.1); a.tambah('badan', { skala: [1 + 0.06 * j, 1 - 0.1 * j, 1 + 0.06 * j] })
     } },
   },
+  { // Bokem: selalu berteriak
+    menunggu: { lama: 9, ulang: true, kunci: [[0, null], [0.5, null], [0.95, K.bIsap], [4.9, K.bIsap], [5.35, null], [5.6, null], [5.95, K.bEjek, LUWES], [8, K.bEjek], [8.4, null], [9, null]], wajah: [[0, 'netral'], [0.8, 'isap'], [5.1, 'netral'], [5.75, 'ejek'], [8.15, 'netral']], tiap(a, t) {
+      napas(a, t, 9)
+      // tiga sedotan panjang; es turun sedikit tiap sedotan lalu penuh lagi saat plastik diturunkan
+      let hisap = 0, isi = 1; for (const s of [1.1, 2.35, 3.6]) { hisap += jendela(s, s + 1, t, 0.18); isi -= 0.13 * halus(s, s + 1, t) } isi += 0.39 * halus(4.95, 5.7, t)
+      isiPlastik(a, isi, 0.03 * hisap * S(t * 2 * PI * 5)); a.tambah('kepala', { skala: [1 - 0.022 * hisap, 1 + 0.012 * hisap, 1], rot: [0.03 * hisap * S(t * 2 * PI * 2.5), 0, 0] })
+      const m = jendela(5.9, 8.1, t, 0.2); if (m > 0.01) { a.taruh('ld', 'lidah', { di: 'kepala', pos: [0, 0.205, 0.335], rot: [0.12 * S(t * 2 * PI * 4), 0.32 * S(t * 2 * PI * 2), 0.2 * S(t * 2 * PI * 2)], skala: [max(1e-3, m), max(1e-3, m), max(1e-3, m * (1 + 0.12 * S(t * 2 * PI * 4)))] }); a.tambah('badan', { rot: [0, 0, 0.05 * m * S(t * 2 * PI)] }); a.tambah('kepala', { rot: [0, 0, 0.07 * m * S(t * 2 * PI * 2)] }); a.raih('Kiri', [campur(0.465, 0.54, m) + 0.035 * m * S(t * 2 * PI * 4), campur(0.52, 1.16, m) + 0.05 * m * C(t * 2 * PI * 4), campur(0.03, 0.16, m)]) }
+    } },
+    senang: tetap(P(9).senang, 0.25, 2.3, (a, t) => {
+      // tiga lompatan, tiap lompatan satu putaran penuh; es tertinggal ke atas saat jatuh dan ke bawah saat naik
+      const L = [[0.25, 0.75, 0.3], [0.87, 1.37, 0.34], [1.49, 1.99, 0.3]]; lenting(a, t, L); let putar = 0, laju = 0
+      for (const [p, q] of L) { putar += 2 * PI * halus(p - 0.02, q + 0.02, t); if (t > p && t < q) laju = C((t - p) / (q - p) * PI) } const mendarat = L.reduce((s, [, q]) => s + jendela(q - 0.01, q + 0.13, t, 0.06), 0)
+      a.tambah('badan', { rot: [0, putar, 0] }); const m = jendela(0.1, 2.2, t); a.raih('Kanan', [-0.53, campur(0.82, 1.06, m) - 0.17 * m * laju - 0.1 * mendarat, 0.24]); a.tambah('barangKanan', { pos: [0, -0.02 * laju, 0], rot: [0.35 * laju, 0, 0.3 * m * S(t * 2 * PI * 1.6)] }); isiPlastik(a, 1, -0.18 * laju - 0.2 * mendarat); a.raih('Kiri', [0.5, campur(0.6, 1.2, m) + 0.1 * m * laju, 0.14])
+    }),
+    sedih: { lama: 3, kunci: [[0, null], [0.35, P(9).sedih, LUWES], [2.65, P(9).sedih], [3, null]], wajah: [[0, 'sedih'], [0.3, 'nangis'], [2.75, 'sedih'], [2.95, 'netral']], tiap(a, t) {
+      const m = jendela(0.4, 2.6, t, 0.22), r = S(t * 2 * PI * 7), q = S(t * 2 * PI * 1.6); a.tambah('kepala', { rot: [0.035 * m * r, 0, 0.07 * m * q], skala: [1, 1 + 0.02 * m * r, 1] }); a.tambah('badan', { skala: [1, 1 + 0.018 * m * r, 1] })
+      for (const s of [-1, 1]) { const y0 = 1.44
+        if (m > 0.02) a.taruh('pc' + s, 'pancuran-air', { pos: [s * 0.13, y0, 0.2], rot: [0, s < 0 ? PI : 0, 0], skala: [m * (1 + 0.05 * S(t * 31)), max(1e-3, m * (1 + 0.03 * S(t * 37 + s))), s < 0 ? -m : m].map((v, i) => i === 2 ? abs(v) : v) })
+        for (let j = 0; j < 6; j++) { const u = (t * 1.7 + j / 6 + (s > 0 ? 0.08 : 0)) % 1, w = 0.72 + 0.09 * (j % 3); if (t < 0.5 || t > 2.62) break; a.taruh('ta' + s + j, 'tetes-air', { pos: [s * (0.15 + w * u), max(0.04, y0 + 1.42 * u - 2.8 * u * u), 0.2 + 0.05 * (j % 3)], rot: [0, 0, s * (0.7 + 1.9 * u)], skala: 1.05 * muncul(0, 0.12, u) * (1 - halus(0.93, 1, u)) }) }
+        const g = halus(0.8, 2.3, t) * (1 - halus(2.65, 2.95, t)); if (g > 0.01) a.taruh('gn' + s, 'genangan-air', { pos: [s * 0.72, 0, 0.3], rot: [0, s < 0 ? PI : 0, 0], skala: 1.1 * g }) }
+    } },
+    takut: takut(P(9).takut, 1.8, (a, t) => {
+      gemetar(a, t, 0.8, 0.62, 0.62); const m = halus(0.2, 0.4, t), r = S(t * 2 * PI * 9); a.tambah('kepala', { rot: [0.025 * m * r, 0, 0], skala: [1, 1 + 0.02 * m * r, 1] }); a.tambah('barangKanan', { rot: [0.12 * m * r, 0, 0.1 * m * S(t * 2 * PI * 11)] }); gelombang(a, t, 0.3, 99, { umur: 0.9, jeda: 0.3, jauh: 0.5, besar: 1.05 })
+      // satu tetes di mata kanannya: menggantung, lalu meluncur di pipi
+      const u = ((t - 0.4) % 1.8 + 1.8) % 1.8; if (t > 0.4) { const j = halus(0.75, 1.55, u); a.taruh('tm', 'tetes-air', { di: 'kepala', pos: [-0.155 - 0.05 * j, 0.33 - 0.21 * j, 0.325 - 0.045 * j], rot: [0, -0.45, 0], skala: 1.15 * muncul(0, 0.4, u) * (1 - halus(1.55, 1.75, u)) }) }
+    }),
+    khas: { lama: 3, kunci: [[0, null], [0.25, K.bIsap], [0.8, K.bPenuh], [0.95, K.bPenuh], [1.12, K.bAncang], [1.22, P(9).khas, LUWES], [2.4, P(9).khas], [2.6, K.bBangga, LUWES], [2.82, K.bBangga], [3, null]], wajah: [[0, 'netral'], [0.2, 'isap'], [0.72, 'kembung'], [1.16, 'teriak'], [2.46, 'senang'], [2.94, 'netral']], tiap(a, t) {
+      // es disedot sampai habis, pipi penuh, lalu teriakan: cincin suara, badan bergetar, topi terlempar dan jatuh lagi di kepala
+      const isi = 1 - 0.99 * halus(0.25, 0.85, t) + 0.99 * muncul(2.62, 2.85, t); isiPlastik(a, isi); a.tambah('kepala', { rot: [0.04 * jendela(0.25, 0.85, t) * S(t * 2 * PI * 5), 0, 0] })
+      const m = jendela(1.18, 2.4, t, 0.08), r = S(t * 2 * PI * 13); a.tambah('badan', { pos: [0.012 * m * r, 0, 0], skala: [1, 1 + 0.015 * m * S(t * 2 * PI * 17), 1] }); a.tambah('kepala', { skala: [1 + 0.02 * m * r, 1 + 0.03 * m * S(t * 2 * PI * 11), 1] })
+      gelombang(a, t, 1.18, 2.2, { umur: 0.8, jeda: 0.2, jauh: 1, besar: 1.75 })
+      const k = (t - 1.18) / 1.3; if (k > 0 && k < 1) a.tambah('topi', { pos: [0.12 * S(k * PI), 4 * 0.85 * k * (1 - k), -0.1 * S(k * PI)], rot: [0.5 * S(k * 2 * PI), 4 * PI * halus(0, 1, k), 0.35 * S(k * 3 * PI)] }); const j = jendela(2.46, 2.66, t, 0.08); a.tambah('kepala', { skala: [1 + 0.05 * j, 1 - 0.07 * j, 1 + 0.05 * j] })
+      const g = floor(t * 12) % 2; if (m > 0.05) for (const s of [-1, 1]) a.taruh('gk' + s, 'garis-getar', { pos: [s * (0.66 + 0.03 * g), 0.3, 0.15], rot: [0, s > 0 ? PI : 0, 0], skala: 1.2 * m })
+    } },
+  },
 ]
 
 // Duel: badan condong ke lawan, dua kepalan memukul bergantian, kaki menghentak, dan uap keluar dari kepala. Berulang sampai duel selesai; tiap karakter punya tempo sendiri.
@@ -236,4 +284,4 @@ const ngotot = tempo => {
     for (const [i, s] of [-1, 1].entries()) { const u = ((w / lama + i * 0.5) % 1 + 1) % 1; a.taruh('uap' + i, 'hembusan-napas', { pos: [s * (0.44 + 0.2 * u), 1.36 + 0.28 * u, 0], rot: [0, s < 0 ? PI : 0, 0.5 * s], skala: 1.15 * k * muncul(0, 0.25, u) * (1 - halus(0.65, 1, u)) }) }
   } }
 }
-GERAK.forEach((g, i) => { g.ngotot = ngotot([1, 1.15, 0.9, 1.05, 1.1, 1.2, 1.1, 0.95, 0.9][i]) })
+GERAK.forEach((g, i) => { g.ngotot = ngotot([1, 1.15, 0.9, 1.05, 1.1, 1.2, 1.1, 0.95, 0.9, 1.25][i]) })

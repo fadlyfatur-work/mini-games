@@ -134,6 +134,7 @@ Dadu Dobel dan Dua Dadu tidak perlu bunyi sendiri: cukup K5 dan D4.
 | F2 | Bidak senang | Seruan riang tanpa kata, dua warna suara | T |
 | F3 | Bidak sedih | Helaan tanpa kata, dua warna suara | T |
 | F4 | Gerakan khas | Satu bunyi untuk tiap karakter, 9 bunyi: kertas, tusuk cilok, tifa, botol, piring, motor, kipas, dayung, bakul | T |
+| F5 | Suara Bokem | Empat suara anak buatan sendiri (`suaraBokem` di `alat/suara.mjs`): `bokem-senang` tiga seruan, `bokem-takut` jeritan, `bokem-sedih` dua tangisan dan isakan, `bokem-menang` sedotan lalu Teriakan Gempa. Diam saat menunggu. Suaranya memudar saat gerakannya berganti | W |
 
 ## Efek visual
 
