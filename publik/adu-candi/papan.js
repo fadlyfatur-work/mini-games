@@ -19,6 +19,16 @@ export function muat(papan, id) {
   for (let y = 0; y < TINGGI; y++) for (let x = 0; x < LEBAR; x++) if (bisaDi(papan, id, x, y)) return true
   return false
 }
+// Batas waktu tiap balok dalam milidetik. Santai 30 detik, Gelut 20 detik, Genderang Perang separuhnya.
+export const batasBalok = (mode, genderang = false) => (mode === 'gelut' ? 20_000 : 30_000) / (genderang ? 2 : 1)
+// Tempat muat terdekat dari balok yang diseret (posisi dalam petak, boleh pecahan); null bila tidak ada yang cukup dekat.
+export function tempel(papan, id, x, y, jangkau = 1.2) {
+  let hasil = null, jarak = jangkau
+  for (let b = Math.floor(y) - 1; b <= Math.ceil(y) + 1; b++) for (let a = Math.floor(x) - 1; a <= Math.ceil(x) + 1; a++) {
+    const d = Math.hypot(a - x, b - y); if (d < jarak && bisaDi(papan, id, a, b)) { hasil = [a, b]; jarak = d }
+  }
+  return hasil
+}
 export function bersihkan(papan) {
   const baris = [...Array(TINGGI).keys()].map(y => [...Array(LEBAR).keys()].map(x => nomor(x, y)))
   const kolom = [...Array(LEBAR).keys()].map(x => [...Array(TINGGI).keys()].map(y => nomor(x, y)))

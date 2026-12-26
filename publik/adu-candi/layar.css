@@ -40,13 +40,36 @@ button[aria-pressed=true]:disabled{background:var(--garis);border-color:var(--ji
 .kode{font:40px/1.2 var(--judul);color:var(--jingga)}
 .gabung b{display:block;font-weight:400;color:var(--jingga);overflow-wrap:anywhere}
 .pemain-lobi{position:absolute;left:320px;right:40px;top:80px}
+#lobi #daftar{gap:4px}
+#lobi #daftar li{height:46px;min-height:0;padding:0 12px}
+#lobi #daftar li button{margin:-3px 0}
+/* empat tombol sama besar: dua mode, tambah bot, dan Mulai */
+#lobi .kontrol{left:320px;bottom:14px;gap:6px;justify-items:stretch}
+#lobi .kontrol .baris{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+#lobi .kontrol button{display:flex;align-items:center;justify-content:center;gap:10px;height:64px;font-size:26px}
+#tambah canvas{width:36px}
+#ket-mode{text-align:center;color:var(--redup);font-size:20px;line-height:22px}
+button.mulai{background:#7bd06a;color:var(--tinta)}
+@media (hover:hover){button.mulai:hover:not(:disabled){background:#9be08b}}
+button.mulai:disabled{background:#2b2140;color:#b9abd6}
 #daftar{display:grid;gap:8px}
 #daftar li{display:flex;align-items:center;gap:12px;min-height:54px;padding:4px 12px;background:var(--panel);border:3px solid var(--tinta);font-size:24px}
 #daftar li span{flex:1}
 
 /* pilih tokoh */
+#paham-tv{position:absolute;left:40px;right:340px;bottom:32px;font-size:28px;color:var(--jingga);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#siapa{position:absolute;left:40px;right:40px;top:416px;display:flex;justify-content:center;gap:10px}
+#siapa li{flex:1;min-width:0;max-width:220px;display:flex;align-items:center;gap:8px;height:44px;padding:0 8px;background:var(--panel);border:3px solid var(--tinta)}
+#siapa li[data-siap=true]{border-color:#7bd06a}
+#siapa .muka{width:26px;flex:none}
+#siapa span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#siapa .tanda{flex:none}
+#siapa .tanda canvas{width:30px}
+#suara{position:absolute;right:8px;top:8px;z-index:20;display:flex;align-items:center;gap:8px;min-height:44px;padding:4px 12px}
+#suara canvas{width:26px}
+#suara[aria-pressed=true]{background:var(--panel);color:var(--gading)}
 #tokoh{position:absolute;left:40px;right:40px;top:84px;display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
-#tokoh li{display:grid;grid-template-columns:81px 1fr;gap:10px;align-items:center;height:176px;padding:10px;background:var(--panel);border:3px solid var(--tinta);font-size:19px}
+#tokoh li{display:grid;grid-template-columns:81px 1fr;gap:10px;align-items:center;height:156px;padding:8px 10px;background:var(--panel);border:3px solid var(--tinta);font-size:19px}
 #tokoh li.diambil{border-color:var(--jingga)}
 #tokoh canvas{width:81px}
 #tokoh b{display:block;font-weight:400;font-size:24px;color:var(--jingga)}
@@ -61,7 +84,8 @@ button[aria-pressed=true]:disabled{background:var(--garis);border-color:var(--ji
 .nama b{font-weight:400;overflow:hidden;text-overflow:ellipsis}
 .nama .mahkota{width:20px;flex:none}
 .tingkat{margin-left:auto;font-size:19px}
-.isi{display:flex;gap:6px;align-items:flex-end}
+.isi{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 8px;align-items:center}
+.isi .lapis{grid-column:1/-1;justify-self:center}
 .lapis{position:relative;border:3px solid var(--tinta);background:#140d25}
 .lapis canvas{width:var(--lebar-papan)}
 .lapis span{position:absolute;left:4px;right:4px;top:38%;text-align:center;background:var(--tinta);font-size:18px;padding:3px}
@@ -70,19 +94,42 @@ button[aria-pressed=true]:disabled{background:var(--garis);border-color:var(--ji
 .lapis.santet span{z-index:1}
 .pemain.mahkota .lapis{border-color:var(--jingga)}
 .pemain.gugur .lapis canvas{filter:grayscale(1) brightness(.45)}
-.menara{width:30px}
-.keadaan{display:grid;gap:4px;align-content:end;justify-items:start;font-size:17px;line-height:1.1;min-width:0;flex:1}
-.keadaan p{background:var(--tinta);padding:1px 2px}
-.nyawa{display:flex;gap:1px}
-.nyawa canvas{width:14px}
+/* deretan candi: satu baris, atau turun baris bila sempit */
+.pemain .menara{display:flex;flex-wrap:wrap;align-items:flex-end;gap:2px;min-width:0}
+.pemain .menara canvas{width:var(--menara)}
+#arena[data-n='2'] .menara{min-width:calc(var(--menara) * 6 + 10px)}
+#arena[data-n='3'] .menara{grid-column:1/-1;order:2}
+#arena[data-n='3'] .keadaan{grid-column:1/-1;justify-content:center}
+.keadaan{display:flex;flex-wrap:wrap;gap:4px;align-items:center;align-content:center;font-size:18px;line-height:1.1;min-width:0}
+.keadaan p{background:var(--tinta);padding:1px 3px}
+/* sampai 10 hati: lima per baris, atau sepuluh sebaris bila panelnya lebar */
+.nyawa{display:flex;flex-wrap:wrap;gap:1px;order:-1;max-width:calc(var(--hati,14px) * 5 + 4px)}
+#arena[data-n='3'] .nyawa,#arena[data-n='4'] .nyawa{max-width:calc(var(--hati) * 10 + 9px)}
+.nyawa canvas{width:var(--hati,14px)}
 .nyawa canvas.habis{filter:grayscale(1) brightness(.4)}
 .cakra{position:relative;height:18px;border:3px solid var(--tinta);background:#140d25}
 .cakra i{display:block;height:100%;background:#4fc3d9}
 .cakra.penuh i{background:var(--jingga)}
 .cakra b{position:absolute;inset:0;margin:auto;width:max-content;height:14px;padding:0 6px;background:var(--tinta);font-size:14px;line-height:14px;font-weight:400}
-#arena.lega .nama{font-size:24px}
-#arena.lega .menara{width:64px}
-#arena.lega .keadaan{font-size:19px}
+/* 2 dan 3 pemain: nama besar; papan selebar panel */
+#arena[data-susun=tinggi] .nama{font-size:24px}
+/* 4 pemain: papan di kiri, nama, menara, dan cakra di kanan */
+#arena[data-susun=samping] .pemain{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto auto;gap:4px 6px}
+#arena[data-susun=samping] .isi,#arena[data-susun=sisi] .isi{display:contents}
+#arena[data-susun=samping] .lapis{grid-column:1;grid-row:1/-1;align-self:start}
+#arena[data-susun=samping] .nama{grid-column:2;height:auto;flex-wrap:wrap;padding:3px 6px}
+#arena[data-susun=samping] .tingkat{margin-left:0;width:calc(100% - 28px)}
+#arena[data-susun=samping] .nama .mahkota{order:1}
+#arena[data-susun=samping] .menara{grid-column:2;grid-row:2;align-self:end}
+#arena[data-susun=samping] .keadaan{grid-column:2;grid-row:3}
+#arena[data-susun=samping] .cakra{grid-column:2;grid-row:4}
+/* 5 pemain: tiga di atas, dua di bawah; menara dan nyawa di sisi papan */
+#arena[data-susun=sisi] .pemain{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:28px auto minmax(0,1fr) 16px;gap:3px 4px}
+#arena[data-susun=sisi] .nama{grid-column:1/-1;height:28px;font-size:19px}
+#arena[data-susun=sisi] .lapis{grid-column:1;grid-row:2/4;justify-self:start}
+#arena[data-susun=sisi] .menara{grid-column:2;grid-row:2}
+#arena[data-susun=sisi] .keadaan{grid-column:2;grid-row:3;flex-direction:column;justify-content:flex-end;align-items:center;font-size:15px;text-align:center}
+#arena[data-susun=sisi] .cakra{grid-column:1/-1;grid-row:4;height:16px}
 #spanduk{position:absolute;left:50%;top:214px;transform:translateX(-50%);z-index:6;max-width:900px;width:max-content;text-align:center;font:22px/1.6 var(--judul);background:#a82d1f;border:4px solid var(--tinta);padding:16px 22px;animation:hentak .4s steps(4)}
 #spanduk small{display:block;font:22px 'VT323',monospace}
 @keyframes hentak{from{transform:translateX(-50%) scale(1.5)}}

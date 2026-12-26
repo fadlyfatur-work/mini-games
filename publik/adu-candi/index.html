@@ -12,6 +12,7 @@
 <body>
 <p id="putus" role="status" hidden>Sambungan terputus, menyambung lagi.</p>
 <main id="panggung">
+<button type="button" id="suara" data-suara aria-label="Suara"><span>Suara</span></button>
 
 <section class="layar" id="mulai" aria-labelledby="judul-mulai" hidden>
   <h1 id="judul-mulai">ADU CANDI</h1>
@@ -32,14 +33,17 @@
   </div>
   <div class="pemain-lobi"><ul id="daftar"></ul><p class="pesan" id="ket-lobi" role="status"></p></div>
   <div class="kontrol">
-    <div class="baris" role="group" aria-label="Mode permainan"><button type="button" data-mode="santai">Santai, candi 30</button><button type="button" data-mode="gelut">Gelut, candi 60</button></div>
-    <div class="baris"><button type="button" id="tambah">Tambah bot</button><button type="button" id="mulai-main" class="utama">Pilih karakter</button></div>
+    <div class="baris" role="group" aria-label="Mode permainan"><button type="button" data-mode="santai">Mode Santai</button><button type="button" data-mode="gelut">Mode Gelut</button></div>
+    <p id="ket-mode"></p>
+    <div class="baris"><button type="button" id="tambah">Tambah bot</button><button type="button" id="mulai-main" class="mulai">Mulai</button></div>
   </div>
 </section>
 
 <section class="layar" id="karakter" aria-labelledby="judul-karakter" hidden>
   <h1 id="judul-karakter">Pilih ksatriamu di HP</h1>
   <ul id="tokoh"></ul>
+  <ul id="siapa" aria-label="Kesiapan pemain"></ul>
+  <p id="paham-tv" role="status"></p>
   <div class="kontrol"><button type="button" id="ke-lobi">Kembali ke ruang tunggu</button></div>
 </section>
 
