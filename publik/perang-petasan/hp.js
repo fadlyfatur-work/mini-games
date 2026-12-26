@@ -1,7 +1,7 @@
 // Halaman HP: bergabung, memilih robot, mengendalikan robot sendiri (dengan prediksi), dan menonton hasil.
 import { kunciUntuk, sambung, simpanan, tetapMenyala } from '/sambungan.js'
 import { pasangLayarPenuh } from './alat.js'
-import { arahLempar, pasangAnalog } from './analog.js'
+import { arahLempar, keHalaman, pasangAnalog } from './analog.js'
 import { buatJam, buatPrediksi } from './sinkron.js'
 import { syaratMulai } from './syarat.js'
 
@@ -55,8 +55,15 @@ for (const jenis of ['keydown', 'keyup']) document.addEventListener(jenis, e => 
   else if (jenis === 'keydown' && !e.repeat && e.key === 'f') aksi({ t: 'petasan', arah: null })
   else if (jenis === 'keydown' && !e.repeat && e.key === 'e') aksi({ t: 'skill' })
 })
+// geser di luar kontroler: kamera mengintip arena, dilepas kembali ke robot
+let jariIntip = null
+const lepasIntip = () => { jariIntip = null; adegan?.geser(0, 0) }
+document.addEventListener('pointerdown', e => { if (layar === 'main' && !jariIntip && !e.target.closest('button, .analog, dialog, .tirai')) jariIntip = { id: e.pointerId, x: e.clientX, y: e.clientY } })
+document.addEventListener('pointermove', e => { if (jariIntip?.id === e.pointerId) adegan.geser(...keHalaman(e.clientX - jariIntip.x, e.clientY - jariIntip.y, diputar())) })
+for (const akhir of ['pointerup', 'pointercancel']) document.addEventListener(akhir, e => { if (jariIntip?.id === e.pointerId) lepasIntip() })
+
 /** HP dikunci, pindah aplikasi, diputar tegak, atau dialog keluar terbuka: robot berhenti saat itu juga. */
-function berhenti() { lepasGerak(); lepasBom(); ditekan.clear(); mau = { x: 0, z: 0 }; kirim(true) }
+function berhenti() { lepasIntip(); lepasGerak(); lepasBom(); ditekan.clear(); mau = { x: 0, z: 0 }; kirim(true) }
 document.addEventListener('visibilitychange', () => { if (document.hidden) berhenti() })
 tegak.addEventListener('change', berhenti)
 document.addEventListener('contextmenu', e => { if (document.body.classList.contains('dunia')) e.preventDefault() })
@@ -87,6 +94,8 @@ function putar() {
     kirim()
     if (P) adegan.robot(aku, fase === 'main' ? P.maju(dt) : P.robot())
     adegan.kameraIkut(aku); adegan.gambar(beku ?? jam.kini(kini))
+    const { x, z } = adegan.terintip(), geser = `${Math.round(x * 100) / 100},${Math.round(z * 100) / 100}`
+    if ($('#c').dataset.geser !== geser) $('#c').dataset.geser = geser   // dibaca uji peramban
   }
   gambarKe++
   if (kini - awalFps >= 1) { fps = Math.round(gambarKe / (kini - awalFps)); gambarKe = 0; awalFps = kini; if (UKUR) tulisUkur() }

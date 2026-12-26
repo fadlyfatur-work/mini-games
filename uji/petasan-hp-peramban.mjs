@@ -75,6 +75,15 @@ try {
   await foto('tegak')
   await hp.C('Emulation.setDeviceMetricsOverride', { width: 812, height: 375, deviceScaleFactor: 1, mobile: true }); await tunggu(300)
 
+  // geser di luar kontroler mengintip arena; dilepas, pandangan kembali ke robot
+  const geserKini = () => hp.js("(document.querySelector('#c').dataset.geser ?? '0,0').split(',').map(Number)")
+  const arahJari = saya().x < 7.5 ? -1 : 1   // ke sisi arena yang lebih lapang
+  await sentuh('touchStart', [[420, 230, 7]]); await sentuh('touchMove', [[420 + arahJari * 110, 230, 7]]); await tunggu(250)
+  const [ix] = await geserKini(); assert.ok(ix * -arahJari > 1, `kamera tidak tergeser: ${ix}`); await foto('intip')
+  await sentuh('touchEnd', []); await hp.sampai("document.querySelector('#c').dataset.geser === '0,0'", 2000)
+  const [ax, ay] = await pusat('#gerak'); await sentuh('touchStart', [[ax, ay, 8]]); await sentuh('touchMove', [[ax, ay + 8, 8]]); await tunggu(150); assert.deepEqual(await geserKini(), [0, 0], 'analog ikut menggeser kamera'); await sentuh('touchEnd', [])
+  console.log('lolos  geser kamera lalu kembali ke robot')
+
   // skill masih jeda di awal ronde; tunggu sampai tombolnya hidup
   assert.ok(await hp.js("document.querySelector('#jurus').disabled && +document.querySelector('#jurus .angka').textContent > 0"))
   await hp.sampai("!document.querySelector('#jurus').disabled", 25000).catch(e => { throw new Error(`${e.message}: t ${tv.S.t} ${JSON.stringify(saya())}`) })

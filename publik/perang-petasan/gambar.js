@@ -1,5 +1,6 @@
 // Adegan 3D yang dipakai TV dan HP. Benda di lantai selalu disamakan dengan potret dari server;
 // kejadian hanya memicu yang sesaat: ledakan, gerakan, tulisan, motor lewat, dan reaksi penonton.
+import { batasGeser, IKUT, intip } from './kamera.js'
 import * as THREE from 'three'
 import { RoomEnvironment } from '/ular-tangga/vendor/RoomEnvironment.js'
 import { bahayaSempit, tertutup } from './akhir.js'
@@ -271,12 +272,18 @@ export function buatAdegan(canvas, { ringan = false, arena = ARENA[0].id } = {})
       kam.position.set(LEBAR / 2 + gx, jauh * Math.cos(miring), z + jauh * Math.sin(miring) + gy); kam.lookAt(LEBAR / 2 + gx, 0, z + gy)
     } else {
       // arah kamera tetap, supaya "atas" di HP sama dengan "atas" di TV
-      const p = K[ikut]?.objek.position ?? muncul(ikut); kam.fov = 46; kam.position.set(p.x + gx, 6.4, p.z + 2.9 + gy); kam.lookAt(p.x + gx, 0, p.z - 0.8 + gy)   // sekitar 60 derajat dari lantai
+      const p = K[ikut]?.objek.position ?? muncul(ikut)
+      // mengintip: mengikuti jari selama ditahan, lalu kembali cepat ke robot
+      if (mengintip.x || mengintip.z) terintip = batasGeser(mengintip, p)
+      else if (tenang || Math.hypot(terintip.x, terintip.z) < 0.02) terintip = { x: 0, z: 0 }
+      else terintip = { x: terintip.x * 0.75, z: terintip.z * 0.75 }
+      const x = p.x + terintip.x + gx, z = p.z + terintip.z + gy
+      kam.fov = IKUT.fov; kam.position.set(x, IKUT.tinggi, z + IKUT.mundur); kam.lookAt(x, 0, z + IKUT.pandang)
     }
     kam.updateProjectionMatrix()
   }
 
-  let bingkai = 0
+  let bingkai = 0, mengintip = { x: 0, z: 0 }, terintip = { x: 0, z: 0 }
   return {
     terima,
     /** Ganti rupa arena (lobi TV). Saat ronde berjalan arena mengikuti potret. */
@@ -285,6 +292,10 @@ export function buatAdegan(canvas, { ringan = false, arena = ARENA[0].id } = {})
     robot(i, k) { paksa[i] = k },
     kameraAtas() { ikut = null },
     kameraIkut(i) { ikut = i },
+    /** Geseran jari di luar kontroler (piksel halaman); (0, 0) saat dilepas. */
+    geser(dx, dy) { mengintip = intip(dx, dy, canvas.clientHeight) },
+    /** Geseran pandangan yang sedang terpakai, dalam kotak. */
+    terintip: () => terintip,
     /** w: waktu server sekarang (detik). */
     gambar(w = 0) {
       let guncang = [0, 0]
