@@ -74,15 +74,17 @@ export function bersihkan(m) {
   return { x: x / p, z: z / p }
 }
 
-/** Keluarkan lingkaran robot dari benda padat, hanya sepanjang sumbu yang baru saja digeser ke arah `arah`. */
-function dorong(p, sumbu, arah, padat) {
+/** Keluarkan lingkaran robot dari benda padat, hanya sepanjang sumbu yang baru saja digeser ke arah `arah`, dari posisi `asal`.
+ * Kotak yang sudah tertindih sebelum bergerak tidak pernah mementalkan robot: di depan ia menahan, di belakang ia dibiarkan. */
+function dorong(p, sumbu, arah, padat, asal) {
   if (!arah) return
   for (let kx = Math.floor(p.x - RADIUS); kx <= Math.floor(p.x + RADIUS); kx++) for (let kz = Math.floor(p.z - RADIUS); kz <= Math.floor(p.z + RADIUS); kz++) {
     if (!padat(kx, kz)) continue
     const dx = p.x - jepit(p.x, kx, kx + 1), dz = p.z - jepit(p.z, kz, kz + 1)
     if (dx * dx + dz * dz >= RADIUS * RADIUS - 1e-12) continue
     const beda = sumbu === 'x' ? dz : dx, butuh = Math.sqrt(RADIUS * RADIUS - beda * beda), tepi = sumbu === 'x' ? kx : kz
-    p[sumbu] = arah > 0 ? Math.min(p[sumbu], tepi - butuh) : Math.max(p[sumbu], tepi + 1 + butuh)
+    if ((tepi + 0.5 - asal) * arah <= 0) continue
+    p[sumbu] = arah > 0 ? Math.min(p[sumbu], Math.max(asal, tepi - butuh)) : Math.max(p[sumbu], Math.min(asal, tepi + 1 + butuh))
   }
 }
 
@@ -94,7 +96,8 @@ function bantuBelok(p, sumbu, arah, dt, padat, laju) {
     .sort((a, b) => Math.abs(a - p[lain]) - Math.abs(b - p[lain]))[0]
   if (tengah === undefined) return
   const geser = jepit(tengah - p[lain], -laju * dt, laju * dt)
-  p[lain] += geser; dorong(p, lain, Math.sign(geser), padat)
+  const asal = p[lain]
+  p[lain] += geser; dorong(p, lain, Math.sign(geser), padat, asal)
 }
 
 /** Posisi robot setelah `dt` detik dengan masukan `m`. Tidak mengubah `r`.
@@ -104,8 +107,8 @@ export function gerak(r, m, dt, arena, { padat = (kx, kz) => pagar(kx, kz, arena
   const n = Math.max(1, Math.ceil(dt / LANGKAH - 1e-9)), h = dt / n, utama = Math.abs(mx) >= Math.abs(mz) ? 'x' : 'z', arah = Math.sign(utama === 'x' ? mx : mz)
   for (let i = 0; i < n; i++) {
     const tuju = p[utama] + (utama === 'x' ? mx : mz) * laju * h
-    p.x += mx * laju * h; dorong(p, 'x', Math.sign(mx), padat)
-    p.z += mz * laju * h; dorong(p, 'z', Math.sign(mz), padat)
+    const ax = p.x; p.x += mx * laju * h; dorong(p, 'x', Math.sign(mx), padat, ax)
+    const az = p.z; p.z += mz * laju * h; dorong(p, 'z', Math.sign(mz), padat, az)
     if (arah && Math.abs(p[utama] - tuju) > 1e-9) bantuBelok(p, utama, arah, h, padat, laju)
   }
   return p
