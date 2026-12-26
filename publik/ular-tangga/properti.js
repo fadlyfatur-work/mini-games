@@ -129,6 +129,12 @@ export const PROPERTI = {
   },
   'piring-tari': piring,
   'visor-helm': g => { const c = new THREE.Group(); g.add(c); const add = (geo, s) => K(c).put(geo, vinyl(s.color || s, typeof s === 'string' ? {} : s)); visorHelm(add); const b = new THREE.Box3().setFromObject(c).getCenter(V(0, 0, 0)); c.position.sub(b) },
+  // Bokem. Gelombang menghadap +z dari mulut; pancuran memancar ke +x dan jatuh di x = 0,62.
+  ...Object.fromEntries([EMAS, '#F58B3C', MERAH].map((c, i) => ['gelombang-teriak-' + (i + 1), g => K(g).ring(0.5, 0.0155, [0, 0, 0], c, [0, 0, 0])])),
+  'pancuran-air': g => { const k = K(g), jalur = (a, b, z) => Array.from({ length: 15 }, (_, i) => { const u = i / 14; return [a * u, b * u - (b + 1.42) * u * u, z * u] }); k.taper(jalur(0.62, 1.25, 0.1), 0.022, 0.038, '#7CC8F2', { mat: { roughness: 0.12, clearcoat: 1 } }); k.taper(jalur(0.44, 0.9, 0.2), 0.017, 0.028, '#A9DDF8', { mat: { roughness: 0.12, clearcoat: 1 } }) },
+  'tetes-air': g => { const k = K(g); k.put(new THREE.LatheGeometry([[0.0005, 0.1], [0.008, 0.075], [0.022, 0.04], [0.034, 0.008], [0.036, -0.012], [0.027, -0.032], [0.0005, -0.043]].reverse().map(q => new THREE.Vector2(...q)), 24), '#7CC8F2', [0, 0, 0], { mat: { roughness: 0.1, clearcoat: 1 } }); k.sph(0.009, [-0.013, 0.004, 0.031], '#FFFFFF') },
+  'genangan-air': g => { const k = K(g), biru = { mat: { roughness: 0.08, clearcoat: 1 } }; k.sph(0.2, [0, 0.004, 0], '#7CC8F2', [1, 0.05, 0.72], biru); k.sph(0.11, [0.15, 0.003, 0.07], '#7CC8F2', [1, 0.07, 0.7], biru); k.sph(0.06, [-0.03, 0.012, -0.03], '#D8F1FD', [1.3, 0.06, 0.5]) },
+  'lidah': g => { const k = K(g), c = { mat: { roughness: 0.3, clearcoat: 0.8 } }; k.taper([[0, 0, -0.03], [0, -0.012, 0.035], [0, -0.05, 0.07], [0, -0.1, 0.082]], 0.036, 0.042, '#EE6A6E', c); k.taper([[0, 0.034, 0.01], [0, 0.012, 0.062], [0, -0.05, 0.113]], 0.006, 0.006, '#C2464E') },
   'garis-getar': g => { const k = K(g); for (const s of [0, 1]) { const x = s * 0.075, h = 0.13 - s * 0.03; k.taper([[x, -h, 0], [x + 0.03, -h * 0.5, 0], [x - 0.012, 0, 0], [x + 0.03, h * 0.5, 0], [x, h, 0]], 0.0125, 0.0125, '#2E1F16').m.userData.tanpaGaris = true } },
   'motor-ojek': kecilkan(daya.ojek, 1.25, 'helm'),
   'kipas-tertutup': kipasTutup,

@@ -6,7 +6,7 @@ import type { Mode } from './ular-tangga/papan.ts'
 import type { Env } from './worker.ts'
 
 const DETIK: Record<Mode, number[]> = { santai: [15, 20, 25], gelut: [10, 15, 20] }
-const KARAKTER = 9, MAKS_PEMAIN = 5
+const KARAKTER = 10, MAKS_PEMAIN = 5
 const TOLERANSI = 700          // perjalanan pesan: jawaban di detik terakhir tetap diterima
 const TUNGGU_LAYAR = 6000      // layar lain diberi waktu ini setelah layar pertama selesai memutar animasi
 const LAYAR_MACET = 120_000    // tidak ada layar yang selesai: permainan tetap lanjut

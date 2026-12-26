@@ -1,6 +1,6 @@
 // Data dan potongan tampilan yang dipakai layar utama dan HP. Tanpa Three.js, supaya HP cepat terbuka.
 // Urutan karakter sama dengan karakter.js; urutan warna sama dengan PAWN_COL di papan.html.
-export const KARAKTER = [['Pak RT', 'Jawa Tengah'], ['Mang Cilok', 'Jawa Barat'], ['Pace Papua', 'Papua'], ['Mbok Jamu', 'Yogyakarta'], ['Uni Padang', 'Sumatera Barat'], ['Bang Ojek', 'Jakarta'], ['Gek Penari', 'Bali'], ['Bu Klotok', 'Kalimantan'], ['Mama Papeda', 'Maluku']]
+export const KARAKTER = [['Pak RT', 'Jawa Tengah'], ['Mang Cilok', 'Jawa Barat'], ['Pace Papua', 'Papua'], ['Mbok Jamu', 'Yogyakarta'], ['Uni Padang', 'Sumatera Barat'], ['Bang Ojek', 'Jakarta'], ['Gek Penari', 'Bali'], ['Bu Klotok', 'Kalimantan'], ['Mama Papeda', 'Maluku'], ['Bokem', 'Se-Indonesia']]
 export const WARNA = [['#E8453C', '#C93A32', '#FFF'], ['#3C7BE8', '#2F66C4', '#FFF'], ['#F2C230', '#F2C230', '#3A2A1E'], ['#3DB06B', '#3DB06B', '#3A2A1E'], ['#9B59D0', '#7F45AE', '#FFF']]   // alas bidak, latar huruf, huruf
 export const DETIK = { santai: [15, 20, 25], gelut: [10, 15, 20] }
 export const GAME = ['kgb', 'otak', 'cepat'], NAMA_DUEL = { kgb: 'Kertas, Gunting, Batu', otak: 'Uji Otak', cepat: 'Uji Cepat' }

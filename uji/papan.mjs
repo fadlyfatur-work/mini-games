@@ -9,7 +9,7 @@ function permainan(mode, papan, n, biji) {
 }
 const daftar = ['santai', 'gelut'].flatMap(m => [1, 2, 3, 4].map(p => [m, p])).filter(([m, p]) => !HANYA || HANYA === `${m}-${p}`)
 async function satu([mode, papan]) {
-  const n = 2 + (papan + (mode === 'gelut')) % 4, awal = `window.PEMAIN_PAPAN=${JSON.stringify([0, 1, 2, 3, 4].slice(0, n).map(i => ({ nama: 'P' + i, karakter: (papan * 2 + i) % 9 })))}`, h = await ch.perangkat(`http://localhost:8787/ular-tangga/papan.html?mode=${mode}&papan=${papan}`, { w: 480, h: 270, hp: false, awal })
+  const n = 2 + (papan + (mode === 'gelut')) % 4, awal = `window.PEMAIN_PAPAN=${JSON.stringify([0, 1, 2, 3, 4].slice(0, n).map(i => ({ nama: 'P' + i, karakter: (papan * 2 + i) % 10 })))}`, h = await ch.perangkat(`http://localhost:8787/ular-tangga/papan.html?mode=${mode}&papan=${papan}`, { w: 480, h: 270, hp: false, awal })
   try {
     await h.sampai('!!window.PAPAN', 80000); h.galat.length = 0
     // tab dianggap tersembunyi: animasi dihitung tanpa digambar, jalur yang sama dengan layar yang tertinggal

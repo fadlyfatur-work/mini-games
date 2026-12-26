@@ -1,5 +1,5 @@
 // Merender gambar kartu dari model 3D ke publik/ular-tangga/png/siap/<id>.png, lalu jalankan alat/ke-webp.py. Server harus menyala.
-// node alat/gambar-kartu.mjs longsor gempa beliung pandemi [--ke folder]. badan-0 sampai badan-8 merender karakter, dua kali lebih besar karena di HP tampil besar
+// node alat/gambar-kartu.mjs longsor gempa beliung pandemi [--ke folder]. badan-0 sampai badan-9 merender karakter, dua kali lebih besar karena di HP tampil besar
 import { writeFileSync } from 'node:fs'
 import { bukaChrome } from '../uji/peramban.mjs'
 const a = process.argv.slice(2), i = a.indexOf('--ke'), ke = i < 0 ? 'publik/ular-tangga/png/siap' : a.splice(i, 2)[1], ch = await bukaChrome()

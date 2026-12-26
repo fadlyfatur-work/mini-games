@@ -181,6 +181,7 @@ button:focus-visible { outline: 4px solid var(--tinta); outline-offset: 3px }
 .deret-inisial .inisial { width: 36px; height: 36px; font-size: 18px }
 .deret-inisial .kosong { width: 36px; height: 36px; border-radius: 50%; border: 3px dashed var(--garis) }
 .grid-hp { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px }
+.grid-hp > button:last-child:nth-child(3n + 1) { grid-column: 2 }   /* karakter ke-10 sendirian di baris terakhir */
 .grid-hp > button { border-radius: 14px; background: var(--krem); text-align: center; padding: 8px 4px 8px; border: 3px solid transparent; position: relative }
 .grid-hp img { width: 72px; height: 72px; border-radius: 50%; background: var(--krem-2); display: block; margin: 0 auto 4px; object-fit: cover }
 .grid-hp b { font: 400 14px/1.1 "Lilita One", sans-serif; display: block }

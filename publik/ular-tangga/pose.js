@@ -107,6 +107,14 @@ export const POSE = [
     takut(p) { p.wajah('takut'); p.gerak('badan', { rot: [0, 0, 0.07] }); p.gerak('topi', { rot: [0, 0, -0.32], pos: [0.05, 0.03, 0] }); p.raih('Kanan', [-0.24, 1.78, 0.16]); p.raih('Kiri', [0.42, 1.28, 0.16]); getar(p, 0.62, 0.7) },
     khas(p) { p.wajah('senang'); p.gerak('badan', { pos: [0, 0.26, 0] }); p.gerak('kepala', { rot: [-0.22, 0, 0] }); p.gerak('topi', { pos: [0, 0.6, 0], rot: [0.22, 0, 0.1] }); p.gerak('pisang', { pos: [0, 0.1, 0], rot: [0, 0.3, 0] }); p.raih('Kanan', [-0.42, 1.62, 0.14]); p.raih('Kiri', [0.45, 1.3, 0.14]) },
   },
+  { // Bokem
+    menunggu(p) { p.wajah('isap'); p.gerak('kepala', { rot: [0.1, -0.06, 0] }); p.raih('Kanan', [-0.06, 1.035, 0.49], { barang: [-0.16, 0, -0.2] }); p.raih('Kiri', [0.43, 0.55, 0.16]) },
+    ejek(p) { p.wajah('ejek'); p.gerak('badan', { rot: [0.13, 0.12, 0.06] }); p.gerak('kepala', { rot: [0.02, 0.12, -0.16] }); p.raih('Kiri', [0.54, 1.16, 0.16]); p.raih('Kanan', [-0.5, 0.74, 0.24]) },
+    senang(p) { p.wajah('senang'); p.gerak('kepala', { rot: [-0.1, 0, 0] }); p.raih('Kanan', [-0.53, 1.08, 0.24]); p.raih('Kiri', [0.5, 1.2, 0.14]) },
+    sedih(p) { p.wajah('nangis'); p.gerak('badan', { rot: [-0.04, 0, 0] }); p.gerak('kepala', { rot: [-0.42, 0, 0], pos: [0, 0, -0.02] }); p.raih('Kanan', [-0.42, 0.56, 0.24]); p.raih('Kiri', [0.42, 0.5, 0.2]) },
+    takut(p) { p.wajah('jerit'); p.gerak('kepala', { rot: [-0.46, 0, 0], pos: [0, 0, -0.02] }); p.raih('Kanan', [-0.42, 0.82, 0.36]); p.raih('Kiri', [0.4, 1.12, 0.24]) },
+    khas(p) { p.wajah('teriak'); p.gerak('badan', { rot: [0.1, 0, 0] }); p.gerak('kepala', { rot: [-0.24, 0, 0], skala: 1.12 }); p.raih('Kanan', [-0.56, 0.78, 0.1]); p.raih('Kiri', [0.56, 0.78, 0.1]) },
+  },
 ]
 // karakter ke-i dalam pose `nama`; tanpa nama: posisi diam
 export function karakterPose(i, nama) {

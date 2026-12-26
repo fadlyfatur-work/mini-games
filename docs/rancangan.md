@@ -151,6 +151,17 @@ Peluang di tabel berlaku untuk tiap kartu. Salah satu dari empat bencana muncul 
 - Kedua pemain memakai gerakan `ngotot` (`gerak.js`) sejak berhadapan sampai hasilnya keluar. Pemenang ronde bersorak sebentar, lalu ngotot lagi.
 - Pemain yang terdorong mundur ke ular atau tangga tidak memainkan animasi sedih, tetapi langsung masuk ke animasi jalurnya (`meluncur()` di `adegan.js`). `node uji/ekspresi.mjs <duel|serangan|finis|menang> [folder]` memeriksanya, `node uji/ngotot.mjs <folder>` memotret semua karakter.
 
+## Karakter
+
+- Sepuluh karakter, urutannya sama di `data.js`, `karakter.js` (`CHARS`), `pose.js`, `gerak.js`, dan `muat.js`. Banyaknya juga tercatat di `KARAKTER` pada `src/ruang.ts`.
+- **Bokem** (bocil kematian) mewakili Se-Indonesia: anak SD dengan es cekek yang selalu berteriak. Lambang di topi, saku, dan dasinya rancangan sendiri, bukan lambang resmi. Ia punya enam wajah tambahan (`WAJAH_BOKEM`).
+  - Menunggu: menyedot es sampai isinya turun, lalu sesekali mengejek dengan menjulurkan lidah.
+  - Senang: tiga lompatan sambil berputar; esnya ikut naik turun.
+  - Sedih: menangis sambil mendongak, air mata memancar ke kiri dan kanan sampai menggenang.
+  - Takut: menjerit sambil mendongak, gelombang suara keluar dari mulut, dan satu tetes air mata di mata kanannya.
+  - Menang: es disedot sampai habis, lalu berteriak sampai topinya terlempar dan jatuh lagi di kepala.
+- Setelah bentuk karakter berubah, perbarui `png/siap/{badan,wajah,kecil}-N.webp` dan `aset/karakter/<nama>/gerakan/*.webp` (menunggu dan gerakan khas, dipakai layar muat).
+
 ## Landmark
 
 | Landmark | Bonus |
