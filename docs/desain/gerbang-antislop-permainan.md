@@ -11,7 +11,7 @@ Cara memeriksa: Chrome tanpa tampilan di laptop, HP 812x375 dan 375x812, TV 1280
 | Aturan | Hasil | Bukti |
 |---|---|---|
 | R-02 tanpa em dash | LULUS | Dicari di `hp.*`, `layar.js`, `index.html`, `gaya.css`, `potret.js`, `gambar.js`, `robot.js`: 0 |
-| R-03 layar kecil | LULUS | Uji HP: tidak ada geser mendatar di tiap layar; tombol keluar 44 px, tombol lain lebih besar. Uji TV: tidak ada elemen keluar bingkai atau tulisan terpotong, termasuk nama 12 huruf |
+| R-03 layar kecil | LULUS | Uji HP: tidak ada geser mendatar di tiap layar; tiap tombol di layar bermain minimal 44 px dan kontrol menutup paling banyak 18% layar 812x375 (terukur 15,9%). Uji TV: tidak ada elemen keluar bingkai atau tulisan terpotong, termasuk nama 12 huruf |
 | R-17, R-18, R-36, R-38 | LULUS | Tidak ada statistik, testimoni, klaim, atau isi contoh; semua angka berasal dari keadaan ronde |
 | R-23 aset | LULUS | Potret robot, item, dan petasan dari model sendiri; ikon skill SVG sendiri dari rancangan |
 | R-24 navigasi | LULUS | Tidak ada tautan navigasi |
@@ -24,7 +24,7 @@ Cara memeriksa: Chrome tanpa tampilan di laptop, HP 812x375 dan 375x812, TV 1280
 | R-34 tema | LULUS | Satu tema |
 | R-35 dijalankan | LULUS | Uji peramban TV, HP, dan ronde penuh: tanpa galat atau peringatan konsol |
 | R-37 arah desain | LULUS | `rancangan.html` dan `kartu.css` |
-| R-39 semantik dan gerak | BELUM PENUH (tombol jeda) | `lang="id"`, judul, `main`, label isian, nama untuk tombol ikon. Kurangi gerak: penonton diam (diuji), guncangan layar dan joget pemenang berhenti (diperiksa di kode). Gerak penonton berjalan lebih dari 5 detik tanpa tombol jeda bila perangkat tidak meminta gerak dikurangi; dibiarkan karena animasi penonton diminta pengguna, menunggu keputusan pengguna |
+| R-39 semantik dan gerak | BELUM PENUH (lobi dan hasil) | `lang="id"`, judul, `main`, label isian, nama untuk tombol ikon (termasuk analog tanpa teks). Kurangi gerak: penonton diam (diuji). Selama ronde, tombol Jeda menghentikan dunia dan penonton (waktu diuji berhenti). Di lobi dan layar hasil TV penonton tetap bergerak tanpa tombol jeda |
 | R-40 kinerja | LULUS | Gambar berukuran tetap, tanpa skrip pihak ketiga. FPS belum diukur |
 
 ## Klik
@@ -37,6 +37,9 @@ Cara memeriksa: Chrome tanpa tampilan di laptop, HP 812x375 dan 375x812, TV 1280
 - Mulai ronde: nonaktif tanpa pemain atau hanya satu peserta; aktif lalu memulai hitung mundur.
 - Main lagi: hitung mundur ronde baru.
 - Kembali ke lobi: lobi tampil.
+- Pilihan arena (4): `aria-pressed` pindah dan arena berganti.
+- Jeda, Lanjutkan, Escape: waktu berhenti lalu jalan lagi.
+- Layar penuh: masuk dan keluar.
 
 **HP** (`uji/petasan-hp-peramban.mjs`)
 
@@ -47,8 +50,10 @@ Cara memeriksa: Chrome tanpa tampilan di laptop, HP 812x375 dan 375x812, TV 1280
 - Skill: dipakai dengan jari kedua sambil analog ditahan, lalu jeda.
 - Petasan: ketuk menaruh, geser melempar.
 - Keluar dari ronde: dialog; Tetap main dan Escape menutup; Keluar kembali ke halaman gabung.
-- Lempar kulit pisang: nonaktif dengan hitungan "Siap lagi N detik".
+- Lempar kulit pisang: nonaktif dengan angka hitungan.
 - Pakai di sini (sesudah dibuka di tab lain): kembali bermain.
+- Jeda, Lanjutkan, Escape: server berhenti memajukan ronde lalu jalan lagi.
+- Layar penuh: masuk dan keluar. Di Safari iPhone tombolnya disembunyikan karena tidak didukung (belum diuji di iPhone).
 - Main lagi: pilih robot dengan "Menunggu TV", lalu "Siap" sesudah TV membuka lobi.
 
 Tidak diklik: "Coba sekarang" saat sinyal hilang (memakai fungsi yang sama dengan "Pakai di sini") dan "Keluar ruang" di layar hasil (memakai fungsi yang sama dengan tombol keluar).
@@ -59,5 +64,6 @@ Tidak diklik: "Coba sekarang" saat sinyal hilang (memakai fungsi yang sama denga
 - Lilita One untuk judul dan angka, Nunito untuk teks: huruf rangkaian Game Keluarga.
 - Emas untuk tindakan utama; merah untuk petasan, bahaya, dan waktu genting.
 - Warna robot di belakang potretnya: menyamakan pemain di HP, TV, dan arena.
-- Bulat hanya untuk analog dan skill: dikendalikan jempol.
+- Bulat hanya untuk analog, skill, dan kulit pisang: dikendalikan jempol.
+- Kontrol HP kecil, tembus pandang, dan tanpa teks: diminta pengguna supaya arena tidak tertutup.
 - Lobi dua panel: kiri untuk bergabung, kanan untuk yang sudah bergabung.

@@ -286,3 +286,17 @@ Semua gerakan ada di `publik/perang-petasan/animasi.js` (sikap robot) dan `efek-
 - Kena ledakan: bagian depan badan robot berjelaga, memudar di detik terakhir, hilang sesudah 5 detik (`kuatJelaga`).
 - Gugur: mata robot jadi "x" dan mulutnya sedih, tetap begitu di pinggir arena.
 - Penonton (`gaya-penonton.js`): santai, kaget saat ada ledakan, menyayangkan yang gugur, menyoraki pemenang. Tiap bentuk punya gaya sendiri; `buatArena().penonton(jam, suasana, mulai)` menggerakkannya.
+
+## Perbaikan uji main pertama
+
+26 Desember 2026, dari catatan pengguna. Semua angka bisa diubah.
+
+- **Gerak per kotak:** robot selalu berhenti di tengah kotak dan hanya berbelok di tengah kotak. Di HP koreksi server disusutkan halus, tidak meloncat.
+- **Tumpukan tumbuh lagi** (`tumbuh.js`): mulai detik 20, satu tiap 8 detik (menyesuaikan lama ronde), tanda hijau 2 detik, peluang berisi item 0,7. Hanya di bekas tumpukan yang jauh dari robot.
+- **Bot bisa salah** (`bot.js`): petasan lawan disadari sesudah 0,35-1,1 detik; 1 dari 5 petasan ditaruh tanpa memeriksa jalan kabur.
+- **Arena dipilih di lobi TV.** Keempat denah dan rupanya bisa dimainkan. Kejadian khas arena di tabel atas belum dibuat (hanya motor lewat dan lingkar menyempit, sama di semua arena).
+- **Jeda** dari TV atau HP: menahan hitung mundur dan dunia; jalan lagi sendiri sesudah 10 menit atau bila semua perangkat pergi. **Layar penuh** di TV dan HP, disembunyikan bila peramban tidak mendukung.
+- **Kamera** HP sekitar 60 derajat dari lantai (tadinya 48); TV lebih tegak.
+- **Layar HP** diringkas; analog dan tombol aksi tanpa teks. Cara melempar (geser tombol petasan) tidak lagi tertulis di layar.
+
+Ronde bot sesudah perubahan ini (1000 ronde, 4 peserta, harapan 25%): Si Pelari 45,5%, Pendaki 39,6%, DJ Horeg 16,9%, Si Paket 16,4%, Si Gamer 16,0%, Mancing Mania 15,8%; rata-rata 173 detik, 59% habis waktu. Angka skill belum diubah.
