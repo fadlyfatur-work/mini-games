@@ -133,6 +133,7 @@ function ledakkan(S, K) {
     else S.tameng = S.tameng.filter(t => t.kx !== h.kx || t.kz !== h.kz)
   }
   S.R.forEach((R, i) => { const k = `${Math.floor(R.x)},${Math.floor(R.z)}`; if (api.has(k)) lukai(S, i, api.get(k), K) })
+  S.klon = S.klon.filter(k => !api.has(`${Math.floor(k.x)},${Math.floor(k.z)}`) || (K.push({ jenis: 'klonpecah', i: k.pemilik }), false))
 }
 
 /** Satu detak dunia: pewaktu, aksi pemain, lalu petasan. Gerak robot dijalankan terpisah lewat jalankanRobot.
