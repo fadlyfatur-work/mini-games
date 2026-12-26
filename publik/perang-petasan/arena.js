@@ -1,6 +1,6 @@
-// Empat arena. Aturannya sama (lihat aturan.js); yang beda lantai, pagar, tumpukan, hiasan, dan kendaraan lewat.
+// Empat arena. Aturannya sama; denah pagar tiap arena ada di aturan.js, yang di sini lantai, rupa pagar, tumpukan, hiasan, dan kendaraan lewat.
 // Semua bersudut tegas, supaya robot yang sudutnya tumpul terlihat menonjol.
-import { LEBAR, TINGGI, TITIK_MUNCUL, pagar } from './aturan.js'
+import { kosongAwal, LEBAR, pagar, TINGGI } from './aturan.js'
 import { bayang, bercak, bola, cincin, kelompok, kotak, pendar, silinder, tulisan } from './bentuk.js'
 import { pengacak } from './acak.js'
 import { tekstur } from './tekstur.js'
@@ -97,14 +97,14 @@ function gerobak(g, x, z, ry) { const r = kelompok(g, x, 0, z); r.rotation.y = r
 
 /** Susunan arena untuk satu ronde. biji: angka acak yang sama menghasilkan tumpukan yang sama. */
 export function buatArena(id, biji = 7, kosong = []) {
-  const t = TEMA[id], a = pengacak(biji), g = kelompok(null), petak = new Map()   // 'x,z' -> 'pagar' | 'tumpuk'
+  const t = TEMA[id], a = pengacak(biji), g = kelompok(null), petak = new Map(), aman = kosongAwal(id)   // petak: 'x,z' -> 'pagar' | 'tumpuk'
   const luar = new THREE.Mesh(new THREE.PlaneGeometry(90, 90), new THREE.MeshStandardMaterial({ color: t.tanah, roughness: 0.95, map: tekstur('tanah').warna.clone() })); luar.material.map.wrapS = luar.material.map.wrapT = THREE.RepeatWrapping; luar.material.map.repeat.set(14, 14); luar.rotation.x = -Math.PI / 2; luar.position.set(LEBAR / 2, -0.12, TINGGI / 2); luar.receiveShadow = true; g.add(luar)
   for (let kz = -1; kz <= TINGGI; kz++) for (let kx = -1; kx <= LEBAR; kx++) {
     const k = kelompok(g, kx + 0.5, 0, kz + 0.5)
     if (kx < 0 || kz < 0 || kx >= LEBAR || kz >= TINGGI) { t.tepi(k, a, kx, kz); continue }
     kotak(k, 1, 0.12, 1, t.lantai[(kx + kz) % 2], { y: -0.06, kasar: t.kasarLantai, tekstur: t.alas, ry: Math.floor(a() * 4) * Math.PI / 2 })
-    if (pagar(kx, kz)) { petak.set(`${kx},${kz}`, 'pagar'); bayang(k, 1.6, 1.6, { z: 0.08, x: 0.08 }); t.pagar(k, a) }
-    else if (!TITIK_MUNCUL.some(([x, z]) => Math.abs(kx - x) + Math.abs(kz - z) <= 1) && a() < 0.62 && !kosong.some(([x, z]) => x === kx && z === kz)) { petak.set(`${kx},${kz}`, 'tumpuk'); bayang(k, 1.45, 1.45, { x: 0.07, z: 0.07 }); t.tumpukan(k, a) }
+    if (pagar(kx, kz, id)) { petak.set(`${kx},${kz}`, 'pagar'); bayang(k, 1.6, 1.6, { z: 0.08, x: 0.08 }); t.pagar(k, a) }
+    else if (!aman.has(`${kx},${kz}`) && a() < 0.62 && !kosong.some(([x, z]) => x === kx && z === kz)) { petak.set(`${kx},${kz}`, 'tumpuk'); bayang(k, 1.45, 1.45, { x: 0.07, z: 0.07 }); t.tumpukan(k, a) }
   }
   t.lantaiHias(g, a); t.hiasan(g)
   const penonton = pasangTribun(g, t.tribun, a)

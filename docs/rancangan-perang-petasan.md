@@ -67,7 +67,18 @@ Layar penonton (`nonton`) menampilkan hal yang sama dengan TV, untuk pemain di r
 
 - Kotak-kotak 15 x 11. **(usulan)**
 - Pagar keras tidak bisa hancur. Tumpukan barang bisa hancur dan kadang berisi item.
-- Robot muncul di empat sudut dan tengah. Kotak di sekitar titik muncul kosong. **(usulan)**
+- Robot muncul di empat sudut dan tengah. **(usulan)** Di sekitar tiap titik muncul disisakan jalan kosong secukupnya untuk kabur dari petasan sendiri.
+- Tiap arena punya denah pagar sendiri: simetris cermin kiri-kanan, tidak berpola kotak ganjil, dengan arah main yang berbeda (`DENAH` di `aturan.js`).
+
+| Arena | Denah pagar | Arah main |
+|---|---|---|
+| Gudang paket | lorong rak tegak | naik turun, pindah lorong lewat celah |
+| Pesta sound horeg | cincin mengelilingi panggung tengah, empat pintu | berputar lalu masuk ke tengah |
+| Car free day | jalur jalan mendatar | kiri kanan, menyeberang lewat celah |
+| Pasar jajanan viral | lapak serong | dari sudut menuju tengah |
+
+- Syarat tiap denah, diperiksa `uji/petasan-denah.test.ts`: tidak ada area tertutup atau lorong buntu, 24 sampai 40 pagar, tiap titik muncul bisa kabur, dan jarak sudut ke tengah selisih paling banyak 4 langkah.
+- Denah `contoh` (pagar di kotak ganjil) hanya dipakai adegan peraga ledakan dan uji aturan ledakan.
 
 ### Gerak
 
@@ -135,7 +146,7 @@ Tombol skill ada di sisi kanan. Skill yang punya arah memakai arah hadap robot. 
 
 ## Arena dan kejadiannya
 
-Aturan keempatnya sama; yang beda tampilan dan satu kejadian lewat. Kejadian itu muncul kira-kira tiap 30 detik dengan aba-aba 2 detik di lintasannya, menggeser petasan dan robot yang dilalui, tanpa mengurangi HP. **(usulan)**
+Aturan keempatnya sama; yang beda denah, tampilan, dan satu kejadian lewat. Kejadian itu muncul kira-kira tiap 30 detik dengan aba-aba 2 detik di lintasannya, menggeser petasan dan robot yang dilalui, tanpa mengurangi HP. **(usulan)**
 
 | Arena | Yang bisa hancur | Kejadian |
 |---|---|---|

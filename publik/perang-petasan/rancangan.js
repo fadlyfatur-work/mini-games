@@ -4,7 +4,7 @@ import { RoomEnvironment } from '/ular-tangga/vendor/RoomEnvironment.js'
 import qrcode from '/vendor/qrcode.js'
 import { ARENA, buatArena } from './arena.js'
 import { ROBOT, buatRobot, penanda } from './robot.js'
-import { LEBAR, TINGGI, muncul, pagar } from './aturan.js'
+import { LEBAR, TINGGI, ledakan, muncul, pagar } from './aturan.js'
 import { pasangCahaya, STUDIO } from './cahaya.js'
 import { buatItem } from './item.js'
 import { buatApi, buatBahaya, buatPetasan } from './efek.js'
@@ -44,8 +44,8 @@ const contohArena = () => CONTOH ??= Object.fromEntries(ARENA.map(a => { const x
 
 const wajah = (id, kelas = '') => `<img class="wajah ${kelas}" src="${WAJAH[id]}" alt="" width="220" height="250" style="--w:${info(id).warna}">`
 let dunia = null, arenaPilih = q.get('arena') ?? 'gudang'
-const BAHAYA = [[6, 4], [7, 4], [9, 4], [10, 4], [8, 2], [8, 3], [8, 4], [8, 5], [8, 6]]
 function susun(genting) {
+  const BAHAYA = ledakan(8, 4, 2, () => null, arenaPilih).petak.map(p => [p.kx, p.kz])   // jangkauan contoh petasan di (8, 4)
   const a = buatArena(arenaPilih, 7, BAHAYA), s = new THREE.Scene(); s.environment = lingkungan
   pasangCahaya(s, a.cahaya, { tengah: new THREE.Vector3(LEBAR / 2, 0, TINGGI / 2), luas: 13, kabut: true, bayang: 2048 }); s.add(a.adegan)
   const robot = PESERTA.map(([, id], i) => { const o = buatRobot(id), m = muncul([4, 1, 2, 3, 0][i]); o.position.set(m.x, 0, m.z); penanda(o, info(id).warna); s.add(o); return o })
@@ -73,7 +73,7 @@ function gambarPeta() {
 
 // ---------- kendali tiruan ----------
 let arah = [0, 0], hadap = [0, 1], petasanSisa = 2, jalan = 0, lalu = 0
-const tembok = (x, z) => [[-0.3, -0.3], [0.3, -0.3], [-0.3, 0.3], [0.3, 0.3]].some(([dx, dz]) => { const kx = Math.floor(x + dx), kz = Math.floor(z + dz); return pagar(kx, kz) || dunia.petak.has(`${kx},${kz}`) })
+const tembok = (x, z) => [[-0.3, -0.3], [0.3, -0.3], [-0.3, 0.3], [0.3, 0.3]].some(([dx, dz]) => { const kx = Math.floor(x + dx), kz = Math.floor(z + dz); return pagar(kx, kz, arenaPilih) || dunia.petak.has(`${kx},${kz}`) })
 function langkah(kini) {
   const dt = Math.min(0.05, (kini - lalu) / 1000); lalu = kini; const p = dunia?.saya.position
   if (!p || (!arah[0] && !arah[1])) { jalan = 0; return }
@@ -88,8 +88,8 @@ function gerakkan(x, y) {
 function petasan(lempar) {
   if (petasanSisa < 1 || !dunia) return
   const d = dunia, p = d.saya.position; let x = Math.floor(p.x), z = Math.floor(p.z)
-  if (lempar) for (let j = 3; j > 0; j--) { const tx = x + lempar[0] * j, tz = z + lempar[1] * j; if (!pagar(tx, tz) && !d.petak.has(`${tx},${tz}`)) { x = tx; z = tz; break } }
-  const kena = [[x, z]]; for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) for (let j = 1; j <= 2; j++) { const tx = x + dx * j, tz = z + dz * j; if (pagar(tx, tz) || d.petak.has(`${tx},${tz}`)) break; kena.push([tx, tz]) }
+  if (lempar) for (let j = 3; j > 0; j--) { const tx = x + lempar[0] * j, tz = z + lempar[1] * j; if (!pagar(tx, tz, arenaPilih) && !d.petak.has(`${tx},${tz}`)) { x = tx; z = tz; break } }
+  const kena = [[x, z]]; for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) for (let j = 1; j <= 2; j++) { const tx = x + dx * j, tz = z + dz * j; if (pagar(tx, tz, arenaPilih) || d.petak.has(`${tx},${tz}`)) break; kena.push([tx, tz]) }
   const taruh = (o, [cx, cz]) => { o.position.set(cx + 0.5, 0, cz + 0.5); d.s.add(o); return o }
   const bom = taruh(buatPetasan(info('streamer').warna, 0), [x, z]), lantai = kena.map(c => taruh(buatBahaya(), c)); d.bahaya.push(...kena); petasanSisa--; segarPetasan(); gambar()
   setTimeout(() => {
