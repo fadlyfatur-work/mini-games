@@ -54,9 +54,25 @@ export function buatAdegan(canvas, { ringan = false, arena = ARENA[0].id } = {})
   const tenang = matchMedia('(prefers-reduced-motion: reduce)').matches
   // arena tidak bergerak: bayangannya dihitung hanya saat tumpukan berubah; yang bergerak memakai bayangan bulat di kakinya
   r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; r.shadowMap.autoUpdate = false; r.shadowMap.needsUpdate = true
-  const s = new THREE.Scene(), a = buatArena(arena)
+  const s = new THREE.Scene()
   s.environment = new THREE.PMREMGenerator(r).fromScene(new RoomEnvironment(), 0.04).texture
-  pasangCahaya(s, a.cahaya, { tengah: new THREE.Vector3(LEBAR / 2, 0, TINGGI / 2), luas: 13, kabut: true, bayang: ringan ? 1024 : 2048 }); s.add(a.adegan)
+  // tiap arena dibuat sekali (beserta lampunya) lalu dipasang bergantian
+  const dibuat = new Map()
+  let a = null
+  function pasangArena(id) {
+    let baru = dibuat.get(id)
+    if (baru && baru === a) return
+    if (!baru) {
+      const lain = new THREE.Scene(); baru = buatArena(id)
+      pasangCahaya(lain, baru.cahaya, { tengah: new THREE.Vector3(LEBAR / 2, 0, TINGGI / 2), luas: 13, kabut: true, bayang: ringan ? 1024 : 2048 })
+      baru.suasana = { benda: [...lain.children, baru.adegan], background: lain.background, fog: lain.fog, terang: lain.environmentIntensity }
+      dibuat.set(id, baru)
+    }
+    if (a) s.remove(...a.suasana.benda)
+    a = baru; const u = a.suasana
+    s.add(...u.benda); s.background = u.background; s.fog = u.fog; s.environmentIntensity = u.terang; r.shadowMap.needsUpdate = true
+  }
+  pasangArena(arena)
   const kam = new THREE.PerspectiveCamera(32, 1, 0.1, 80), dunia = new THREE.Group(); s.add(dunia)
   // jumlah lampu tetap: menambah lampu saat bermain membuat shader disusun ulang dan gambar tersendat
   const lampu = [0, 1].map(() => { const l = new THREE.PointLight('#FF9A3C', 0, 9, 1.6); s.add(l); return l })
@@ -163,6 +179,7 @@ export function buatAdegan(canvas, { ringan = false, arena = ARENA[0].id } = {})
   function terima(potret, kejadian, w) {
     if (P && (potret.t < P.t - 0.001 || potret.R.some((R, i) => R.robot !== P.R[i]?.robot) || potret.R.length !== P.R.length)) { bersihkanRonde(); P = null }
     const lama = P, bomLama = new Set(bom.keys()); P = potret
+    pasangArena(P.arena)
     P.R.forEach((R, i) => {
       const c = kursi(i, R.robot), dulu = lama?.R[i]
       c.baru.jalan = !!dulu && Math.hypot(R.x - dulu.x, R.z - dulu.z) > 0.01
@@ -262,6 +279,8 @@ export function buatAdegan(canvas, { ringan = false, arena = ARENA[0].id } = {})
   let bingkai = 0
   return {
     terima,
+    /** Ganti rupa arena (lobi TV). Saat ronde berjalan arena mengikuti potret. */
+    arena: pasangArena,
     /** Posisi yang dipaksakan untuk robot ke-i (prediksi HP untuk robot sendiri). Kosong: ikut server. */
     robot(i, k) { paksa[i] = k },
     kameraAtas() { ikut = null },

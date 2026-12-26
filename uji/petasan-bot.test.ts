@@ -60,9 +60,9 @@ test('tiap skill pernah dipakai bot', () => {
   }
   assert.deepEqual([...dipakai].sort(), ['gelombang', 'kebal', 'klon', 'pancing', 'pulih', 'tameng'])
 })
-test('1000 ronde bot lawan bot selesai tanpa galat', () => {
+test('1000 ronde bot lawan bot di keempat arena selesai tanpa galat', () => {
   for (let b = 0; b < 1000; b++) {
-    const n = 2 + (b % 4), S = buatRonde({ robot: Array.from({ length: n }, (_, k) => ROBOT[(b + k) % 6]), biji: b, durasi: 30 })
+    const n = 2 + (b % 4), S = buatRonde({ arena: ['gudang', 'horeg', 'cfd', 'jajanan'][b % 4], robot: Array.from({ length: n }, (_, k) => ROBOT[(b + k) % 6]), biji: b, durasi: 30 })
     main(S, 31)
     assert.ok(S.selesai, `ronde ${b} tidak selesai`); assert.ok(S.t <= 30 + 1e-6, `ronde ${b}: ${S.t}`)
     for (const R of S.R) assert.ok(R.hp >= 0 && R.hp <= 100 && Number.isFinite(R.x) && Number.isFinite(R.z), `ronde ${b}`)

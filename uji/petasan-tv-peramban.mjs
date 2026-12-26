@@ -45,6 +45,14 @@ try {
   await tv.sampai("!document.querySelector('#mulai').disabled", 6000); lolos('mulai aktif sesudah ada pemain')
   for (let n = 0; n < 3; n++) { const sebelum = await tv.js("document.querySelectorAll('#kursi li:not(.kosong)').length"); await tv.klik('#bot'); await tv.sampai(`document.querySelectorAll('#kursi li:not(.kosong)').length > ${sebelum}`) }
   assert.equal(await tv.js("document.querySelector('#bot').disabled"), true, 'ruang penuh'); await foto('lobi-penuh')
+  for (const id of ['horeg', 'cfd', 'jajanan', 'gudang']) {
+    await tv.klik(`[data-arena="${id}"]`); await tv.sampai(`document.querySelector('[data-arena="${id}"]').getAttribute('aria-pressed') === 'true'`, 6000)
+    await tv.js("document.querySelector('#ui').style.opacity = 0"); await tidur(1500)
+    if (folder) await tv.potret(`${folder}/arena-${id}.png`)
+    await tv.js("document.querySelector('#ui').style.opacity = 1")
+  }
+  lolos('pilih keempat arena')
+  await tv.klik('[data-arena="cfd"]'); await tv.sampai(`document.querySelector('[data-arena="cfd"]').getAttribute('aria-pressed') === 'true'`)
 
   await tekan('#mulai', ' '); await tv.sampai(terlihat('#hitung'), 6000); await foto('hitung')
   await tv.sampai(`!${terlihat('#hitung')} && document.querySelectorAll('.pemain').length === 5 && /^\\d:\\d\\d$/.test(document.querySelector('#waktu').textContent)`, 8000)

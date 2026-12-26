@@ -2,6 +2,8 @@
 import qrcode from '/vendor/qrcode.js'
 import { sambung, simpanan, tetapMenyala } from '/sambungan.js'
 import { bahayaSempit } from './akhir.js'
+import { ARENA } from './arena.js'
+import { LEBAR, pagar, TINGGI } from './aturan.js'
 import { buatAdegan } from './gambar.js'
 import { buatPemotret, potretWajah } from './potret.js'
 import { ROBOT } from './robot.js'
@@ -14,12 +16,12 @@ const sekarang = () => performance.now() / 1000
 const pemotret = buatPemotret(), WAJAH = potretWajah(pemotret); pemotret.tutup()
 const adegan = buatAdegan($('#c')), jam = buatJam()
 
-let koneksi = null, orang = [], fase = null, S = null, hitung = 0, awasMotor = 0
+let koneksi = null, orang = [], fase = null, arena = ARENA[0].id, S = null, hitung = 0, awasMotor = 0
 
 const status = teks => { $('#status').textContent = teks }
 const tulis = (el, teks) => { if (el.textContent !== teks) el.textContent = teks }
 const robot = id => ROBOT.find(r => r.id === id)
-function wajah(img, id) { img.src = WAJAH[id] ?? 'data:,'; img.style.setProperty('--w', adegan.warna(id)) }
+function wajah(img, id) { img.src = WAJAH[id] ?? 'data:image/gif;base64,R0lGODlhAQABAAAAACw='; img.style.setProperty('--w', adegan.warna(id)) }
 const elemen = (tag, isi = {}) => Object.assign(document.createElement(tag), isi)
 const gambarWajah = () => elemen('img', { className: 'wajah', alt: '', width: 220, height: 250 })
 
@@ -30,7 +32,16 @@ const KURSI = Array.from({ length: MAKS }, (_, i) => {
   li.append(img, nama, ket, tanda, hapus); $('#kursi').append(li)
   return { li, img, nama, ket, tanda, hapus }
 })
+/** Tombol arena: nama beserta denah pagarnya. */
+const PILIHAN = ARENA.map(({ id, nama }) => {
+  const b = elemen('button', { type: 'button' }), c = elemen('canvas', { width: LEBAR * 10, height: TINGGI * 10 }), g = c.getContext('2d')
+  for (let z = 0; z < TINGGI; z++) for (let x = 0; x < LEBAR; x++) { g.fillStyle = pagar(x, z, id) ? '#2E1F16' : '#E4DCCB'; g.fillRect(x * 10, z * 10, 10, 10) }
+  c.setAttribute('aria-hidden', 'true'); b.dataset.arena = id; b.append(c, nama)
+  b.onclick = () => koneksi?.kirim({ t: 'arena', id }); $('#arena').append(b)
+  return b
+})
 function lobi() {
+  for (const b of PILIHAN) b.setAttribute('aria-pressed', b.dataset.arena === arena)
   KURSI.forEach((k, i) => {
     const o = orang[i]
     k.li.className = o ? '' : 'kosong'; k.img.hidden = !o; k.hapus.hidden = !o?.bot
@@ -93,7 +104,7 @@ function tampil() {
 }
 
 function pesan(m) {
-  if (m.t === 'ruang') { orang = m.orang; fase = m.fase; if (fase === 'lobi') { S = null; kunciPapan = '' } tampil() }
+  if (m.t === 'ruang') { orang = m.orang; fase = m.fase; arena = m.arena; if (fase === 'lobi') adegan.arena(arena); if (fase === 'lobi') { S = null; kunciPapan = '' } tampil() }
   else if (m.t === 'keadaan') {
     jam.terima(m.w, sekarang()); S = m.S; hitung = m.hitung
     for (const k of m.kejadian) if (k.jenis === 'abaLewat') awasMotor = sekarang() + 2.5

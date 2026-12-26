@@ -15,10 +15,11 @@ const DT_MAKS = 0.25        // server yang tersendat tidak boleh membuat robot m
 const DENYUT_MATI = 12_000  // HP mengirim ping tiap 3 detik; lebih lama dari ini dianggap terputus
 const AMBIL_ALIH = 5000     // HP yang tidak terdengar selama ini di tengah ronde, robotnya dipegang bot
 const ROBOT = ['paket', 'horeg', 'pelari', 'streamer', 'pendaki', 'mancing']
+const ARENA = ['gudang', 'horeg', 'cfd', 'jajanan']
 
 type Fase = 'lobi' | 'hitung' | 'main' | 'hasil'
 type Orang = { kunci: string; nama: string; robot: string | null; bot: boolean; siap: boolean; keluar?: boolean }
-type Data = { kode: string; kunciLayar: string; fase: Fase; orang: Orang[] }
+type Data = { kode: string; kunciLayar: string; fase: Fase; orang: Orang[]; arena?: string }
 type Lampiran = { jenis: 'layar' | 'hp'; kunci: string; sejak: number }
 type Masukan = { x: number; z: number; petasan?: { arah: number[] | null }; skill?: boolean; pisang?: boolean }
 type Kursi = { m: Masukan; aksi: Partial<Masukan>; no: number; lama: number; terima: number; dengar: number; waktu: number; ingatan: object }
@@ -90,7 +91,7 @@ export class RuangPetasan extends DurableObject<Env> {
   }
   private kabari() {
     const d = this.d; if (!d) return
-    const orang = this.orang(), isi = { t: 'ruang', kode: d.kode, fase: d.fase, orang }
+    const orang = this.orang(), isi = { t: 'ruang', kode: d.kode, fase: d.fase, arena: d.arena ?? 'gudang', orang }
     this.adaTerakhir = JSON.stringify(orang)
     for (const w of this.buka('layar')) this.kirim(w, isi)
     for (const w of this.buka('hp')) this.kirim(w, { ...isi, aku: this.kursi(this.L(w).kunci) })
@@ -164,12 +165,14 @@ export class RuangPetasan extends DurableObject<Env> {
         d.orang.push({ kunci: '', nama: `Bot ${n}`, robot: this.robotBebas(), bot: true, siap: true }); this.K.push(kursiBaru())
       } else if (typeof m.hapus === 'number' && d.orang[m.hapus]?.bot) { d.orang.splice(m.hapus, 1); this.K.splice(m.hapus, 1) }
       else return
+    } else if (m.t === 'arena' && d.fase === 'lobi' && ARENA.includes(m.id as string)) {
+      d.arena = m.id as string
     } else if (m.t === 'mulai' && d.fase === 'lobi') {
       const ada = this.orang().map(o => o.ada), ikut = d.orang.map((_, i) => i).filter(i => ada[i])
       if (!ikut.some(i => !d.orang[i].bot) || ikut.length < 2) return this.tolak(ws, 'Perlu paling sedikit 1 pemain dan 2 peserta.')
       this.K = ikut.map(i => this.K[i]); d.orang = ikut.map(i => d.orang[i])
       for (const o of d.orang) o.robot ??= this.robotBebas()
-      this.S = buatRonde({ robot: d.orang.map(o => o.robot), biji: crypto.getRandomValues(new Uint32Array(1))[0], durasi: Number(this.env.PETASAN_DURASI) || RONDE.durasi })
+      this.S = buatRonde({ arena: d.arena ?? 'gudang', robot: d.orang.map(o => o.robot), biji: crypto.getRandomValues(new Uint32Array(1))[0], durasi: Number(this.env.PETASAN_DURASI) || RONDE.durasi })
       for (const k of this.K) Object.assign(k, { m: diam(), aksi: {}, ingatan: { acak: pengacak(crypto.getRandomValues(new Uint32Array(1))[0]) }, lama: 0, dengar: Date.now() })
       this.kejadian = []; this.hitungSampai = Date.now() + RONDE.hitung * 1000; d.fase = 'hitung'
       this.jalankan()

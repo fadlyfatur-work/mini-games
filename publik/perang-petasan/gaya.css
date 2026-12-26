@@ -19,10 +19,14 @@ button:not(:disabled):hover { filter: brightness(1.06) } button:not(:disabled):a
 #status { color: var(--serang-tua) } #status:empty { display: none }
 .lobi-kanan { position: absolute; left: 672px; right: 56px; top: 56px; bottom: 56px; padding: 34px 40px 44px; display: flex; flex-direction: column; gap: 22px } .lobi-kanan h2 { font-size: 40px }
 .kursi { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 20px; list-style: none; padding: 0; margin: 0 }
-.kursi li { height: 420px; border-radius: 20px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center; background: #FFFDF5; box-shadow: 0 0 0 4px var(--garis-tinta); padding: 12px; font-size: 22px }
+.kursi li { height: 376px; border-radius: 20px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center; background: #FFFDF5; box-shadow: 0 0 0 4px var(--garis-tinta); padding: 12px; font-size: 22px }
 .kursi li.kosong { background: transparent; box-shadow: none; border: 4px dashed #8C7E6C; color: var(--tinta-2) }
-.kursi .wajah { width: 164px; height: 190px } .kursi b { max-width: 100%; overflow-wrap: anywhere; font: 400 32px/1.15 'Lilita One', sans-serif }
+.kursi .wajah { width: 140px; height: 160px } .kursi b { max-width: 100%; overflow-wrap: anywhere; font: 400 32px/1.15 'Lilita One', sans-serif }
 .kursi small { min-height: 1.3em; font-size: 20px; color: var(--serang-tua) } .kursi .tbl { min-height: 56px; padding: 0 24px; font-size: 24px }
+.arena-daftar { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px }
+.arena-daftar button { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 16px 10px 18px; font: 400 26px/1.15 'Lilita One', sans-serif; color: var(--tinta); cursor: pointer; border: 0; border-radius: 20px; background: #FFFDF5; box-shadow: 0 0 0 4px var(--garis-tinta) }
+.arena-daftar button[aria-pressed="true"] { background: #FFE9A8; box-shadow: 0 0 0 9px var(--garis-tinta) }
+.arena-daftar canvas { width: 150px; height: 110px; border-radius: 6px }
 .lobi-aksi { margin-top: auto; display: flex; align-items: center; gap: 28px } .lobi-aksi p { font-size: 24px; color: var(--tinta-2); margin-right: auto }
 
 .papan-nama { position: absolute; top: 20px; left: 24px; right: 24px; display: flex; justify-content: center; gap: 18px; align-items: flex-start }

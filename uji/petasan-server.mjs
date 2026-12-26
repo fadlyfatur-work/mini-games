@@ -77,6 +77,11 @@ await uji('TV di layar hasil bisa kembali ke lobi sesudah semua HP pergi dan rua
   R.H[0].putus(); await tunggu(20000)   // tanpa HP jamnya berhenti, lalu ruang boleh ditidurkan dan ingatan rondenya hilang
   R.L.kirim({ t: 'lagi' }); await fase(R.L, 'lobi', 3000)
 })
+await uji('layar memilih arena, dan ronde memakai denahnya', async () => {
+  const R = await ruang(['Ayah'], 1); assert.equal(R.L.ruang.arena, 'gudang')
+  R.H[0].kirim({ t: 'arena', id: 'cfd' }); R.L.kirim({ t: 'arena', id: 'bulan' }); await tunggu(400); assert.equal(R.L.ruang.arena, 'gudang')
+  R.L.kirim({ t: 'arena', id: 'cfd' }); await sampai(() => R.L.ruang.arena === 'cfd', 2000, 'ganti arena'); await mulai(R); assert.equal(R.L.keadaan.S.arena, 'cfd')
+})
 await uji('pesan rusak diabaikan', async () => {
   const R = await ruang(['Ayah'], 1), a = R.H[0]; await mulai(R); a.kirim({ t: 'gerak', no: 5, x: 0, z: 0 })
   for (const t of ['bukan json', 'x'.repeat(5000), '{"t":"gerak","no":9,"x":NaN,"z":0}', '{"t":"gerak","no":2,"x":1,"z":0}', 'null', '{"t":"gerak","no":"10","x":1,"z":0}', '{"t":"petasan","arah":"kanan"}', '{"t":"petasan","arah":[1,0,0]}', '{"t":"petasan","arah":[1,1]}', '{"t":"petasan","arah":[null,0]}']) a.mentah(t)
