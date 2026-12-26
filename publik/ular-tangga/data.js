@@ -50,6 +50,8 @@ export const berkilau = c => !!c.langka
 export const mukaKartu = (id, kecil) => `./png/kartu/${id}${kecil ? '-kecil' : ''}.webp`
 /** Bingkai, kelompok, ilustrasi, nama, dan label langka adalah satu gambar dari alat/muka-kartu.mjs; hanya teks efeknya HTML. kecil: untuk dua kartu berdampingan. putar: kartu baru didapat. */
 export const kartuHTML = (c, { kecil, putar } = {}) => `<article class="kartu ${c.k}${kecil ? ' kecil' : ''}${berkilau(c) ? ` super${putar ? ' putar' : ''}` : ''}"><img class="muka-kartu" width="${kecil ? 180 : 320}" height="${kecil ? 298 : 450}" src="${mukaKartu(c.id, kecil)}" alt="${c.nama}. Kartu ${NAMA_KELOMPOK[c.k]}.${c.langka ? ` ${c.langka}.` : ''}"><div class="teks"><p class="efek">${c.efek}</p>${c.catatan ? `<p class="catatan">${c.catatan}</p>` : ''}</div>${putar && berkilau(c) ? `<img class="balik" alt="" width="300" height="430" src="${gambar('punggung')}">` : ''}</article>`
+/** Posisi pemain di antara semua pemain di papan, 1 untuk yang terdepan; 0 selama di luar papan. */
+export const posisi = (pemain, i) => pemain[i].petak ? 1 + pemain.filter(x => x.petak > pemain[i].petak).length : 0
 export const punggung = (w = 44) => `<img class="pk" alt="Memegang kartu" width="${w}" height="${Math.round(w * 1.43)}" src="${gambar('punggung')}">`
 export const SINYAL = ['Terputus', 'Lemah', 'Sedang', 'Bagus']
 export const sinyal = (n, ket = '') => `<span class="sinyal" data-n="${n}" title="Sinyal ${SINYAL[n].toLowerCase()}"><i aria-hidden="true"><u></u><u></u><u></u></i><span class="sembunyi">Sinyal ${SINYAL[n].toLowerCase()}</span>${ket}</span>`

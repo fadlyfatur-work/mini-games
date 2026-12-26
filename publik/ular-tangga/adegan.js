@@ -65,6 +65,20 @@ export default async function pasang(X) {
   }
   // bidak selalu di tengah petak, menapak di lantai; benda di petak itu (ular, tangga, hiasan, kotak) dibiarkan menembus bidak
   const tempat = n => P3(...center(max(1, n)), 0)
+  // mahkota di petak terakhir, rata di permukaan petak supaya bidak dan gapura tidak terhalang
+  { const gambar = canvasTex(256, 256, g => {
+      const bentuk = new Path2D('M40 192L24 84L82 128L128 52L174 128L232 84L216 192Z'), bulat = (x, y, r, w) => { g.beginPath(); g.arc(x, y, r, 0, 7); g.fillStyle = w; g.fill(); g.stroke() }
+      g.lineWidth = 11; g.lineJoin = 'round'; g.strokeStyle = '#3A2405'; g.fillStyle = '#FFC93C'; g.fill(bentuk); g.save(); g.clip(bentuk); g.fillStyle = '#EE9F1E'; g.fillRect(0, 160, 256, 40); g.restore(); g.stroke(bentuk); g.beginPath(); g.moveTo(35, 160); g.lineTo(221, 160); g.stroke()
+      bulat(24, 80, 14, '#FFE08A'); bulat(128, 46, 16, '#FFE08A'); bulat(232, 80, 14, '#FFE08A'); g.lineWidth = 8; bulat(128, 134, 13, '#E8453C')
+    }), m = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.6).rotateX(-PI / 2), new THREE.MeshStandardMaterial({ map: gambar, transparent: true, depthWrite: false, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); m.position.copy(tempat(NT)).add(V(0.03, 0.006, 0.05)); m.receiveShadow = true; scene.add(m) }
+  // Di papan gelut yang sudah dipanggang, nomor 150 duduk di celah antarpetak dan 149 di kiri bawah. Keduanya digambar ulang di kiri atas petaknya, dan yang lama beserta pelatnya dihapus.
+  if (MODE === 'gelut') {
+    const v = V(0, 0, 0), cx = (tempat(NT).x + tempat(NT - 1).x) / 2, cz = tempat(NT).z, buang = (o, kena) => { const J = o.geometry.index; for (let t = 0; t < J.count; t += 3) { const s = [J.getX(t), J.getX(t + 1), J.getX(t + 2)]; if (kena(s)) { J.setX(t + 1, s[0]); J.setX(t + 2, s[0]) } } J.needsUpdate = true }
+    const nomor = scene.children.find(o => o.isMesh && o.material.map?.image.width === COLS * 128 && o.material.map.image.height === NROWS * 128), U = nomor.geometry.attributes.uv, petakUv = s => Math.floor(s.reduce((n, i) => n + U.getX(i), 0) / 3 * COLS) + 1 + COLS * Math.floor(s.reduce((n, i) => n + 1 - U.getY(i), 0) / 3 * NROWS)
+    buang(nomor, s => petakUv(s) >= NT - 1)
+    for (const o of scene.children) if (o.isMesh && !o.isInstancedMesh && o !== nomor && o.userData.tag === 'papan') { const p = o.geometry.attributes.position; buang(o, s => s.every(i => { v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld); return abs(v.x - cx) < 0.085 && abs(v.z - cz - 0.36) < 0.13 }) && s.some(i => v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld).y > 0.004)) }
+    for (const n of [NT - 1, NT]) { const g = new THREE.PlaneGeometry(0.24, 0.24).rotateX(-PI / 2), u = g.attributes.uv, c = (n - 1) % COLS, r = Math.floor((n - 1) / COLS); for (let i = 0; i < 4; i++) u.setXY(i, (c + u.getX(i)) / COLS, 1 - (r + 1 - u.getY(i)) / NROWS); const m = new THREE.Mesh(g, nomor.material); m.position.copy(tempat(n)).add(V(-0.3, 0.001, -0.3)); scene.add(m) }
+  }
   const LANGKAH_TINGGI = 0.16, titikLompat = (a, b, h, k) => { const e = lembut(k); return V(campur(a.x, b.x, e), campur(a.y, b.y, k) + 4 * h * k * (1 - k), campur(a.z, b.z, e)) }
   async function lompat(p, ke, d, { h = LANGKAH_TINGGI, guling = 0, sumbu, tambah = 0, f } = {}) {
     const a = p.pos.clone(), t = h + tambah
@@ -148,7 +162,7 @@ export default async function pasang(X) {
   async function masukPapan(p) {
     papanTeks(`${p.nama} masuk ke papan`); fokus(p, 2.2); const ke = tempat(1), depan = V(ke.x, LINTASAN, TUNGGU[0].z)
     putarKe(p, hadapKe(p, depan)); await lompat(p, depan, 0.45, { h: 0.7 }); await tunggu(0.08)
-    putarKe(p, hadapKe(p, ke)); await jalankan(0.15, k => p.pampat(0.8 * k)); p.petak = 1; jalankan(0.15, k => p.pampat(0.8 * (1 - k))); await lompat(p, ke, 0.5, { h: 0.12 }); await mendarat(p); putarKe(p, 0, 0.2); await p.a.main('senang')
+    putarKe(p, hadapKe(p, ke)); await jalankan(0.15, k => p.pampat(0.8 * k)); p.petak = 1; jalankan(0.15, k => p.pampat(0.8 * (1 - k))); await lompat(p, ke, 0.5, { h: 0.12 }); bunyi('kling'); await mendarat(p); putarKe(p, 0, 0.2); await p.a.main('senang')
   }
 
   // ---------- butiran emas ----------

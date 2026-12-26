@@ -211,7 +211,7 @@ Belum berbunyi: kejadian yang rekamannya masih dipilih (lihat daftar di bawah), 
 | K5 | Whoosh Fast Pass-By | A3 | Heavy Rain Long |
 | K6 | Body fall, dirt | | |
 
-Dibuat dengan kode pada 25 Desember 2026: `kling` (koin berputar sebelum ular atau tangga terbuka) dan `tabrak` (tandukan kerbau). Buat ulang dengan `node alat/suara.mjs bentur`. Juga `getar` (empat angklung digetarkan selama Angklung bergoyang di papan) dan `mesin` (diesel satu silinder yang baru menyala, selama Perahu Klotok berjalan ke petaknya), dibuat bersama efek lain oleh `node alat/suara.mjs efek`.
+Dibuat dengan kode pada 25 Desember 2026: `kling` (koin berputar sebelum ular atau tangga terbuka, juga saat pemain melewati Start dan mendarat di petak 1) dan `tabrak` (tandukan kerbau). Buat ulang dengan `node alat/suara.mjs bentur`. Juga `getar` (empat angklung digetarkan selama Angklung bergoyang di papan) dan `mesin` (diesel satu silinder yang baru menyala, selama Perahu Klotok berjalan ke petaknya), dibuat bersama efek lain oleh `node alat/suara.mjs efek`.
 
 Dipilih dari `docs/contoh-suara-3.html` pada 25 Desember 2026: A1 Park ambience - mostly birds (Freesound 274175) dan B4 Open Mouth Chomp (Freesound 457475), keduanya CC0. Rekaman burung usulan awal, Freesound 626962, tidak dipakai karena berlisensi CC BY 4.0.
 
