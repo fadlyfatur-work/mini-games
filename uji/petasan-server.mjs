@@ -25,7 +25,8 @@ async function ruang(nama = ['Ayah'], bot = 1) {
   return { kode, kunci, L, H }
 }
 const fase = (o, f, ms = 8000) => sampai(() => o.ruang?.fase === f, ms, `fase ${f}`)
-async function mulai(R) { R.L.kirim({ t: 'mulai' }); await fase(R.L, 'main'); await sampai(() => R.L.keadaan?.S && !R.L.keadaan.hitung, 2000, 'keadaan ronde') }
+async function siapSemua(R) { for (const h of R.H) h.kirim({ t: 'siap' }); await sampai(() => R.L.ruang.orang.every(o => !o.ada || o.siap), 3000, 'semua siap') }
+async function mulai(R) { await siapSemua(R); R.L.kirim({ t: 'mulai' }); await fase(R.L, 'main'); await sampai(() => R.L.keadaan?.S && !R.L.keadaan.hitung, 2000, 'keadaan ronde') }
 async function pegang(h, x, z, ms) { for (const akhir = Date.now() + ms; Date.now() < akhir;) { h.gerak(x, z); await tunggu(150) } }
 const posisi = (o, i = 0) => [o.keadaan.S.R[i].x, o.keadaan.S.R[i].z]
 const bomMilik = (o, i = 0) => o.keadaan.S.bom.filter(b => b.pemilik === i).length
@@ -56,13 +57,29 @@ await uji('orang baru di tengah ronde ditolak; keluar di lobi mengosongkan kursi
   const c = sambung(R.kode, 'hp', kunciBaru()); await c.siap; c.kirim({ t: 'gabung', nama: 'Adik' }); await sampai(() => /berjalan/.test(c.tolak ?? ''), 3000, 'tolak'); assert.equal(R.L.ruang.orang.length, 2)
   R.H[0].kirim({ t: 'keluar' }); await tunggu(500); assert.equal(R.L.ruang.orang.length, 2, 'kursi tetap ada sampai ronde selesai')
 })
-await uji('HP dan layar tanpa kunci tidak bisa memulai ronde', async () => {
-  const R = await ruang(['Ayah'], 1); R.H[0].kirim({ t: 'mulai' }); R.H[0].kirim({ t: 'bot', tambah: true })
+await uji('HP bukan ketua dan layar tanpa kunci tidak bisa mengatur ruang', async () => {
+  const R = await ruang(['Ayah', 'Ibu'], 0); await siapSemua(R); assert.equal(R.L.ruang.ketua, 0)
+  for (const m of [{ t: 'mulai' }, { t: 'bot', tambah: true }, { t: 'arena', id: 'cfd' }]) R.H[1].kirim(m)
   const palsu = sambung(R.kode, 'layar', 'bukan-kuncinya'); await palsu.siap; palsu.kirim({ t: 'mulai' }); await tunggu(600)
-  assert.equal(R.L.ruang.fase, 'lobi'); assert.equal(R.L.ruang.orang.length, 2)
+  assert.deepEqual([R.L.ruang.fase, R.L.ruang.orang.length, R.L.ruang.arena], ['lobi', 2, 'gudang'])
+})
+await uji('ketua (HP pemain pertama) memilih arena, mengatur bot, dan memulai', async () => {
+  const R = await ruang(['Ayah'], 0), [a] = R.H
+  a.kirim({ t: 'arena', id: 'horeg' }); a.kirim({ t: 'bot', tambah: true }); a.kirim({ t: 'bot', tambah: true }); await sampai(() => R.L.ruang.orang.length === 3 && R.L.ruang.arena === 'horeg', 3000, 'atur dari HP')
+  a.kirim({ t: 'bot', hapus: 2 }); await sampai(() => R.L.ruang.orang.length === 2, 2000, 'hapus bot')
+  await siapSemua(R); a.kirim({ t: 'mulai' }); await fase(R.L, 'main'); await sampai(() => R.L.keadaan?.S, 2000, 'keadaan'); assert.equal(R.L.keadaan.S.arena, 'horeg')
+})
+await uji('ronde baru bisa dimulai sesudah semua pemain siap', async () => {
+  const R = await ruang(['Ayah', 'Ibu'], 1); R.H[0].kirim({ t: 'siap' }); await sampai(() => R.L.ruang.orang[0].siap, 2000, 'siap')
+  R.L.tolak = null; R.L.kirim({ t: 'mulai' }); await sampai(() => /siap/.test(R.L.tolak ?? ''), 2000, 'tolak TV'); R.H[0].kirim({ t: 'mulai' }); await tunggu(400); assert.equal(R.L.ruang.fase, 'lobi')
+  R.H[1].kirim({ t: 'siap' }); await sampai(() => R.L.ruang.orang[1].siap, 2000, 'siap kedua'); R.H[0].kirim({ t: 'mulai' }); await fase(R.L, 'hitung')
+})
+await uji('ketua terputus: perannya pindah ke pemain berikutnya', async () => {
+  const R = await ruang(['Ayah', 'Ibu'], 0); R.H[0].putus(); await sampai(() => R.L.ruang.ketua === 1, 6000, 'ketua pindah')
+  R.H[1].kirim({ t: 'bot', tambah: true }); await sampai(() => R.L.ruang.orang.length === 3, 2000, 'bot dari ketua baru')
 })
 await uji('sesudah mulai: hitung mundur 3 detik lalu robot bergerak', async () => {
-  const R = await ruang(['Ayah'], 1), a = R.H[0], t = Date.now(); R.L.kirim({ t: 'mulai' }); await fase(R.L, 'hitung')
+  const R = await ruang(['Ayah'], 1), a = R.H[0], t = (await siapSemua(R), Date.now()); R.L.kirim({ t: 'mulai' }); await fase(R.L, 'hitung')
   await pegang(a, 1, 0, 1500); assert.ok(a.keadaan.hitung > 0.5 && a.keadaan.hitung <= 3, `hitung ${a.keadaan.hitung}`); assert.equal(posisi(R.L)[0], muncul(0).x)
   await fase(R.L, 'main'); assert.ok(Date.now() - t > 2800 && Date.now() - t < 4500, `${Date.now() - t} ms`)
   await pegang(a, 1, 0, 900); assert.ok(posisi(R.L)[0] > 1, `x=${posisi(R.L)[0]}`); assert.equal(a.keadaan.no[0][0], a.no); assert.ok(a.keadaan.no[0][1] >= 0)
@@ -78,8 +95,8 @@ await uji('TV di layar hasil bisa kembali ke lobi sesudah semua HP pergi dan rua
   R.L.kirim({ t: 'lagi' }); await fase(R.L, 'lobi', 3000)
 })
 await uji('layar memilih arena, dan ronde memakai denahnya', async () => {
-  const R = await ruang(['Ayah'], 1); assert.equal(R.L.ruang.arena, 'gudang')
-  R.H[0].kirim({ t: 'arena', id: 'cfd' }); R.L.kirim({ t: 'arena', id: 'bulan' }); await tunggu(400); assert.equal(R.L.ruang.arena, 'gudang')
+  const R = await ruang(['Ayah', 'Ibu'], 0); assert.equal(R.L.ruang.arena, 'gudang')
+  R.H[1].kirim({ t: 'arena', id: 'cfd' }); R.L.kirim({ t: 'arena', id: 'bulan' }); await tunggu(400); assert.equal(R.L.ruang.arena, 'gudang')
   R.L.kirim({ t: 'arena', id: 'cfd' }); await sampai(() => R.L.ruang.arena === 'cfd', 2000, 'ganti arena'); await mulai(R); assert.equal(R.L.keadaan.S.arena, 'cfd')
 })
 await uji('jeda menghentikan ronde; dilanjutkan tanpa masukan lama', async () => {
@@ -91,7 +108,7 @@ await uji('jeda menghentikan ronde; dilanjutkan tanpa masukan lama', async () =>
   assert.deepEqual(posisi(R.L), p); assert.equal(bomMilik(R.L), 0)
 })
 await uji('jeda saat hitung mundur menahan hitungannya', async () => {
-  const R = await ruang(['Ayah'], 1); R.L.kirim({ t: 'mulai' }); await fase(R.L, 'hitung'); R.L.kirim({ t: 'jeda', nyala: true }); await tunggu(4000)
+  const R = await ruang(['Ayah'], 1); await siapSemua(R); R.L.kirim({ t: 'mulai' }); await fase(R.L, 'hitung'); R.L.kirim({ t: 'jeda', nyala: true }); await tunggu(4000)
   assert.equal(R.L.ruang.fase, 'hitung'); assert.ok(R.L.keadaan.hitung > 2, `${R.L.keadaan.hitung}`)
   R.L.kirim({ t: 'jeda', nyala: false }); await fase(R.L, 'main', 5000)
 })
@@ -101,7 +118,7 @@ await uji('pesan rusak diabaikan', async () => {
   await tunggu(500); assert.deepEqual(posisi(R.L), [muncul(0).x, muncul(0).z]); assert.equal(bomMilik(R.L), 0)
 })
 await uji('aksi sebelum ronde diabaikan, 20 pesan petasan beruntun hanya menaruh sebanyak yang dibawa', async () => {
-  const R = await ruang(['Ayah'], 1), a = R.H[0]; a.kirim({ t: 'petasan', arah: null }); a.kirim({ t: 'skill' }); R.L.kirim({ t: 'mulai' }); await fase(R.L, 'hitung'); a.kirim({ t: 'petasan', arah: null })
+  const R = await ruang(['Ayah'], 1), a = R.H[0]; a.kirim({ t: 'petasan', arah: null }); a.kirim({ t: 'skill' }); await siapSemua(R); R.L.kirim({ t: 'mulai' }); await fase(R.L, 'hitung'); a.kirim({ t: 'petasan', arah: null })
   await fase(R.L, 'main'); await tunggu(400); assert.equal(bomMilik(R.L), 0)
   for (let k = 0; k < 20; k++) { a.kirim({ t: 'petasan', arah: null }); if (k % 4 === 3) await tunggu(80) }
   await tunggu(300); assert.equal(bomMilik(R.L), 1); assert.equal(R.L.kejadian.filter(k => k.jenis === 'taruh' && k.i === 0).length, 1)
@@ -129,7 +146,7 @@ await uji('ronde selesai mengirim urutan, lalu lagi kembali ke lobi', async () =
   const R = await ruang(['Ayah'], 1); await mulai(R); R.L.kirim({ t: 'lagi' }); await tunggu(300); assert.equal(R.L.ruang.fase, 'main', 'lagi hanya di layar hasil')
   await fase(R.L, 'hasil', 40000); const U = R.L.keadaan.S.selesai.urutan; assert.equal(U.length, 2); assert.equal(U[0].peringkat, 1)
   const L2 = await tv(R.kode, R.kunci); await sampai(() => L2.keadaan?.S.selesai, 3000, 'hasil untuk TV yang dimuat ulang')
-  L2.kirim({ t: 'lagi' }); await fase(R.L, 'lobi'); assert.equal(R.L.ruang.orang.length, 2); await mulai(R); assert.equal(R.L.keadaan.S.selesai, null)
+  R.H[0].kirim({ t: 'siap' }); await sampai(() => R.L.ruang.orang[0].siap, 2000, 'siap di layar hasil'); R.H[0].kirim({ t: 'lagi' }); await fase(R.L, 'lobi'); assert.equal(R.L.ruang.orang.length, 2); assert.equal(R.L.ruang.orang[0].siap, true, 'siap di layar hasil ikut terbawa'); await mulai(R); assert.equal(R.L.keadaan.S.selesai, null)
 })
 await uji('layar yang dimuat ulang di tengah ronde menerima potret lengkap', async () => {
   const R = await ruang(['Ayah'], 2), a = R.H[0]; await mulai(R); a.kirim({ t: 'petasan', arah: null }); await pegang(a, 1, 0, 400); R.L.putus()

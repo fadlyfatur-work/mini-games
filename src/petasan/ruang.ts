@@ -91,9 +91,11 @@ export class RuangPetasan extends DurableObject<Env> {
     const H = this.buka('hp').filter(w => this.hidup(w)).map(w => this.L(w).kunci)
     return this.d!.orang.map(o => ({ nama: o.nama, robot: o.robot, ada: o.bot || (!o.keluar && H.includes(o.kunci)), bot: o.bot, siap: o.siap }))
   }
+  /** Ketua ruang: pemain (bukan bot) pertama yang masih tersambung. -1 bila tidak ada. */
+  private ketua(orang = this.orang()) { return orang.findIndex(o => !o.bot && o.ada) }
   private kabari() {
     const d = this.d; if (!d) return
-    const orang = this.orang(), isi = { t: 'ruang', kode: d.kode, fase: d.fase, arena: d.arena ?? 'gudang', orang }
+    const orang = this.orang(), isi = { t: 'ruang', kode: d.kode, fase: d.fase, arena: d.arena ?? 'gudang', ketua: this.ketua(orang), orang }
     this.adaTerakhir = JSON.stringify(orang)
     for (const w of this.buka('layar')) this.kirim(w, isi)
     for (const w of this.buka('hp')) this.kirim(w, { ...isi, aku: this.kursi(this.L(w).kunci) })
@@ -174,32 +176,38 @@ export class RuangPetasan extends DurableObject<Env> {
 
   private async dariLayar(ws: WebSocket, m: Pesan) {
     const d = this.d!
+    if (m.t === 'jeda' && (d.fase === 'hitung' || d.fase === 'main')) return this.aturJeda(m.nyala === true)
+    // layar yang tertinggal (ruang sempat tidur, lalu kembali ke lobi) disamakan lagi
+    if (!await this.perintah(ws, m)) this.kabari()
+  }
+  /** Perintah ruang dari TV atau HP ketua: bot, arena, mulai, lagi. false: tidak dijalankan. */
+  private async perintah(ws: WebSocket, m: Pesan) {
+    const d = this.d!
     if (m.t === 'bot' && d.fase === 'lobi') {
       if (m.tambah === true && d.orang.length < MAKS) {
         let n = 1; while (d.orang.some(o => o.nama === `Bot ${n}`)) n++
         d.orang.push({ kunci: '', nama: `Bot ${n}`, robot: this.robotBebas(), bot: true, siap: true }); this.K.push(kursiBaru())
       } else if (typeof m.hapus === 'number' && d.orang[m.hapus]?.bot) { d.orang.splice(m.hapus, 1); this.K.splice(m.hapus, 1) }
-      else return
+      else return false
     } else if (m.t === 'arena' && d.fase === 'lobi' && ARENA.includes(m.id as string)) {
       d.arena = m.id as string
-    } else if (m.t === 'jeda' && (d.fase === 'hitung' || d.fase === 'main')) {
-      this.aturJeda(m.nyala === true); return
     } else if (m.t === 'mulai' && d.fase === 'lobi') {
       const ada = this.orang().map(o => o.ada), ikut = d.orang.map((_, i) => i).filter(i => ada[i])
-      if (!ikut.some(i => !d.orang[i].bot) || ikut.length < 2) return this.tolak(ws, 'Perlu paling sedikit 1 pemain dan 2 peserta.')
+      if (!ikut.some(i => !d.orang[i].bot) || ikut.length < 2) { this.tolak(ws, 'Perlu paling sedikit 1 pemain dan 2 peserta.'); return false }
+      if (ikut.some(i => !d.orang[i].siap)) { this.tolak(ws, 'Tunggu sampai semua pemain siap.'); return false }
       this.K = ikut.map(i => this.K[i]); d.orang = ikut.map(i => d.orang[i])
       for (const o of d.orang) o.robot ??= this.robotBebas()
       this.S = buatRonde({ arena: d.arena ?? 'gudang', robot: d.orang.map(o => o.robot), biji: crypto.getRandomValues(new Uint32Array(1))[0], durasi: Number(this.env.PETASAN_DURASI) || RONDE.durasi })
       for (const k of this.K) Object.assign(k, { m: diam(), aksi: {}, ingatan: { acak: pengacak(crypto.getRandomValues(new Uint32Array(1))[0]) }, lama: 0, dengar: Date.now() })
       this.kejadian = []; this.jedaSejak = 0; this.hitungSampai = Date.now() + RONDE.hitung * 1000; d.fase = 'hitung'
+      for (const o of d.orang) o.siap = o.bot   // siap untuk ronde berikutnya dikumpulkan lagi
       this.jalankan()
     } else if (m.t === 'lagi' && d.fase === 'hasil') {
       const sisa = d.orang.map((_, i) => i).filter(i => !d.orang[i].keluar)
       this.K = sisa.map(i => this.K[i]); d.orang = sisa.map(i => d.orang[i])
-      for (const o of d.orang) o.siap = o.bot
       this.S = null; d.fase = 'lobi'
-    } else return this.kabari()   // layar yang tertinggal (ruang sempat tidur, lalu kembali ke lobi) disamakan lagi
-    await this.simpan(); this.kabari()
+    } else return false
+    await this.simpan(); this.kabari(); return true
   }
   private robotBebas() { return ROBOT.find(r => !this.d!.orang.some(o => o.robot === r))! }
 
@@ -235,6 +243,7 @@ export class RuangPetasan extends DurableObject<Env> {
       if (d.orang.some(x => x !== o && x.robot === m.robot)) return this.tolak(ws, 'Robot itu sudah dipakai.')
       o.robot = m.robot as string; await this.simpan(); this.kabari()
     } else if (m.t === 'siap' && santai) { o.siap = true; await this.simpan(); this.kabari() }
+    else if ((m.t === 'bot' || m.t === 'arena' || m.t === 'mulai' || m.t === 'lagi') && i === this.ketua()) await this.perintah(ws, m)
     else if (m.t === 'keluar') {
       // di tengah ronde dan di layar hasil kursinya tetap, supaya nomor robot tidak bergeser
       if (d.fase === 'lobi') { d.orang.splice(i, 1); this.K.splice(i, 1) } else o.keluar = true
