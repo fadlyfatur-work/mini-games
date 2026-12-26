@@ -24,7 +24,7 @@ try {
   }
   const ayah = await gabung('Ayah', 'streamer'), ibu = await gabung('Ibu', 'pendaki'); lolos('dua HP bergabung, memilih robot, dan siap')
   await tv.klik('#bot'); await tv.sampai("document.querySelectorAll('#kursi li:not(.kosong)').length === 3")
-  assert.equal(await tv.js("document.querySelectorAll('#kursi small')[0].textContent + document.querySelectorAll('#kursi small')[1].textContent"), 'siapsiap')
+  assert.equal(await tv.js("document.querySelectorAll('#kursi small')[0].textContent + document.querySelectorAll('#kursi small')[1].textContent"), 'ketua, siapsiap')
   if (folder) await tv.potret(`${folder}/ronde-lobi.png`)
   await tv.klik('#mulai'); await tv.sampai(terlihat('#hitung'), 6000)
   for (const hp of [ayah, ibu]) await hp.sampai(terlihat('#main'), 10000)
@@ -36,8 +36,10 @@ try {
   await ayah.sampai(terlihat('#hasil'), 8000); lolos('hasil tampil di TV dan di HP yang tersisa')
   if (folder) await tv.potret(`${folder}/ronde-hasil.png`)
 
-  await tv.klik('#lagi'); await tv.sampai(terlihat('#hitung'), 8000); await ayah.sampai(terlihat('#main'), 10000)
-  await tv.sampai("document.querySelectorAll('.pemain').length === 2", 8000); lolos('main lagi: ronde baru tanpa HP yang putus')
+  await tv.klik('#lagi'); await ayah.sampai(terlihat('#pilih'), 8000)
+  assert.ok(!await tv.js(terlihat('#mulai')), 'belum siap, belum ada tombol mulai')
+  await ayah.klik('#siap'); await tv.sampai(terlihat('#mulai'), 6000); await tv.klik('#mulai'); await tv.sampai(terlihat('#hitung'), 8000); await ayah.sampai(terlihat('#main'), 10000)
+  await tv.sampai("document.querySelectorAll('.pemain').length === 2", 8000); lolos('main lagi: siap dulu, lalu ronde baru tanpa HP yang putus')
   await tidur(5000); assert.ok(await ayah.js("/^\\d+$/.test(document.querySelector('#hp').textContent)"))
 
   for (const [nama, d] of [['TV', tv], ['HP', ayah]]) { assert.deepEqual(d.galat, [], nama); assert.deepEqual(d.peringatan.filter(p => !/fonts\.g/.test(p)), [], nama) }

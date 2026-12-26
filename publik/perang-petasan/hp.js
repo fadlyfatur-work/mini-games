@@ -3,6 +3,7 @@ import { kunciUntuk, sambung, simpanan, tetapMenyala } from '/sambungan.js'
 import { pasangLayarPenuh } from './alat.js'
 import { arahLempar, pasangAnalog } from './analog.js'
 import { buatJam, buatPrediksi } from './sinkron.js'
+import { syaratMulai } from './syarat.js'
 
 const JEDA_KIRIM = 50, JEDA_ULANG = 500, DT_MAKS = 0.25   // ms, ms, detik (sama dengan server)
 const $ = s => document.querySelector(s)
@@ -10,7 +11,7 @@ const UKUR = new URLSearchParams(location.search).has('ukur')
 const sekarang = () => performance.now() / 1000
 const jam = buatJam()
 
-let koneksi = null, kodeRuang = '', namaKu = '', aku = -1, orang = [], fase = null
+let koneksi = null, kodeRuang = '', namaKu = '', aku = -1, orang = [], fase = null, ketua = -1, arena = ''
 let pergi = false        // sudah menekan keluar: tetap di halaman gabung walau server masih menyimpan kursinya
 let baru = true          // pesan ruang pertama sesudah tersambung
 let mauPilih = false     // di layar hasil sudah menekan "Main lagi"
@@ -64,15 +65,19 @@ async function muat() {
   if (memuat || D) return
   memuat = true; tulis($('#pilih-pesan'), 'Memuat arena...')
   try {
-    const [g, p, r, a, l, { ROBOT }] = await Promise.all(['./gambar.js', './potret.js', './ronde.js', './aturan.js', './akhir.js', './robot.js'].map(m => import(m)))
+    const [g, p, r, a, l, { ROBOT }, { ARENA }] = await Promise.all(['./gambar.js', './potret.js', './ronde.js', './aturan.js', './akhir.js', './robot.js', './arena.js'].map(m => import(m)))
     const pemotret = p.buatPemotret()
-    D = { ...a, ...l, ROBOT, majuRobot: r.majuRobot, JURUS: p.JURUS, ikonJurus: p.ikonJurus, wajah: p.potretWajah(pemotret), bekal: p.potretBekal(pemotret), warna: {} }
+    D = { ...a, ...l, ROBOT, ARENA, majuRobot: r.majuRobot, JURUS: p.JURUS, ikonJurus: p.ikonJurus, wajah: p.potretWajah(pemotret), bekal: p.potretBekal(pemotret), warna: {} }
     $('#bom').src = p.potretPetasan(pemotret); pemotret.tutup()
     adegan = g.buatAdegan($('#c'), { ringan: true }); new ResizeObserver(() => adegan.ukur()).observe($('#c'))
     if (terakhir) adegan.terima(terakhir.S, [], terakhir.w)
     tulis($('#pilih-pesan'), '')
   } catch { tulis($('#pilih-pesan'), 'Arena gagal dimuat. Muat ulang halaman.'); return }
-  buatDaftar(); tampil()
+  buatDaftar()
+  $('#ketua-arena').replaceChildren(...D.ARENA.map(({ id, nama }) => {
+    return new Option(nama, id)
+  }))
+  tampil()
 }
 function putar() {
   const kini = sekarang(), dt = Math.min(DT_MAKS, kini - lalu); lalu = kini
@@ -99,7 +104,9 @@ function tampil() {
   const dunia = layar === 'main' || layar === 'hasil', tadi = document.body.classList.contains('dunia')
   document.body.classList.toggle('dunia', dunia); document.body.classList.toggle('bermain', layar === 'main')
   if (layar !== 'main') { if ($('#tanya').open) $('#tanya').close(); if (mau.x || mau.z) berhenti() }
-  if (layar === 'pilih') perbaruiDaftar()
+  if (layar === 'pilih') { perbaruiDaftar(); perbaruiKetua() }
+  // ketua yang sudah menekan "Main lagi" membawa ruang kembali ke lobi
+  if (layar === 'pilih' && fase === 'hasil' && mauPilih && aku === ketua) koneksi.kirim({ t: 'lagi' })
   if (layar === 'hasil') perbaruiHasil()
   if (dunia) {
     if (!tadi) { window.scrollTo(0, 0); adegan.ukur() }
@@ -126,9 +133,18 @@ function perbaruiDaftar() {
     b.disabled = !!pemakai; b.setAttribute('aria-pressed', saya?.robot === id)
     tulis(b.querySelector('small'), pemakai ? `Dipakai ${pemakai.nama}` : `${j.ket}. Jeda ${j.jeda} detik.`)
   }
-  const siap = $('#siap'), tunggu = fase !== 'lobi'
-  siap.disabled = tunggu || !!saya?.siap
-  tulis(siap, tunggu ? 'Menunggu TV' : saya?.siap ? 'Menunggu ketua memulai' : 'Siap')
+  const siap = $('#siap')
+  siap.disabled = !!saya?.siap
+  tulis(siap, !saya?.siap ? 'Siap' : aku === ketua ? 'Sudah siap' : 'Menunggu ketua memulai')
+}
+function perbaruiKetua() {
+  const saya = aku === ketua && fase === 'lobi', { boleh, teks } = syaratMulai(orang)
+  $('#ketua').hidden = !saya; $('#ketua-mulai').hidden = !(saya && boleh)
+  if (!saya) return
+  $('#ketua-arena').value = arena
+  const bot = orang.filter(o => o.bot).length
+  $('#ketua-bot').disabled = orang.length >= 5; $('#ketua-hapus').disabled = !bot
+  tulis($('#ketua-syarat'), `${orang.length} peserta, ${bot} bot. ${teks}.`)
 }
 function perbaruiHasil() {
   const U = S.selesai?.urutan ?? [], saya = U.find(u => u.i === aku)?.peringkat, juara = U.filter(u => u.peringkat === 1).map(u => orang[u.i]?.nama ?? '')
@@ -195,7 +211,7 @@ function gambarPeta() {
 function pesan(m) {
   if (m.t === 'ruang') {
     const dulu = fase
-    fase = m.fase; orang = m.orang; aku = m.aku
+    fase = m.fase; orang = m.orang; aku = m.aku; ketua = m.ketua; arena = m.arena
     // halaman dimuat ulang sesudah keluar: server masih menyimpan kursinya sebagai tidak ada
     if (baru && aku >= 0 && !orang[aku].ada) pergi = true
     baru = false
@@ -247,6 +263,10 @@ $('#lanjut').onclick = () => koneksi.kirim({ t: 'jeda', nyala: false })
 // layar penuh sekalian mengunci arah mendatar, bila perangkat mengizinkan
 pasangLayarPenuh($('#penuh'), () => screen.orientation?.lock?.('landscape').catch(() => {}))
 $('#siap').onclick = () => koneksi.kirim({ t: 'siap' })
+$('#ketua-arena').onchange = e => koneksi.kirim({ t: 'arena', id: e.target.value })
+$('#ketua-mulai').onclick = () => koneksi.kirim({ t: 'mulai' })
+$('#ketua-bot').onclick = () => koneksi.kirim({ t: 'bot', tambah: true })
+$('#ketua-hapus').onclick = () => koneksi.kirim({ t: 'bot', hapus: orang.map(o => o.bot).lastIndexOf(true) })
 $('#keluar').onclick = () => { berhenti(); $('#tanya').returnValue = ''; $('#tanya').showModal() }
 $('#tanya').addEventListener('close', () => { if ($('#tanya').returnValue === 'ya') tinggalkan() })
 $('#lagi').onclick = () => { mauPilih = true; tampil() }

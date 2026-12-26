@@ -34,21 +34,22 @@ try {
   // server menolak membuat ruang: pesan dan tombol coba lagi
   await tv.C('Network.setBlockedURLs', { urls: ['*/api/petasan'] })
   await tv.C('Page.navigate', { url: `${ALAMAT}/perang-petasan/` })
-  await tv.sampai(terlihat('#ulang'), 20000); await foto('gagal'); assert.equal(await tv.js("document.querySelector('#mulai').disabled"), true)
+  await tv.sampai(terlihat('#ulang'), 20000); await foto('gagal'); assert.ok(!await tv.js(terlihat('#mulai')))
   await tv.C('Network.setBlockedURLs', { urls: [] }); tv.galat.length = 0; tv.peringatan.length = 0
   await tv.klik('#ulang'); await tv.sampai("document.querySelector('#kode').textContent.length === 4"); lolos('coba lagi membuat ruang')
   const kode = await teks('#kode')
 
-  assert.equal(await tv.js("document.querySelector('#mulai').disabled"), true); await foto('lobi-kosong')
+  assert.ok(!await tv.js(terlihat('#mulai'))); await foto('lobi-kosong')
   await tekan('#bot', 'Enter'); await tv.sampai("document.querySelectorAll('#kursi li:not(.kosong)').length === 1")
-  assert.equal(await tv.js("document.querySelector('#mulai').disabled"), true, 'satu bot saja belum cukup')
+  assert.ok(!await tv.js(terlihat('#mulai')), 'satu bot saja belum cukup')
   await tv.klik('#bot'); await tv.sampai("document.querySelectorAll('#kursi li:not(.kosong)').length === 2")
-  assert.equal(await tv.js("document.querySelector('#mulai').disabled"), true, 'dua bot tanpa pemain belum boleh mulai')
+  assert.ok(!await tv.js(terlihat('#mulai')), 'dua bot tanpa pemain belum boleh mulai')
   await tv.klik('#kursi li:nth-child(1) button'); await tv.sampai("document.querySelectorAll('#kursi li:not(.kosong)').length === 1"); lolos('tambah dan hapus bot')
 
   ws = new WebSocket(`${ALAMAT.replace('http', 'ws')}/api/petasan/${kode}/ws?jenis=hp&kunci=${kunciBaru()}`); await new Promise(r => { ws.onopen = r }); denyut = setInterval(() => ws.send('ping'), 3000)
   ws.send(JSON.stringify({ t: 'gabung', nama: 'Nenek Rahayu' }))
-  await tv.sampai("!document.querySelector('#mulai').disabled", 6000); lolos('mulai aktif sesudah ada pemain')
+  await tv.sampai("/Menunggu 1 pemain siap/.test(document.querySelector('#syarat').textContent)", 6000); assert.ok(!await tv.js(terlihat('#mulai'))); assert.ok(await tv.js("[...document.querySelectorAll('#kursi small')].some(e => e.textContent === 'ketua')"))
+  ws.send(JSON.stringify({ t: 'siap' })); await tv.sampai(terlihat('#mulai'), 6000); lolos('tombol mulai muncul sesudah semua siap')
   for (let n = 0; n < 3; n++) { const sebelum = await tv.js("document.querySelectorAll('#kursi li:not(.kosong)').length"); await tv.klik('#bot'); await tv.sampai(`document.querySelectorAll('#kursi li:not(.kosong)').length > ${sebelum}`) }
   assert.equal(await tv.js("document.querySelector('#bot').disabled"), true, 'ruang penuh'); await foto('lobi-penuh')
   for (const id of ['horeg', 'cfd', 'jajanan', 'gudang']) {
@@ -70,11 +71,10 @@ try {
   await tv.sampai(terlihat('#awas'), 30000); await foto('menyempit')
   await tv.sampai(terlihat('#hasil'), 45000); assert.equal(await tv.js('document.activeElement.id'), 'lagi'); assert.equal(await tv.js("document.querySelectorAll('#peringkat li').length"), 5); await foto('hasil')
   await tv.C('Page.reload'); await tv.sampai(`${terlihat('#hasil')} && document.querySelectorAll('#peringkat li').length === 5`, 20000); lolos('muat ulang di layar hasil')
-  await tekan('#lagi', 'Enter'); await tv.sampai(terlihat('#hitung'), 8000); lolos('main lagi langsung memulai ronde')
-  await tv.sampai(terlihat('#hasil'), 60000); await tv.klik('#ke-lobi'); await tv.sampai(`${terlihat('#lobi')} && !${terlihat('#hasil')}`, 6000); lolos('kembali ke lobi')
+  await tekan('#lagi', 'Enter'); await tv.sampai(`${terlihat('#lobi')} && !${terlihat('#hasil')}`, 6000); lolos('main lagi kembali ke lobi')
 
   await tv.C('Emulation.setDeviceMetricsOverride', { width: 1920, height: 1080, deviceScaleFactor: 1, mobile: false }); await tidur(300); await foto('1920-lobi')
-  await tv.klik('#mulai'); await tv.sampai(`document.querySelectorAll('.pemain').length === 5 && !${terlihat('#hitung')}`, 10000); await tidur(3000); await foto('1920-main')
+  ws.send(JSON.stringify({ t: 'siap' })); await tv.sampai(terlihat('#mulai'), 6000); await tv.klik('#mulai'); await tv.sampai(`document.querySelectorAll('.pemain').length === 5 && !${terlihat('#hitung')}`, 10000); await tidur(3000); await foto('1920-main')
   await tv.sampai(terlihat('#hasil'), 45000); await foto('1920-hasil')
 
   assert.deepEqual(tv.galat, []); assert.deepEqual(tv.peringatan.filter(p => !/fonts\.g/.test(p)), [])

@@ -31,12 +31,17 @@ try {
   await hp.sampai(`${terlihat('#pilih')} && document.querySelectorAll('#daftar button').length === 6`, 30000)
   assert.equal(await hp.js(`document.querySelector('[data-robot="streamer"] span span').textContent`), 'Si Gamer')
   await hp.klik('[data-robot="horeg"]'); await sampai(() => tv.ruang.orang[aku()]?.robot === 'horeg', 5000, 'pilih')
-  for (let n = 0; n < 2; n++) layar({ t: 'bot', tambah: true })
-  await hp.sampai("document.querySelectorAll('#daftar button:disabled').length === 2")
-  await hp.klik('#siap'); await hp.sampai("document.querySelector('#siap').disabled")
+  // HP pertama adalah ketua ruang: arena, bot, dan mulai dari sini
+  await hp.sampai(terlihat('#ketua'))
+  for (let n = 0; n < 2; n++) { await hp.klik('#ketua-bot'); await hp.sampai(`document.querySelectorAll('#daftar button:disabled').length === ${n + 1}`) }
+  await hp.klik('#ketua-bot'); await hp.sampai("document.querySelectorAll('#daftar button:disabled').length === 3"); await hp.klik('#ketua-hapus'); await hp.sampai("document.querySelectorAll('#daftar button:disabled').length === 2")
+  for (const id of ['cfd', 'gudang']) { await hp.js(`(s => { s.value = '${id}'; s.dispatchEvent(new Event('change')) })(document.querySelector('#ketua-arena'))`); await sampai(() => tv.ruang.arena === id, 4000, 'arena dari HP') }
+  assert.equal(await hp.js("[...document.querySelectorAll('#daftar button')].filter(b => b.getBoundingClientRect().bottom > innerHeight).length"), 0, 'robot di bawah layar')
+  assert.ok(!await hp.js(terlihat('#ketua-mulai')), 'tombol mulai sebelum semua siap')
+  await hp.klik('#siap'); await hp.sampai(`document.querySelector('#siap').disabled && ${terlihat('#ketua-mulai')}`)
   await foto('pilih')
 
-  layar({ t: 'mulai' }); await hp.sampai(terlihat('#hitung'), 8000); await foto('hitung')
+  await hp.klik('#ketua-mulai'); await hp.sampai(terlihat('#hitung'), 8000); await foto('hitung')
   await sampai(() => tv.ruang.fase === 'main', 8000, 'main'); await hp.sampai("/^\\d:\\d\\d$/.test(document.querySelector('#waktu').textContent)")
   await tunggu(400)
 
@@ -96,17 +101,17 @@ try {
   }
 
   await sampai(() => tv.ruang.fase === 'hasil', 40000, 'hasil'); await hp.sampai(terlihat('#hasil'), 5000); await foto('hasil')
-  await hp.klik('#lagi'); await hp.sampai(`${terlihat('#pilih')} && document.querySelector('#siap').textContent === 'Menunggu TV'`)
-  layar({ t: 'lagi' }); await hp.sampai("document.querySelector('#siap').textContent === 'Siap' && !document.querySelector('#siap').disabled")
-  console.log('lolos  main lagi menunggu TV lalu bisa siap lagi')
-
-  layar({ t: 'mulai' }); await sampai(() => tv.ruang.fase === 'main', 9000, 'main kedua'); await hp.sampai(terlihat('#main'))
+  await hp.klik('#lagi'); await sampai(() => tv.ruang.fase === 'lobi', 5000, 'ketua mengembalikan ke lobi')
+  await hp.sampai(`${terlihat('#pilih')} && document.querySelector('#siap').textContent === 'Siap' && !document.querySelector('#siap').disabled`)
+  console.log('lolos  main lagi dari HP ketua membuka lobi')
+  await hp.klik('#siap'); await hp.sampai(terlihat('#ketua-mulai')); await hp.klik('#ketua-mulai'); await sampai(() => tv.ruang.fase === 'main', 9000, 'main kedua'); await hp.sampai(terlihat('#main'))
   // diam di tempat sambil menaruh petasan sampai gugur
   await sampai(() => { if (saya().hidup) void hp.klik('#petasan'); return !saya().hidup }, 25000, 'gugur')
   await hp.sampai(terlihat('#pisang'), 4000); await tunggu(2200)
   await hp.klik('#pisang'); await hp.sampai("document.querySelector('#pisang').disabled", 4000); await foto('gugur')
 
   await sampai(() => tv.ruang.fase === 'hasil', 40000, 'hasil kedua'); layar({ t: 'lagi' }); await sampai(() => tv.ruang.fase === 'lobi', 5000, 'lobi')
+  await hp.sampai(terlihat('#pilih')); await hp.klik('#siap'); await sampai(() => tv.ruang.orang[aku()].siap, 4000, 'siap ketiga')
   layar({ t: 'mulai' }); await sampai(() => tv.ruang.fase === 'main', 9000, 'main ketiga'); await hp.sampai(terlihat('#main'))
   await hp.C('Page.reload'); await hp.sampai(`${terlihat('#main')} && +document.querySelector('#hp').textContent > 0`, 30000)
   console.log('lolos  muat ulang di tengah ronde kembali bermain')

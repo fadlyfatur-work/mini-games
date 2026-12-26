@@ -1,5 +1,7 @@
 import { DurableObject } from 'cloudflare:workers'
 // @ts-expect-error berkas peramban tanpa tipe
+import { syaratMulai } from '../../publik/perang-petasan/syarat.js'
+// @ts-expect-error berkas peramban tanpa tipe
 import { pengacak } from '../../publik/perang-petasan/acak.js'
 // @ts-expect-error berkas peramban tanpa tipe
 import { bersihkan, DETAK } from '../../publik/perang-petasan/aturan.js'
@@ -192,9 +194,8 @@ export class RuangPetasan extends DurableObject<Env> {
     } else if (m.t === 'arena' && d.fase === 'lobi' && ARENA.includes(m.id as string)) {
       d.arena = m.id as string
     } else if (m.t === 'mulai' && d.fase === 'lobi') {
-      const ada = this.orang().map(o => o.ada), ikut = d.orang.map((_, i) => i).filter(i => ada[i])
-      if (!ikut.some(i => !d.orang[i].bot) || ikut.length < 2) { this.tolak(ws, 'Perlu paling sedikit 1 pemain dan 2 peserta.'); return false }
-      if (ikut.some(i => !d.orang[i].siap)) { this.tolak(ws, 'Tunggu sampai semua pemain siap.'); return false }
+      const orang = this.orang(), { boleh, teks } = syaratMulai(orang), ikut = d.orang.map((_, i) => i).filter(i => orang[i].ada)
+      if (!boleh) { this.tolak(ws, `${teks}.`); return false }
       this.K = ikut.map(i => this.K[i]); d.orang = ikut.map(i => d.orang[i])
       for (const o of d.orang) o.robot ??= this.robotBebas()
       this.S = buatRonde({ arena: d.arena ?? 'gudang', robot: d.orang.map(o => o.robot), biji: crypto.getRandomValues(new Uint32Array(1))[0], durasi: Number(this.env.PETASAN_DURASI) || RONDE.durasi })

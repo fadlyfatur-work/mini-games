@@ -14,7 +14,7 @@ try {
   const layar = sambung('layar', kunci), hp = sambung('hp', kunciBaru())
   await layar.siap; await hp.siap; hp.kirim({ t: 'gabung', nama: 'Ayah' }); await sampai(() => hp.ruang?.aku >= 0, 5000, 'gabung')
   for (let k = 0; k < 3; k++) layar.kirim({ t: 'bot', tambah: true })
-  await tunggu(300); layar.kirim({ t: 'mulai' }); await sampai(() => layar.ruang?.fase === 'main', 8000, 'main')
+  await tunggu(300); hp.kirim({ t: 'siap' }); await tunggu(300); layar.kirim({ t: 'mulai' }); await sampai(() => layar.ruang?.fase === 'main', 8000, 'main')
   await tunggu(9000)
   if (folder) await tv.potret(`${folder}/tv-tengah-ronde.png`)
   await tv.C('Page.reload'); await tv.sampai('document.body.dataset.gambar', 20000); await tunggu(700)
@@ -30,7 +30,7 @@ try {
   for (let n = 2; n <= RONDE; n++) {
     await sampai(() => layar.ruang?.fase === 'hasil', 60000, 'hasil'); await tunggu(500)
     memori.push(JSON.parse(await tv.js('document.body.dataset.gambar')).memori)
-    layar.kirim({ t: 'lagi' }); await sampai(() => layar.ruang?.fase === 'lobi', 8000, 'lobi'); layar.kirim({ t: 'mulai' }); await sampai(() => layar.ruang?.fase === 'main', 8000, 'main')
+    layar.kirim({ t: 'lagi' }); await sampai(() => layar.ruang?.fase === 'lobi', 8000, 'lobi'); hp.kirim({ t: 'siap' }); await tunggu(300); layar.kirim({ t: 'mulai' }); await sampai(() => layar.ruang?.fase === 'main', 8000, 'main')
   }
   if (RONDE > 1) {
     console.log('memori di akhir tiap ronde: ' + JSON.stringify(memori))

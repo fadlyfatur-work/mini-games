@@ -7,6 +7,7 @@ import { LEBAR, pagar, TINGGI } from './aturan.js'
 import { buatAdegan } from './gambar.js'
 import { buatPemotret, potretWajah } from './potret.js'
 import { ROBOT } from './robot.js'
+import { syaratMulai } from './syarat.js'
 import { buatJam } from './sinkron.js'
 import { pasangLayarPenuh } from './alat.js'
 
@@ -17,7 +18,7 @@ const sekarang = () => performance.now() / 1000
 const pemotret = buatPemotret(), WAJAH = potretWajah(pemotret); pemotret.tutup()
 const adegan = buatAdegan($('#c')), jam = buatJam()
 
-let koneksi = null, orang = [], fase = null, arena = ARENA[0].id, S = null, hitung = 0, awasMotor = 0
+let koneksi = null, orang = [], fase = null, ketua = -1, arena = ARENA[0].id, S = null, hitung = 0, awasMotor = 0
 let beku = null          // saat dijeda: waktu gambar ditahan, sehingga robot dan penonton ikut diam
 
 const status = teks => { $('#status').textContent = teks }
@@ -50,12 +51,12 @@ function lobi() {
     if (o) wajah(k.img, o.robot)
     tulis(k.nama, o?.nama ?? 'Kosong')
     tulis(k.ket, o ? (o.robot ? robot(o.robot).nama : 'Memilih robot') : i ? 'Menunggu pemain' : 'Belum ada pemain')
-    tulis(k.tanda, !o ? '' : !o.ada ? 'terputus' : o.siap && !o.bot ? 'siap' : '')
+    tulis(k.tanda, !o ? '' : !o.ada ? 'terputus' : [i === ketua && 'ketua', o.siap && !o.bot && 'siap'].filter(Boolean).join(', '))
     k.hapus.setAttribute('aria-label', o?.bot ? `Hapus ${o.nama}` : 'Hapus bot')
   })
-  const ada = orang.filter(o => o.ada), boleh = ada.length >= 2 && ada.some(o => !o.bot)
-  $('#mulai').disabled = !boleh; $('#bot').disabled = !koneksi || orang.length >= MAKS
-  tulis($('#syarat'), boleh ? 'Siap dimulai' : 'Butuh minimal 1 pemain dan 2 peserta')
+  const { boleh, teks } = syaratMulai(orang)
+  $('#mulai').hidden = !boleh; $('#bot').disabled = !koneksi || orang.length >= MAKS
+  tulis($('#syarat'), teks)
 }
 
 // ---------- ronde ----------
@@ -109,7 +110,7 @@ function tampil() {
 }
 
 function pesan(m) {
-  if (m.t === 'ruang') { orang = m.orang; fase = m.fase; arena = m.arena; if (fase === 'lobi') adegan.arena(arena); if (fase === 'lobi') { S = null; kunciPapan = '' } if (fase !== 'hitung' && fase !== 'main') beku = null; tampil() }
+  if (m.t === 'ruang') { orang = m.orang; fase = m.fase; arena = m.arena; ketua = m.ketua; if (fase === 'lobi') adegan.arena(arena); if (fase === 'lobi') { S = null; kunciPapan = '' } if (fase !== 'hitung' && fase !== 'main') beku = null; tampil() }
   else if (m.t === 'keadaan') {
     jam.terima(m.w, sekarang()); S = m.S; hitung = m.hitung; beku = m.jeda ? beku ?? m.w : null
     for (const k of m.kejadian) if (k.jenis === 'abaLewat') awasMotor = sekarang() + 2.5
@@ -145,8 +146,7 @@ async function mulai() {
 $('#ulang').onclick = mulai
 $('#bot').onclick = () => koneksi.kirim({ t: 'bot', tambah: true })
 $('#mulai').onclick = () => koneksi.kirim({ t: 'mulai' })
-$('#lagi').onclick = () => { koneksi.kirim({ t: 'lagi' }); koneksi.kirim({ t: 'mulai' }) }
-$('#ke-lobi').onclick = () => koneksi.kirim({ t: 'lagi' })
+$('#lagi').onclick = () => koneksi.kirim({ t: 'lagi' })
 $('#jeda').onclick = () => koneksi.kirim({ t: 'jeda', nyala: beku === null })
 $('#lanjut').onclick = () => koneksi.kirim({ t: 'jeda', nyala: false })
 addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#dijeda').hidden) $('#lanjut').click() })
