@@ -3,7 +3,7 @@ import type { RuangPetasan } from './petasan/ruang.ts'
 export { Ruang } from './ruang.ts'
 export { RuangPetasan } from './petasan/ruang.ts'
 
-export interface Env { RUANG: DurableObjectNamespace<Ruang>; RUANG_PETASAN: DurableObjectNamespace<RuangPetasan>; ASSETS: Fetcher }
+export interface Env { RUANG: DurableObjectNamespace<Ruang>; RUANG_PETASAN: DurableObjectNamespace<RuangPetasan>; ASSETS: Fetcher; PETASAN_DURASI?: string /* hanya untuk uji */ }
 
 const HURUF = 'ABCDEFGHJKLMNPRSTUVWXY'   // tanpa I, O, Q, Z supaya tidak tertukar dengan 1, 0, dan 2
 const kodeBaru = () => Array.from(crypto.getRandomValues(new Uint32Array(4)), n => HURUF[n % HURUF.length]).join('')
