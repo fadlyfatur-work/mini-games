@@ -38,6 +38,11 @@ try {
     const isi = m => m.geometries + m.textures, tengah = Math.floor(memori.length / 2), naik = (isi(memori.at(-1)) - isi(memori[tengah])) / (memori.length - 1 - tengah)
     assert.ok(naik < 10, `bentuk dan tekstur masih bertambah ${naik.toFixed(1)} per ronde sesudah ronde ${tengah + 1}`)
   }
+  // perangkat yang meminta gerak dikurangi: penonton diam
+  await tv.C('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] }); await tv.C('Page.reload'); await tv.sampai('document.body.dataset.gambar', 20000); await tunggu(1500)
+  const tribun = async () => (await tv.C('Page.captureScreenshot', { format: 'png', clip: { x: 195, y: 250, width: 90, height: 300, scale: 1 } })).result.data
+  const satu = await tribun(); await tunggu(700); assert.ok(satu === await tribun(), 'penonton masih bergerak walau gerak diminta dikurangi')
+  console.log('lolos  penonton diam bila gerak dikurangi')
   assert.deepEqual(tv.galat, []); assert.deepEqual(tv.peringatan.filter(p => !/fonts\.g/.test(p)), [])
   console.log('lolos  TV dimuat ulang di tengah ronde menggambar potret dengan tepat, tanpa galat konsol')
 } finally { buka.forEach(o => { clearInterval(o.denyut); o.ws.close() }); await chrome.tutup() }

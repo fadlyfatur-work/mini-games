@@ -50,6 +50,8 @@ function samakan(peta, daftar, kunci, buat, induk) {
 export function buatAdegan(canvas, { ringan = false, arena = ARENA[0].id } = {}) {
   const r = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' })
   r.setPixelRatio(Math.min(ringan ? 1.5 : 2, devicePixelRatio)); r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.08
+  // gerak hiasan (penonton, guncangan, joget pemenang) berhenti bila perangkat meminta gerak dikurangi
+  const tenang = matchMedia('(prefers-reduced-motion: reduce)').matches
   // arena tidak bergerak: bayangannya dihitung hanya saat tumpukan berubah; yang bergerak memakai bayangan bulat di kakinya
   r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; r.shadowMap.autoUpdate = false; r.shadowMap.needsUpdate = true
   const s = new THREE.Scene(), a = buatArena(arena)
@@ -177,7 +179,7 @@ export function buatAdegan(canvas, { ringan = false, arena = ARENA[0].id } = {})
     if (rebah) k = { x: c.mati.x, z: c.mati.z, hadap: R.hadap }
     c.objek.position.set(k.x, 0, k.z); c.robot.rotation.y = k.hadap
     const g = pilihGerak(R, c.baru, w)
-    pose(c.robot, c.id, g.nama, g.t); mukaSedih(c.robot, !R.hidup)
+    pose(c.robot, c.id, g.nama, tenang && g.nama === 'menang' ? 0 : g.t); mukaSedih(c.robot, !R.hidup)
     for (const nama of Object.keys(c.efek)) if (nama !== g.nama) c.efek[nama].objek.visible = false
     if (EFEK.includes(g.nama)) {
       const e = c.efek[g.nama] ??= (() => { const e = buatEfek(g.nama, c.id, warnaRobot(c.id)); tanpaBayang(e.objek); c.efekInduk.add(e.objek); return e })()
@@ -263,8 +265,8 @@ export function buatAdegan(canvas, { ringan = false, arena = ARENA[0].id } = {})
       let guncang = [0, 0]
       if (P) { K.forEach((c, i) => c && gambarRobot(c, i, w)); gambarBenda(w); guncang = gambarSesaat(w) }
       // penonton adalah yang paling mahal digerakkan: di HP cukup sepertiga bingkai
-      if (!ringan || bingkai++ % 3 === 0) a.penonton(w, suasana[0], suasana[1])
-      arahkan(guncang)
+      if (!tenang && (!ringan || bingkai++ % 3 === 0)) a.penonton(w, suasana[0], suasana[1])
+      arahkan(tenang ? [0, 0] : guncang)
       if (a.segarkan()) r.shadowMap.needsUpdate = true
       r.render(s, kam)
     },

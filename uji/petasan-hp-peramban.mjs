@@ -60,6 +60,16 @@ try {
     await sampai(() => lempar() > 0, 3000, 'geser melempar'); console.log('lolos  geser tombol petasan melempar')
   }
 
+  // keyboard: panah menggerakkan, f menaruh petasan, Escape menutup dialog
+  if (saya().hidup) {
+    const tahan = async (key, ms) => { await hp.C('Input.dispatchKeyEvent', { type: 'keyDown', key, code: key }); await tunggu(ms); await hp.C('Input.dispatchKeyEvent', { type: 'keyUp', key, code: key }) }
+    await tunggu(3300); const dari = { ...saya() }, jauh = () => Math.hypot(saya().x - dari.x, saya().z - dari.z)
+    for (const k of ['ArrowDown', 'ArrowRight', 'ArrowUp', 'ArrowLeft']) { await tahan(k, 350); await tunggu(150); if (jauh() > 0.3) break }
+    await sampai(() => jauh() > 0.3 || !saya().hidup, 2000, 'panah')
+    const n = taruh(); await hp.tombol('f', 'KeyF'); await sampai(() => taruh() > n || !saya().hidup, 3000, 'tombol f'); console.log('lolos  keyboard: panah dan f')
+  }
+  await hp.klik('#keluar'); await hp.sampai("document.querySelector('#tanya').open"); await hp.tombol('Escape'); await hp.sampai("!document.querySelector('#tanya').open"); console.log('lolos  Escape menutup dialog')
+
   await hp.klik('#keluar'); await hp.sampai("document.querySelector('#tanya').open"); await foto('tanya-keluar')
   await hp.klik('#tanya button[value=tetap]'); await hp.sampai("!document.querySelector('#tanya').open")
 

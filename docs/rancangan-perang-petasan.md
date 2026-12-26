@@ -235,6 +235,26 @@ Langkah 1 lewat jaringan seluler butuh pemasangan percobaan ke internet; dilakuk
 - Jaringan seluler belum diuji (perlu pasang ke internet dengan izin pengguna).
 - Keputusan: **lolos**, lanjut ke Rencana 2 dengan cara yang sama. Koreksi yang tepat di batas diterima pengguna.
 
+## Hasil ronde penuh
+
+26 Desember 2026, Chrome tanpa tampilan di laptop: satu TV, dua HP, satu bot, satu HP diputus di tengah ronde, sampai hasil, lalu "Main lagi", tanpa galat konsol. Isi kartu grafis TV mendatar sesudah beberapa ronde (11 ronde: sekitar 724 bentuk dan 71 tekstur).
+
+Belum dimainkan di HP asli: FPS HP, FPS TV (catat status daya laptop), dan hal yang terasa janggal masih menunggu.
+
+Keseimbangan dari `node alat/seimbang.mjs 3000 4`:
+
+```
+3000 ronde, 4 peserta, rata-rata menang 25.0%. Lama rata-rata 178 detik, habis waktu 90%.
+paket      17.6%  -7.4  <- di luar 5 poin
+horeg      22.1%  -2.9
+pelari     44.3%  +19.3  <- di luar 5 poin
+streamer   11.9%  -13.1  <- di luar 5 poin
+pendaki    32.5%  +7.5  <- di luar 5 poin
+mancing    22.1%  -2.9
+```
+
+Empat robot berjarak lebih dari 5 poin dari rata-rata. Bot bermain pasif (90% ronde habis waktu), jadi angka ini lebih menggambarkan cara bot bermain. Angka skill belum diubah; diputuskan sesudah uji main.
+
 ## Yang diserahkan ke pengerjaan
 
 Susunan berkas, format pesan, susunan tumpukan di arena, rincian bentuk robot dan props, serta cara bot memilih langkah.
