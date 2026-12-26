@@ -153,6 +153,5 @@ addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#dijeda').hidde
 pasangLayarPenuh($('#penuh'))
 
 function putar() { adegan.gambar(beku ?? jam.kini(sekarang())); requestAnimationFrame(putar) }
-function ukur() { document.documentElement.style.setProperty('--s', Math.min(innerWidth / 1920, innerHeight / 1080)); adegan.ukur() }
-addEventListener('resize', ukur)
-tetapMenyala(); ukur(); lobi(); requestAnimationFrame(putar); mulai()
+addEventListener('resize', adegan.ukur)
+tetapMenyala(); adegan.ukur(); lobi(); requestAnimationFrame(putar); mulai()

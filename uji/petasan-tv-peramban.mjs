@@ -25,6 +25,12 @@ try {
     lolos(nama)
   }
 
+  // selama layar.js belum jalan (muat pertama), panel sudah harus pas di layar
+  await tv.C('Network.setBlockedURLs', { urls: ['*/perang-petasan/layar.js'] }); await tv.C('Page.navigate', { url: `${ALAMAT}/perang-petasan/` }); await tv.sampai("!!document.querySelector('#ui')"); await tidur(800)
+  const [l, t, r, b, lebar, tinggi] = await tv.js("(() => { const k = document.querySelector('#ui').getBoundingClientRect(); return [k.left, k.top, k.right, k.bottom, innerWidth, innerHeight] })()")
+  assert.ok(l >= -1 && t >= -1 && r <= lebar + 1 && b <= tinggi + 1, `panel keluar layar saat memuat: ${[l, t, r, b].map(Math.round)} di ${lebar}x${tinggi}`)
+  await tv.C('Network.setBlockedURLs', { urls: [] }); tv.galat.length = 0; tv.peringatan.length = 0; console.log('lolos  ukuran pas saat memuat')
+
   // server menolak membuat ruang: pesan dan tombol coba lagi
   await tv.C('Network.setBlockedURLs', { urls: ['*/api/petasan'] })
   await tv.C('Page.navigate', { url: `${ALAMAT}/perang-petasan/` })
