@@ -231,9 +231,9 @@ Langkah 1 lewat jaringan seluler butuh pemasangan percobaan ke internet; dilakuk
 | FPS HP | 55 | paling sedikit 30 | lolos |
 
 - Angka koreksi adalah rata-rata 40 keadaan server terakhir, bukan rata-rata selama 2 menit bermain.
-- Belum dilaporkan: jenis HP, apakah robot sendiri terasa langsung, dan apakah jeda di TV bisa diterima.
+- Penilaian pengguna: robot sendiri terasa langsung dan jeda di TV bisa diterima. Jenis HP tidak dicatat.
 - Jaringan seluler belum diuji (perlu pasang ke internet dengan izin pengguna).
-- Keputusan lanjut atau ubah cara: menunggu pengguna.
+- Keputusan: **lolos**, lanjut ke Rencana 2 dengan cara yang sama. Koreksi yang tepat di batas diterima pengguna.
 
 ## Yang diserahkan ke pengerjaan
 
