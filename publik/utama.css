@@ -1,5 +1,6 @@
 /* Layar utama: tata letak 1920 x 1080 yang diperbesar atau diperkecil utuh; tepinya mengikuti bentuk layar. */
 html, body { height: 100%; overflow: hidden }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100% }   /* HP yang dimiringkan suka membesarkan teks sendiri, padahal ukurannya sudah diatur --s */
 #layar { position: fixed; left: 0; top: 0; width: var(--lebar); height: var(--tinggi); transform: scale(var(--s)); transform-origin: 0 0 }
 #layar.di-papan { background: transparent; pointer-events: none } #layar.di-papan .panel, #layar.di-papan .p, #layar.di-papan button { pointer-events: auto }
 #papan, #papan iframe { position: fixed; inset: 0; width: 100%; height: 100%; border: 0 } #papan:empty { display: none }
@@ -47,6 +48,8 @@ dialog input:focus-visible { outline: 4px solid #2F66C4; outline-offset: 2px } d
 .baris-pemain { height: 76px } .baris-pemain .kecil { margin-left: auto } .baris-pemain .kosong { width: 60px; height: 60px } .pojok-kode .kecil { margin-left: 20px }
 .tv:has(.ruang-tv) .alat-musik { right: 76px; top: 62px }   /* di dalam panel, sejajar judulnya */
 @media (orientation: landscape) { .tv:has(.ruang-tv) .alat-musik > button:not(.nyalakan) { width: 60px; } .tv:has(.ruang-tv) .alat-musik > button { height: 60px; border-radius: 16px } }
+/* panel pengaturan berhenti 42px di atas tombol Mulai, sama dengan jarak antarpanel; bila kurang tinggi, gambar mode yang mengecil */
+@media (orientation: landscape) { .tv:has(.ruang-tv) .atur { display: flex; flex-direction: column; align-items: stretch; max-height: calc(var(--tinggi) - 234px) } .atur > * { flex: none } .atur > .preview-mode { flex: 0 1 286px; min-height: 0 } }
 /* layar tegak: lebar rancangan 1080, tinggi mengikuti layar */
 @media (orientation: portrait) {
   .ruang-tv { width: auto !important; right: 48px; bottom: auto !important; padding-bottom: 48px } .tv:has(.ruang-tv) .atur { left: 48px !important; top: 1130px !important } .mulai-tv { left: 48px !important; flex-direction: column-reverse } .mulai-tv p { font-size: 34px !important; text-align: center }
