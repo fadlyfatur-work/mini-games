@@ -59,3 +59,18 @@ test('jam mengikuti pesan yang paling cepat sampai', () => {
   J.terima(100.05, 10.25); assert.ok(Math.abs(J.kini(10.25) - 100.249) < 0.002, 'pesan yang tersendat tidak memundurkan jam')
   J.terima(100.6, 10.55); assert.equal(J.kini(10.55), 100.6)
 })
+
+test('prediksi memakai fungsi jalan yang diberikan', () => {
+  const jalan = (r: any, m: any, dt: number) => ({ x: r.x + m.x * dt * 10, z: r.z, hadap: r.hadap })
+  const P = buatPrediksi({ x: 1, z: 1, hadap: 0 }, jalan)
+  P.ubah(1, { x: 1, z: 0 }); assert.ok(Math.abs(P.maju(0.1).x - 2) < 1e-9)
+  // server baru menjalankan 0,04 detik dari masukan itu: sisanya diputar ulang dengan fungsi yang sama
+  P.terima({ x: 1.4, z: 1, hadap: 0 }, 1, 0.04); assert.ok(Math.abs(P.robot().x - 2) < 1e-9); assert.ok(P.koreksi() < 1e-9)
+})
+
+test('nomor urut server sudah berjalan dari ronde sebelumnya', () => {
+  const P = buatPrediksi(muncul(0))
+  P.terima(muncul(0), 7, 0.1)   // server masih mencatat masukan ke-7, HP belum mengirim apa pun di ronde ini
+  assert.ok(jarak(P.maju(0.05), muncul(0)) < 1e-9)
+  P.ubah(8, { x: 1, z: 0 }); assert.ok(P.maju(0.1).x > muncul(0).x + 0.3)
+})
