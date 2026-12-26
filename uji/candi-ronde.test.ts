@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Ronde, pengacak, RONDE, type Mode, type Tokoh, type Kabar } from '../src/adu-candi/ronde.ts'
+import { Ronde, pengacak, RONDE, TAHAN, ABA, type Mode, type Tokoh, type Kabar } from '../src/adu-candi/ronde.ts'
 import { aksiBot, jedaBot, langkahBot, terapkan } from '../src/adu-candi/bot.ts'
 import { mejaBaru } from '../publik/adu-candi/meja.js'
 import { muat, terisi } from '../publik/adu-candi/papan.js'
@@ -10,6 +10,19 @@ const r = (mode: Mode = 'santai', ...tokoh: Tokoh[]) => new Ronde({ mode, tokoh:
 const l = (garis: number, kombo = 0) => ({ meja: mejaBaru(nol, 'gelut'), garis, kombo, pusaka: false })   // 3 nyawa: sah di kedua mode
 const kena = <K extends { t: string }>(k: K[]) => k.filter(x => x.t === 'kena')
 
+test('pop-up di layar korban menahan serangan susulan sampai ditutup atau habis waktunya', () => {
+  const siap = () => { const g = r('santai', 'jonggrang', 'bondowoso'); g.bisaDitahan = () => true; g.lapor(0, l(2)); g.pemain[0].cakra = 100; g.skill(0); g.kirim(0, 1); return g }
+  const g = siap(); assert.equal(kena(g.maju(5000)).length, 0); g.usaiSorot(1); assert.equal(kena(g.maju(1999)).length, 0); assert.equal(kena(g.maju(1)).length, 1)
+  const h = siap(); assert.equal(kena(h.maju(TAHAN + 1999)).length, 0); assert.equal(kena(h.maju(1)).length, 1)
+})
+test('kartu yang tiba bersamaan menahan puing di belakangnya, dan bot tidak pernah ditahan', () => {
+  const antre = (jenis: 'santet' | 'puing') => ({ sisa: 10, dari: 0, jenis, n: 2, roboh: 0, pantulan: false })
+  for (const [orang, tiba] of [[true, ['santet']], [false, ['santet', 'puing']]] as const) {
+    const g = r('santai', 'bondowoso', 'bondowoso'); g.bisaDitahan = () => orang; g.pemain[1].antre.push(antre('santet'), antre('puing'))
+    assert.deepEqual(kena(g.maju(10)).map(x => (x as unknown as { jenis: string }).jenis), tiba)
+    if (orang) { g.usaiSorot(1); assert.equal(kena(g.maju(ABA - 1)).length, 0, 'tidak ada sela setelah pop-up ditutup'); assert.equal(kena(g.maju(1)).length, 1) }
+  }
+})
 test('puing, cakra, candi, dan robohan menurut jumlah garis', () => {
   for (const [garis, puing, cakra, roboh] of [[1, 1, 10, 0], [2, 2, 20, 0], [3, 4, 30, 0], [4, 8, 40, 3]]) {
     const g = r(); g.lapor(0, l(garis)); const p = g.pemain[0]

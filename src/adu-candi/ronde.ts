@@ -8,10 +8,11 @@ export type Tokoh = 'bondowoso' | 'jonggrang' | 'gajahmada' | 'shima' | 'arok' |
 export type Kartu = 'gunung' | 'gempa' | 'banjir' | 'buto' | 'santet' | 'kala'
 export type Laporan = { meja: Meja; garis: number; kombo: number; pusaka: boolean }
 export type Antre = { sisa: number; dari: number; jenis: 'puing' | Kartu; n: number; roboh: number; pantulan: boolean }
-export type Pemain = { tokoh: Tokoh; meja: Meja; candi: number; cakra: number; simpanan: number; roboh: number; kartu: Kartu | null; antre: Antre[]; perisai: boolean; kebal: number; jeda: number; pakai: number; kalaDipakai: boolean; diserang: number; sukma: number; sudahTukar: boolean }
+export type Pemain = { tokoh: Tokoh; meja: Meja; candi: number; cakra: number; simpanan: number; roboh: number; kartu: Kartu | null; antre: Antre[]; perisai: boolean; kebal: number; jeda: number; tahan: number; pakai: number; kalaDipakai: boolean; diserang: number; sukma: number; sudahTukar: boolean }
 export type Kabar = { ke: number | 'semua'; t: 'awas' | 'kena' | 'genderang' | 'kala' | 'skill' | 'tukar' | 'usai'; [k: string]: unknown }
 
 export const RONDE = 600_000, ABA = 2000
+export const TAHAN = 5500   // paling lama serangan susulan ditahan selama pop-up terbuka di HP korban (pop-up tertutup sendiri 5 detik)
 export const TINGKAT: Record<Mode, number[]> = { santai: [8, 15, 23, 30], gelut: [15, 30, 45, 60] }
 export const BEKU_KALA = 6300, KEBAL = 10_000, GENDERANG_LAMA = 10_000, JEDA_SKILL = 20_000
 export const TANYA_SUKMA = 5000, LAMA_AMAN = 20_000   // lama tawaran Tukar Sukmo; tidak diserang selama ini membuat pemain didahulukan sebagai sasaran
@@ -38,10 +39,12 @@ export class Ronde {
   beku = 0
   menang: number | 'seri' | null = null
   protected acak: () => number
+  /** Diisi ruang: true bila pemain ini orang yang tersambung, jadi pop-up benar-benar tampil di layarnya. */
+  bisaDitahan: (p: number) => boolean = () => false
 
   constructor(opsi: { mode: Mode; tokoh: Tokoh[]; biji: number }) {
     this.mode = opsi.mode; this.acak = pengacak(opsi.biji)
-    this.pemain = opsi.tokoh.map((tokoh, i) => ({ tokoh, meja: mejaBaru(pengacak(opsi.biji + i + 1), opsi.mode), candi: 0, cakra: 0, simpanan: 0, roboh: 0, kartu: null, antre: [], perisai: false, kebal: 0, jeda: 0, pakai: 0, kalaDipakai: false, diserang: 0, sukma: 0, sudahTukar: false }))
+    this.pemain = opsi.tokoh.map((tokoh, i) => ({ tokoh, meja: mejaBaru(pengacak(opsi.biji + i + 1), opsi.mode), candi: 0, cakra: 0, simpanan: 0, roboh: 0, kartu: null, antre: [], perisai: false, kebal: 0, jeda: 0, tahan: 0, pakai: 0, kalaDipakai: false, diserang: 0, sukma: 0, sudahTukar: false }))
   }
 
   get target() { return TINGKAT[this.mode][3] }
@@ -90,7 +93,7 @@ export class Ronde {
   tukar(p: number, ya: boolean): Kabar[] {
     const o = this.pemain[p]; if (this.menang !== null || !o?.sukma) return []
     o.sukma = 0; if (!ya) return this.akhiri()
-    const nyawa = this.tukarMaks(o); o.candi -= nyawa * TUKAR * TIAP_CANDI[this.mode]; o.meja = hidupLagi(o.meja, nyawa, this.acak); o.antre = []; o.sudahTukar = true
+    const nyawa = this.tukarMaks(o); o.candi -= nyawa * TUKAR * TIAP_CANDI[this.mode]; o.meja = hidupLagi(o.meja, nyawa, this.acak); o.antre = []; o.tahan = 0; o.sudahTukar = true
     return [{ ke: 'semua', t: 'tukar', dari: p, nyawa }]
   }
 
@@ -110,6 +113,10 @@ export class Ronde {
     else o.kartu = BIASA[Math.floor(this.acak() * BIASA.length)]
   }
 
+  private sorot(p: number) { if (this.bisaDitahan(p)) this.pemain[p].tahan = TAHAN }
+  /** Pop-up di HP sudah ditutup: serangan susulan boleh jalan lagi. */
+  usaiSorot(p: number) { if (this.pemain[p]) this.pemain[p].tahan = 0 }
+
   /** Skill karakter: hanya saat Cakra penuh, dan paling cepat JEDA_SKILL setelah pemakaian sebelumnya. */
   skill(p: number, q?: number, balok?: number[]): Kabar[] {
     if (!this.bisa(p) || this.pemain[p].cakra < 100 || this.pemain[p].jeda > 0) return []
@@ -125,6 +132,9 @@ export class Ronde {
     if (o.tokoh === 'gajahmada') o.kebal = KEBAL
     if (o.tokoh === 'shima') o.perisai = true
     o.cakra = 0; o.jeda = JEDA_SKILL; o.pakai++
+    // power up yang mengenai orang tampil sebagai pop-up di HP-nya
+    if (o.tokoh === 'arok') this.sorot(q!)
+    if (o.tokoh === 'jonggrang') for (const i of this.hidup()) if (i !== p && !this.pemain[i].kebal) this.sorot(i)
     return kabar
   }
 
@@ -171,6 +181,7 @@ export class Ronde {
     const o = this.pemain[q]; if (o.meja.gugur || o.kebal) return []
     if (a.jenis === 'puing' && o.perisai && !a.pantulan) { o.perisai = false; return this.aktif(a.dari) ? this.serangPuing(q, a.dari, a.n, a.roboh, true) : [] }
     if (a.roboh) this.robohkan(q, a.roboh)
+    if (a.jenis !== 'puing') this.sorot(q)
     return [{ ke: q, t: 'kena', dari: a.dari, jenis: a.jenis, n: a.n, roboh: a.roboh, lama: LAMA[a.jenis as Kartu] ?? 0 }]
   }
 
@@ -185,10 +196,14 @@ export class Ronde {
     // semua hitungan dikurangi dulu, supaya pantulan yang baru dibuat tidak ikut berkurang
     const tiba: [number, Antre][] = []
     for (const [q, o] of this.pemain.entries()) {
-      for (const a of o.antre) { a.sisa -= ms; if (a.sisa <= 0) tiba.push([q, a]) }
+      const tahan = Math.min(o.tahan, ms); o.tahan -= tahan
+      for (const a of o.antre) { a.sisa -= ms - tahan; if (a.sisa <= 0) tiba.push([q, a]) }
       o.antre = o.antre.filter(a => a.sisa > 0)
     }
-    for (const [q, a] of tiba) kabar.push(...this.sampai(q, a))
+    for (const [q, a] of tiba) {
+      if (this.pemain[q].tahan) { a.sisa = ABA; this.pemain[q].antre.push(a) }   // kartu barusan membuka pop-up: yang lain datang 2 detik setelah ditutup
+      else kabar.push(...this.sampai(q, a))
+    }
     for (const o of this.pemain) { o.kebal = Math.max(0, o.kebal - ms); o.jeda = Math.max(0, o.jeda - ms) }
     let diam = false
     for (const o of this.pemain) if (o.sukma) { o.sukma = Math.max(0, o.sukma - ms); diam ||= !o.sukma }   // diam saja berarti Tidak
@@ -202,10 +217,12 @@ export class Ronde {
     const J = L.filter(i => terisi(this.pemain[i].meja.papan) === kosong)
     return J.length === 1 ? J[0] : 'seri'
   }
+  /** Akhiri sekarang dengan pemenang menurut keadaan saat ini. */
+  selesaikan(): Kabar[] { return this.menang === null ? this.usai(this.juaraWaktu()) : [] }
   /** Milidetik sampai kejadian berikutnya, untuk alarm ruang. */
   berikut() {
     if (this.beku) return this.beku
     const jadwal = this.mode === 'gelut' ? GENDERANG.flatMap(m => [m - GENDERANG_ABA, m, m + GENDERANG_LAMA]).filter(t => t > this.jam).map(t => t - this.jam) : []
-    return Math.min(RONDE - this.jam, ...jadwal, ...this.pemain.flatMap(o => o.antre.map(a => a.sisa)), ...this.pemain.flatMap(o => [o.kebal, o.sukma]).filter(Boolean))
+    return Math.min(RONDE - this.jam, ...jadwal, ...this.pemain.flatMap(o => o.antre.map(a => a.sisa + o.tahan)), ...this.pemain.flatMap(o => [o.kebal, o.sukma]).filter(Boolean))
   }
 }

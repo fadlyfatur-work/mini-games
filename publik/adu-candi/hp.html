@@ -43,7 +43,7 @@
     <li data-ikon="puing"><p><b>Kirim puing</b><span>Selesaikan garis, lalu tekan Serang. Sasaran dipilih sistem.</span></p></li>
     <li data-ikon="nyawa"><p><b>Nyawa</b><span id="panduan-nyawa"></span></p></li>
     <li data-ikon="cakra"><p><b>Power up</b><span id="panduan-skill"></span></p></li>
-    <li data-ikon="gunung"><p><b>Kartu</b><span>Hapus garis berisi batu bersinar, lalu tekan Serang. Makin sering didapat, makin lama munculnya.</span></p></li>
+    <li data-ikon="gunung"><p><b>Kartu</b><span>Hapus garis berisi batu bersinar, lalu tekan tombol Kartu untuk langsung memakainya. Makin sering didapat, makin lama munculnya.</span></p></li>
     <li data-ikon="chat"><p><b>Chat</b><span>Emot dan pesan cepat muncul di TV.</span></p></li>
     <li data-ikon="suara"><p><b>Suara</b><span>Tombol pengeras di kanan atas membisukan bunyi HP-mu.</span></p></li>
   </ul>
@@ -120,7 +120,6 @@
 </section>
 <section id="sorot" class="tutupan" hidden role="alertdialog" aria-labelledby="sorot-judul" aria-describedby="sorot-ket">
   <canvas id="sorot-adegan"></canvas>
-  <div id="sorot-hati" aria-hidden="true"></div>
   <h2 id="sorot-judul"></h2>
   <p id="sorot-ket"></p>
   <button id="sorot-tutup" type="button" class="utama">Lanjut</button>
@@ -129,6 +128,11 @@
   <h2 id="judul-kala" class="tersembunyi">Amuk Batara Kala</h2>
   <canvas id="adegan-kala"></canvas>
   <p id="ket-kala"></p>
+</section>
+<section id="dijeda" class="tutupan" hidden role="alertdialog" aria-labelledby="judul-jeda" aria-describedby="ket-jeda">
+  <h2 id="judul-jeda">Permainan dijeda</h2>
+  <p id="ket-jeda"></p>
+  <button id="lanjutkan" type="button" class="utama">Lanjutkan</button>
 </section>
 <canvas id="bayang" aria-hidden="true" hidden></canvas>
 </body>
