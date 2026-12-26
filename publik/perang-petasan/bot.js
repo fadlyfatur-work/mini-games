@@ -1,10 +1,13 @@
 // Cara bot memilih masukan. Hanya melihat potret (sama dengan yang dilihat HP), jadi tidak tahu isi tumpukan.
+// Sengaja tidak sempurna: petasan orang lain disadari terlambat, dan kadang menaruh petasan tanpa memeriksa jalan kabur.
 // Urutan pikirannya: selamatkan diri, ambil item, serang lawan atau bongkar tumpukan, lalu dekati lawan.
 import { bahayaSempit, tertutup } from './akhir.js'
+import { pengacak } from './acak.js'
 import { ledakan, LEBAR, pagar, rantai, SUMBU, TINGGI } from './aturan.js'
 import { laju, padat } from './ronde.js'
 import { arah4, petakGelombang } from './skill.js'
 
+const REAKSI = [0.35, 1.1], NEKAT = 0.2   // detik sebelum petasan lawan disadari; peluang tidak memeriksa jalan kabur
 const EMPAT = [[1, 0], [0, 1], [-1, 0], [0, -1]]
 const kunci = (x, z) => z * LEBAR + x
 const diam = () => ({ x: 0, z: 0 })
@@ -85,7 +88,16 @@ function pakaiSkillBot(P, i, lawan, bahaya, di) {
   return false
 }
 
-/** Masukan bot di kursi i: { x, z, petasan?, skill?, pisang? }. `ingatan` objek milik pemanggil, satu per bot. */
+/** Potret menurut mata bot: petasan orang lain baru tampak sesudah waktu reaksinya lewat. */
+function terlihat(P, i, ingatan) {
+  const lama = ingatan.lihat ?? new Map(), lihat = new Map()
+  for (const b of P.bom) lihat.set(b.id, lama.get(b.id) ?? (b.pemilik === i ? P.t : P.t + REAKSI[0] + ingatan.acak() * (REAKSI[1] - REAKSI[0])))
+  ingatan.lihat = lihat
+  return { ...P, bom: P.bom.filter(b => P.t >= lihat.get(b.id) - 1e-9) }
+}
+
+/** Masukan bot di kursi i: { x, z, petasan?, skill?, pisang? }. `ingatan` objek milik pemanggil, satu per bot;
+ * ingatan.acak boleh diisi pengacak sendiri. */
 export function pikir(P, i, ingatan) {
   const R = P.R[i], lawan = P.R.filter((L, j) => j !== i && L.hidup)
   if (!R.hidup) {   // susuri pinggir mendekati lawan, lempar pisang begitu jedanya habis
@@ -94,7 +106,9 @@ export function pikir(P, i, ingatan) {
     const p = Math.hypot(L.x - R.x, L.z - R.z) || 1
     return { x: (L.x - R.x) / p, z: (L.z - R.z) / p, pisang: R.pisangJeda <= 0 }
   }
-  const bahaya = petaBahaya(P), sx = Math.floor(R.x), sz = Math.floor(R.z), di = kunci(sx, sz)
+  ingatan.acak ??= pengacak(i * 7919 + 1)
+  ingatan.nekat ??= ingatan.acak() < NEKAT   // diundi sekali untuk tiap petasan yang akan ditaruh
+  const bahaya = petaBahaya(terlihat(P, i, ingatan)), sx = Math.floor(R.x), sz = Math.floor(R.z), di = kunci(sx, sz)
   const hasil = m => (pakaiSkillBot(P, i, lawan, bahaya, di) ? { ...m, skill: true } : m)
   const aman = (x, z) => !bahaya.has(kunci(x, z))
 
@@ -120,10 +134,12 @@ export function pikir(P, i, ingatan) {
       const x = sx + dx * 3, z = sz + dz * 3
       if (!lawan.some(L => Math.floor(L.x) === x && Math.floor(L.z) === z) || pagar(x, z, P.arena) || P.tumpuk[kunci(x, z)]) continue
       if (ledakan(x, z, R.jangkauan, isiArena(P), P.arena).petak.some(p => p.kx === sx && p.kz === sz)) continue
+      ingatan.nekat = undefined
       return hasil({ ...diam(), petasan: { arah: [dx, dz] } })
     }
-    if (nilaiTaruh(P, i, sx, sz, lawan) && bisaKabur(P, i, bahaya, sx, sz)) return hasil({ ...diam(), petasan: { arah: null } })
-    const sasaran = cari(P, i, (x, z) => nilaiTaruh(P, i, x, z, lawan) > 0 && bisaKabur(P, i, bahaya, x, z), aman)
+    const berani = (x, z) => ingatan.nekat || bisaKabur(P, i, bahaya, x, z)
+    if (nilaiTaruh(P, i, sx, sz, lawan) && berani(sx, sz)) { ingatan.nekat = undefined; return hasil({ ...diam(), petasan: { arah: null } }) }
+    const sasaran = cari(P, i, (x, z) => nilaiTaruh(P, i, x, z, lawan) > 0 && berani(x, z), aman)
     if (sasaran) return hasil(menuju(P, i, sasaran.ke))
   }
   // tidak ada yang bisa diserang: dekati lawan lewat kotak aman

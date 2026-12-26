@@ -6,6 +6,7 @@ import { pikir } from '../publik/perang-petasan/bot.js'
 import { buatRonde, jalankanRobot, langkahDunia, potretRonde } from '../publik/perang-petasan/ronde.js'
 import { bom, di, jenis, ronde, tumpuk } from './petasan-bantu.ts'
 
+const TELITI = () => 0.999, CEROBOH = () => 0   // acak besar: teliti tetapi lambat menyadari; acak nol: nekat tetapi sigap
 const ROBOT = ['paket', 'horeg', 'pelari', 'streamer', 'pendaki', 'mancing']
 /** Satu detak dengan bot pada kursi `siapa`; kursi lain diam. */
 function detak(S: any, ingat: any[], siapa: number[]) {
@@ -14,8 +15,8 @@ function detak(S: any, ingat: any[], siapa: number[]) {
   K.push(...langkahDunia(S, M, 0.05))
   return K
 }
-function main(S: any, detik: number, siapa = S.R.map((_: unknown, i: number) => i)) {
-  const ingat = S.R.map(() => ({})), K: any[] = []
+function main(S: any, detik: number, siapa = S.R.map((_: unknown, i: number) => i), acak?: () => number) {
+  const ingat = S.R.map(() => (acak ? { acak } : {})), K: any[] = []
   for (let k = 0, n = Math.round(detik / 0.05); k < n && !S.selesai; k++) K.push(...detak(S, ingat, siapa))
   return K
 }
@@ -25,8 +26,19 @@ test('keluar dari garis ledakan sebelum sumbu habis', () => {
   assert.equal(jenis(K, 'ledakan').length, 1); assert.equal(S.R[0].hp, 100)
 })
 test('tidak menaruh petasan bila tidak punya jalan kabur', () => {
-  const S = ronde(); tumpuk(S, 1, 0); tumpuk(S, 0, 1); const K = main(S, 6, [0])
+  const S = ronde(); tumpuk(S, 1, 0); tumpuk(S, 0, 1); const K = main(S, 6, [0], TELITI)
   assert.equal(jenis(K, 'taruh').length + jenis(K, 'lempar').length, 0); assert.equal(S.R[0].hp, 100)
+})
+test('bot yang ceroboh menaruh petasan tanpa jalan kabur, lalu terjebak apinya sendiri', () => {
+  const S = ronde(); tumpuk(S, 1, 0); tumpuk(S, 0, 1); const K = main(S, 6, [0], CEROBOH)
+  assert.ok(jenis(K, 'taruh').length >= 1); assert.ok(S.R[0].hp < 100, `${S.R[0].hp}`)
+})
+test('petasan lawan baru disadari sesudah waktu reaksi: yang lambat masih diam, yang sigap sudah menghindar', () => {
+  const lihat = (acak: () => number, t: number) => {
+    const S = ronde(); S.R[1].hidup = false; bom(S, 2, 0, { sisa: 3, pemilik: 1 }); const ingat = { acak }
+    pikir(potretRonde(S), 0, ingat); S.t = t; const m = pikir(potretRonde(S), 0, ingat); return Math.hypot(m.x, m.z)
+  }
+  assert.equal(lihat(TELITI, 0.6), 0); assert.ok(lihat(TELITI, 1.2) > 0); assert.ok(lihat(CEROBOH, 0.6) > 0)
 })
 test('membongkar tumpukan tanpa melukai diri sendiri di awal', () => {
   const S = buatRonde({ robot: ['paket', 'horeg'] }), awal = S.tumpuk.filter(Boolean).length

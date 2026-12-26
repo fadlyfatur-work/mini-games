@@ -1,5 +1,7 @@
 import { DurableObject } from 'cloudflare:workers'
 // @ts-expect-error berkas peramban tanpa tipe
+import { pengacak } from '../../publik/perang-petasan/acak.js'
+// @ts-expect-error berkas peramban tanpa tipe
 import { bersihkan, DETAK } from '../../publik/perang-petasan/aturan.js'
 // @ts-expect-error berkas peramban tanpa tipe
 import { pikir } from '../../publik/perang-petasan/bot.js'
@@ -168,7 +170,7 @@ export class RuangPetasan extends DurableObject<Env> {
       this.K = ikut.map(i => this.K[i]); d.orang = ikut.map(i => d.orang[i])
       for (const o of d.orang) o.robot ??= this.robotBebas()
       this.S = buatRonde({ robot: d.orang.map(o => o.robot), biji: crypto.getRandomValues(new Uint32Array(1))[0], durasi: Number(this.env.PETASAN_DURASI) || RONDE.durasi })
-      for (const k of this.K) Object.assign(k, { m: diam(), aksi: {}, ingatan: {}, lama: 0, dengar: Date.now() })
+      for (const k of this.K) Object.assign(k, { m: diam(), aksi: {}, ingatan: { acak: pengacak(crypto.getRandomValues(new Uint32Array(1))[0]) }, lama: 0, dengar: Date.now() })
       this.kejadian = []; this.hitungSampai = Date.now() + RONDE.hitung * 1000; d.fase = 'hitung'
       this.jalankan()
     } else if (m.t === 'lagi' && d.fase === 'hasil') {
