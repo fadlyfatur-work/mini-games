@@ -8,8 +8,9 @@ import { musik } from '/musik.js'
 import { bukaKamus } from '/kamus.js'
 import { efek } from '/efek.js'
 import { jam as waktu, kini } from '/jam.js'
+import { pasang as pasangBeranda, tampilkan as tampilBeranda, pilihan, GAME } from '/beranda.js'
 
-const segarkan = penjagaVersi('/utama.js', '/utama.css', '/efek.js', '/musik.js', '/kamus.js', '/ular-tangga/data.js')
+const segarkan = penjagaVersi('/utama.js', '/utama.css', '/beranda.js', '/beranda.css', '/efek.js', '/musik.js', '/kamus.js', '/ular-tangga/data.js')
 const $ = i => document.getElementById(i), layar = $('layar')
 const NONTON = location.pathname.startsWith('/nonton/')   // hanya melihat, walaupun dibuka di komputer pembuat ruang
 let kode = location.pathname.match(/^\/(?:layar|nonton)\/([A-Za-z]{4})$/)?.[1].toUpperCase() ?? null, kon = null, R = null
@@ -24,17 +25,7 @@ const koin = Object.fromEntries(['sawah', 'tangga'].map(j => { const c = documen
 const ikon = ([j, v], s = 54) => j === 'muka' ? muka(v, R.orang[v].karakter, s) : j === 'punggung' ? punggung(38) : `<img alt="" width="${s}" height="${s}" src="${j === 'ular' ? koin.sawah : j === 'tangga' ? koin.tangga : j === 'landmark' ? `./aset/landmark/${LANDMARK[v][1]}.webp` : gambar(v)}">`
 
 // ---------- layar ----------
-let salah = '', game = 'ular'   // game yang dipilih di menu depan: menentukan preview dan ruang yang dibuat
-const GAME = {
-  ular: { nama: 'Ular Tangga Nusantara', ket: '2 sampai 5 pemain, mode santai dan gelut', alt: 'Papan Ular Tangga Nusantara', gambar: 'png/sampul.webp', tombol: 'Gabung', api: '/api/ruang', layar: '/layar/' },
-  candi: { nama: 'Adu Candi', ket: '2 sampai 5 pemain, susun batu sampai candimu berdiri', alt: 'Arena Adu Candi dengan papan empat pemain', gambar: '/adu-candi/sampul.webp', tombol: 'Masuk ruang', api: '/api/candi', layar: '/adu-candi/layar/' },
-}
-const kartuGame = ([id, g]) => `<button type="button" aria-pressed="${game === id}" data-a="pilih" data-v="${id}"><b class="judul">${g.nama}</b><span class="tag${game === id ? ' emas' : ''}">${game === id ? 'Dipilih' : 'Lihat'}</span></button>`
-const menu = () => `<div class="menu-kiri"><h1 class="judul" style="font-size:132px;margin:0">Game Keluarga</h1><p>Satu layar untuk semua. Setiap pemain ikut dari HP masing-masing, 2 sampai 5 pemain. Kurang orang? Tambahkan bot.</p>
-  <button class="tbl emas" type="button" data-a="buat">Buat ruang main</button><button class="tbl garis" type="button" data-a="cara">Cara ikut dari HP</button><p class="salah" role="alert">${salah}</p>
-  <button class="teks" type="button" data-a="lain">Tampilkan ruang yang sudah ada</button></div>
-  <div class="rak"><div class="ubin" aria-live="polite"><img alt="${GAME[game].alt}" width="840" height="440" src="${GAME[game].gambar}" fetchpriority="high"><div class="teks"><h2 class="judul" style="font-size:54px;margin:0 0 8px">${GAME[game].nama}</h2><p>${GAME[game].ket}</p></div></div>
-  <div class="ubin-kecil">${Object.entries(GAME).map(kartuGame).join('')}<div><h3 class="judul">Bomberman</h3><span class="tag">Segera hadir</span></div></div></div>`
+let salah = ''
 const alamatGabung = () => `${location.origin}/gabung/${kode}`
 let qr = ''; const gambarQR = () => { if (!qr) { const q = qrcode(0, 'M'); q.addData(alamatGabung()); q.make(); qr = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }) } return qr }
 const sinyalOrang = o => sinyal(o.ada ? o.sinyal : 0, o.ada ? '' : o.keluar ? 'Keluar' : 'Terputus')
@@ -135,8 +126,9 @@ function geserPemain(lama) {
 let ditekan = null
 layar.addEventListener('pointerdown', () => { ditekan = { status: R?.status } }); for (const e of ['pointerup', 'pointercancel', 'blur']) addEventListener(e, () => { const d = ditekan; if (d) setTimeout(() => { if (ditekan === d) { ditekan = null; tampil() } }) })   // tekanan baru menunda gambar ulang sampai tombol itu dilepas
 function tampil() {
-  const diPapan = R && (R.status === 'main' || (R.status === 'selesai' && !G.usai)), bagian = !R ? kode ? `<div class="panel jeda" role="status"><b>${salah || 'Menyambungkan'}</b>${salah ? '<p><button class="tbl emas" type="button" data-a="menu">Ke menu awal</button></p>' : ''}</div>` : menu() : diPapan ? main() : { lobi, karakter, selesai }[R.status]()
+  const diPapan = R && (R.status === 'main' || (R.status === 'selesai' && !G.usai)), bagian = !R ? kode ? `<div class="panel jeda" role="status"><b>${salah || 'Menyambungkan'}</b>${salah ? '<p><button class="tbl emas" type="button" data-a="menu">Ke menu awal</button></p>' : ''}</div>` : '' : diPapan ? main() : { lobi, karakter, selesai }[R.status]()
   const isi = bagian + (diPapan && siap && G.s && !gagal && !waktu.beku ? '' : pojok(diPapan, false)); musik.suasana(suasana()); if (ditekan && ditekan.status === R?.status) return
+  const diBeranda = !R && !kode; layar.hidden = diBeranda; tampilBeranda(diBeranda); if (diBeranda) { html = null; layar.innerHTML = ''; return }
   layar.className = 'tv' + (diPapan ? ' di-papan' : '') + (!diPapan && R?.status === 'selesai' && G.podium ? ' pentas' : ''); if (isi === html) return; html = isi
   const f = document.activeElement?.closest?.('[data-a]'), pilih = f && `[data-a="${f.dataset.a}"]${f.dataset.v ? `[data-v="${f.dataset.v}"]` : ''}`, letak = letakPemain(); layar.innerHTML = isi; geserPemain(letak); isiSuara(); if (pilih) layar.querySelector(pilih)?.focus(); detak(); if (!diPapan && R?.status === 'selesai') tempatkanPodium()
 }
@@ -146,7 +138,7 @@ setInterval(() => { if (waktu.sisa || G.mundur) { if (G.mundur && G.mundur <= ki
 layar.addEventListener('click', e => {
   const b = e.target.closest('[data-a]'); if (!e.target.closest('.alat')) tutupKelompok(); if (!b || b.disabled) return; const { a, v } = b.dataset
   if (a === 'medali') bukaMedali(v); else if (a === 'stat') { V.stat = !V.stat; tampil() }
-  else if (a === 'buat') buat(b); else if (a === 'pilih') { game = v; salah = ''; tampil() } else if (a === 'cara') { $('cara-tombol').textContent = GAME[game].tombol; $('cara').showModal() } else if (a === 'lain') $('lain').showModal(); else if (a === 'menu') location.href = '/'; else if (a === 'muatulang') location.reload()
+  else if (a === 'menu') location.href = '/'; else if (a === 'muatulang') location.reload()
   else if (a === 'mode') kon.kirim({ t: 'atur', mode: v }); else if (a === 'detik') kon.kirim({ t: 'atur', detik: +v }); else if (a === 'salin') salinTautan(v, kode); else if (a === 'musik') musik.ganti(); else if (a === 'efek') efek.ganti(); else if (a === 'penuh') { if (layarPenuh()) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => {}) } else if (a === 'hapusBot') kon.kirim({ t: a, nama: v }); else if (a === 'kunci') { V.kunci = v; P().kunci(v); tampil() } else if (a === 'perbesar') P().perbesar(+v); else if (a === 'kelompok') { V.kelompok = V.kelompok === v ? null : v; tampil() } else if (a === 'keluar') tanyaKeluar(); else if (a === 'kamus') { tutupKelompok(); bukaKamus(() => layar.querySelector('[data-a=kamus]')?.focus()) } else if (a === 'bersih') { V.bersih = !V.bersih; tampil() } else if (a === 'lipat') { V[v] = !V[v]; tampil() } else if (a === 'ikuti') kon.kirim({ t: 'atur', ikuti: !R.ikuti }); else kon.kirim({ t: a })
 })
 /** Rincian tombol pojok tertutup bila menekan tempat lain, termasuk papannya, atau Escape. */
@@ -160,11 +152,13 @@ function tanyaKeluar() {
 $('keluar-batal').onclick = () => $('keluar').close()
 $('keluar-ya').onclick = () => { $('keluar').close(); if (R?.tuan) kon.kirim({ t: 'akhiri' }); else location.href = '/' }
 $('lain-batal').onclick = () => $('lain').close()
-$('lain-isi').onsubmit = async e => { e.preventDefault(); const k = $('lain-kode').value.trim().toUpperCase(); try { const r = await (await fetch(GAME[game].api + '/' + k)).json(); if (r.ada) location.href = GAME[game].layar + k; else $('lain-salah').textContent = `Ruang ${k} tidak ditemukan. Periksa kodenya.` } catch { $('lain-salah').textContent = 'Server tidak bisa dihubungi. Coba lagi.' } }
-addEventListener('pageshow', e => { if (e.persisted) { html = null; tampil() } })   // kembali dari halaman Adu Candi: tombol "Membuat ruang" digambar ulang
-async function buat(b) {
-  b.disabled = true; b.textContent = 'Membuat ruang'
-  try { const r = await fetch(GAME[game].api, { method: 'POST' }), d = await r.json(); if (!r.ok) throw new Error(d.salah); if (game === 'candi') { simpanan.taruh('candi-layar:' + d.kode, d.kunci); location.href = GAME.candi.layar + d.kode; return } simpanan.taruh('layar:' + d.kode, d.kunci); kode = d.kode; history.pushState(null, '', '/layar/' + kode); masuk(); bukaTutorial() } catch (e) { salah = aman(e instanceof TypeError ? 'Server tidak bisa dihubungi. Coba lagi.' : e.message); html = null; tampil() }
+$('lain-isi').onsubmit = async e => { e.preventDefault(); const k = $('lain-kode').value.trim().toUpperCase(); try { const g = pilihan().api ? pilihan() : GAME[0], r = await (await fetch(g.api + '/' + k)).json(); if (r.ada) location.href = g.layar + k; else $('lain-salah').textContent = `Ruang ${k} tidak ditemukan. Periksa kodenya.` } catch { $('lain-salah').textContent = 'Server tidak bisa dihubungi. Coba lagi.' } }
+addEventListener('pageshow', e => { if (e.persisted) { html = null; tampil() } })   // kembali dari halaman Adu Candi: layar digambar ulang
+/** Dipanggil beranda setelah hitungan mundur. Gagal dilempar kembali supaya beranda menampilkannya. */
+async function buat(g) {
+  const r = await fetch(g.api, { method: 'POST' }), d = await r.json(); if (!r.ok) throw new Error(d.salah)
+  if (g.id === 'candi') { simpanan.taruh('candi-layar:' + d.kode, d.kunci); location.href = g.layar + d.kode; return }
+  simpanan.taruh('layar:' + d.kode, d.kunci); kode = d.kode; history.pushState(null, '', '/layar/' + kode); masuk(); bukaTutorial()
 }
 addEventListener('popstate', () => location.reload())
 
@@ -233,5 +227,5 @@ function pesan(m) {
   if (m.t === 'meter' && siap) P().meter(m.dorong)
 }
 function masuk() { salah = ''; html = null; qr = ''; tampil(); kon = sambung({ kode, jenis: 'layar', kunci: (NONTON ? null : simpanan.ambil('layar:' + kode)) ?? kunciUntuk('layar-tamu'), pesan, sinyal: n => { $('putus').hidden = n > 0 } }); tetapMenyala() }
-musik.saatBerubah(isiSuara); efek.saatBerubah(isiSuara); if (kode) masuk(); else tampil()
+musik.saatBerubah(isiSuara); efek.saatBerubah(isiSuara); pasangBeranda($('beranda'), { buat }); if (kode) masuk(); else tampil()
 window.UJI = { G, musik, efek, waktu, pesan, get R() { return R }, papan: () => bingkai?.contentWindow.PAPAN }

@@ -5,7 +5,7 @@ const periksa = `(()=>{const T=[],w=document.createTreeWalker(document.body,4);w
 try {
   for (const [w, h] of [[1895, 927], [1280, 720], [1024, 768], [667, 375], [844, 390]]) {
     const p = await ch.perangkat('http://localhost:8787/', { w, h, hp: false }), lihat = async n => { await tidur(900); await p.potret(`${F}/u-${w}-${n}.png`); for (const x of await p.js(periksa)) temuan.push(`${w}x${h} ${n}: ${x}`) }
-    await p.sampai('!!window.UJI'); await lihat('menu'); await p.klik('[data-a=buat]'); await p.sampai("UJI.R?.status==='lobi'"); await lihat('lobi')
+    await p.sampai('!!window.UJI'); await lihat('menu'); await p.klik('[data-a=ok]'); await p.sampai("UJI.R?.status==='lobi'"); await lihat('lobi')
     const jarak = await p.js(`(()=>{const k=q=>document.querySelector(q).getBoundingClientRect(),s=+getComputedStyle(layar).getPropertyValue('--s');return Math.round((k('.mulai-tv button').top-k('.atur').bottom)/s)})()`); if (jarak < 30) temuan.push(`${w}x${h} lobi: panel pengaturan ${jarak} dari tombol Mulai, seharusnya paling sedikit 30`)
     temuan.push(...[...new Set([...p.galat, ...p.peringatan])].slice(0, 3).map(x => `${w} galat ${x}`))
   }
