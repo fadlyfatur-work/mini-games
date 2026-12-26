@@ -52,41 +52,61 @@ const BAGIAN_UJI = {
     await b.sampai("document.querySelector('#sukma').hidden", 9000); assert.ok(Date.now() - t0 > 4500 && Date.now() - t0 < 7500, 'lama tawaran ' + (Date.now() - t0))
     await tv.sampai("!document.querySelector('#hasil').hidden", 4000); bersih(tv); bersih(a); bersih(b)
   },
-  // menu depan: satu kartu preview dan kartu game; Buat ruang main mengikuti game yang dipilih
+  // beranda: panduan, kartu kotak di kiri, cuplikan video, hitung mundur OK, papan ketik, HP, dan gerakan dikurangi
   async menu() {
-    const kartu = g => '#layar [data-a="pilih"][data-v="' + g + '"]'
-    const buka = async (o = { w: 1280, h: 720, hp: false }) => { const t = await ch.perangkat(U + '/', o); await t.sampai("!!document.querySelector('#layar .ubin-kecil')", 8000); return t }
-    const preview = t => t.js("(()=>{const u=document.querySelector('#layar .ubin'),i=u.querySelector('img');return [u.querySelector('h2').textContent,i.getAttribute('src'),i.complete&&i.naturalWidth>0]})()")
-    const ditekan = t => t.js("[...document.querySelectorAll('#layar [data-a=\"pilih\"]')].map(b=>b.dataset.v+':'+b.getAttribute('aria-pressed')).join()")
-    const tv = await buka()
-    assert.doesNotMatch(await tv.js("document.querySelector('#layar .rak').textContent"), /Tetris/)
-    assert.equal(await ditekan(tv), 'ular:true,candi:false'); assert.equal((await preview(tv))[0], 'Ular Tangga Nusantara')
-    const ukuran = await tv.js("[...document.querySelectorAll('#layar .ubin-kecil > *')].map(e=>{const b=e.getBoundingClientRect();return [b.width>=44&&b.height>=44&&b.bottom<=innerHeight, e.scrollWidth<=e.clientWidth, getComputedStyle(e).cursor]})")
-    assert.equal(ukuran.length, 3); assert.ok(ukuran.every(u => u[0] && u[1]), 'kartu kekecilan, terpotong, atau isinya meluber: ' + JSON.stringify(ukuran)); assert.deepEqual(ukuran.map(u => u[2]), ['pointer', 'pointer', 'auto'])
-    await potret(tv, 'menu-ular')
-    // klik kartu: preview berganti, halaman tetap di menu
-    await tv.klik(kartu('candi')); await tv.sampai("document.querySelector('#layar .ubin h2').textContent === 'Adu Candi'", 3000); await tv.sampai("document.querySelector('#layar .ubin img').naturalWidth > 0", 5000)
-    assert.equal((await preview(tv))[1], '/adu-candi/sampul.webp'); assert.equal(await ditekan(tv), 'ular:false,candi:true'); assert.equal(await tv.js('location.pathname'), '/'); await potret(tv, 'menu-candi')
-    // hanya keyboard: Tab ke kartu Ular Tangga, Enter; fokus bertahan dan terlihat
-    await tv.klik(kartu('candi'))
-    for (let i = 0; i < 10 && !(await tv.js("document.activeElement.dataset.v === 'ular'")); i++) await tv.tombol('Tab')
-    await tv.tombol('Enter'); await tv.sampai("document.querySelector('#layar .ubin h2').textContent === 'Ular Tangga Nusantara'", 3000)
-    assert.equal(await tv.js('document.activeElement.dataset.v'), 'ular', 'fokus hilang'); assert.notEqual(await tv.js('getComputedStyle(document.activeElement).outlineStyle'), 'none', 'fokus tidak tampak')
-    // cara ikut menyebut tombol HP milik game yang dipilih
-    await tv.klik(kartu('candi')); await tv.klik('#layar [data-a="cara"]'); assert.match(await tv.js("document.querySelector('#cara').textContent"), /Masuk ruang/); await tv.tombol('Escape')
-    // Buat ruang main dengan Adu Candi: langsung ke ruang tunggu sebagai pemilik
-    await tv.klik('#layar [data-a="buat"]'); await tv.sampai("/^\\/adu-candi\\/layar\\/[A-Z]{4}$/.test(location.pathname) && !!document.querySelector('#lobi') && !document.querySelector('#lobi').hidden", 8000)
+    const kartu = n => '#beranda [data-a="game"][data-v="' + n + '"]', ok = '#beranda [data-a="ok"]'
+    const buka = async (o = {}) => { const t = await ch.perangkat(U + '/', { w: 1280, h: 720, hp: false, ...o }); await t.sampai("!!document.querySelector('#beranda .rak-game') && !document.querySelector('#beranda').hidden", 8000); return t }
+    const nama = t => t.js("document.querySelector('#beranda h2').textContent"), ditekan = t => t.js("[...document.querySelectorAll('#beranda [data-a=game]')].map(b=>b.getAttribute('aria-pressed')).join()")
+    const adegan = t => t.js("document.querySelector('#beranda .adegan').textContent"), video = t => t.js("(()=>{const v=document.querySelector('#beranda video');return {src:v.getAttribute('src')??'',jeda:v.paused,t:v.currentTime,lebar:v.videoWidth,lama:v.duration}})()")
+    const putar = t => t.sampai("(()=>{const v=document.querySelector('#beranda video');return !v.paused&&v.currentTime>0.3&&v.videoWidth===1280})()", 10000)
+    const terbuka = t => t.js("document.querySelector('#panduan').open")
+
+    // panduan muncul setiap dibuka, sampai saklar "Jangan tampilkan lagi" dinyalakan
+    const p = await buka({ panduan: true })
+    await p.sampai("document.querySelector('#panduan').open", 3000); assert.match(await p.js("document.querySelector('#panduan').textContent"), /Cara memakai/); await potret(p, 'home-panduan')
+    assert.equal((await video(p)).jeda, true, 'cuplikan menunggu panduan ditutup'); await p.klik('#panduan form button'); await putar(p)
+    await p.js('location.reload()'); await tidur(500); await p.sampai("document.querySelector('#panduan')?.open", 8000)
+    await p.klik('#panduan-jangan'); await p.tombol('Escape'); await p.js('location.reload()'); await tidur(500); await p.sampai("!!document.querySelector('#beranda .rak-game')", 8000); await tidur(300)
+    assert.equal(await terbuka(p), false, 'panduan tidak diingat'); await p.klik('#beranda [data-a="panduan"]'); assert.equal(await terbuka(p), true); assert.equal(await p.js("document.querySelector('#panduan-jangan').checked"), true); await p.tombol('Escape'); bersih(p)
+
+    // kartu kotak berurutan di kiri, dari atas ke bawah
+    const tv = await buka(); await putar(tv)
+    const k = await tv.js("[...document.querySelectorAll('#beranda [data-a=game]')].map(b=>{const r=b.getBoundingClientRect();return {x:r.left,y:r.top,w:r.width,h:r.height,b:r.bottom}})")
+    assert.equal(k.length, 3); for (const [i, c] of k.entries()) { assert.ok(Math.abs(c.w - c.h) < 1 && c.w >= 90, 'bukan kotak: ' + JSON.stringify(c)); assert.ok(c.x < 1280 * .1 && c.b <= 720, 'tidak di kiri atau terpotong'); if (i) assert.ok(c.y > k[i - 1].b, 'tidak berurutan ke bawah') }
+    assert.ok(k[0].y >= await tv.js("document.querySelector('#beranda header').getBoundingClientRect().bottom"), 'kartu menimpa judul')
+    assert.equal(await nama(tv), 'Ular Tangga Nusantara'); assert.equal(await ditekan(tv), 'true,false,false'); assert.ok(Math.abs((await video(tv)).lama - 10) < .2, 'cuplikan bukan 10 detik'); await potret(tv, 'home-ular')
+    // adegan bisa diloncati, teksnya mengikuti; jeda menghentikan video
+    await tv.klik('#beranda [data-a="putar"]'); assert.equal((await video(tv)).jeda, true); const s = (await video(tv)).t; await tidur(400); assert.equal((await video(tv)).t, s)
+    await tv.klik('#beranda [data-a="adegan"][data-v="3"]'); await tv.sampai("document.querySelector('#beranda .adegan').textContent === 'Kartu serang membuat lawan mundur'", 3000); assert.ok(Math.abs((await video(tv)).t - 7.5) < .2)
+    await tv.klik('#beranda [data-a="putar"]'); await putar(tv)
+    // pindah saluran: nama, teks, dan videonya berganti
+    const lama = (await video(tv)).src; await tv.klik(kartu(1)); assert.equal(await nama(tv), 'Adu Candi'); assert.equal(await adegan(tv), 'Seret balok di HP, hapus garisnya'); await putar(tv); assert.notEqual((await video(tv)).src, lama); assert.equal(await ditekan(tv), 'false,true,false'); await potret(tv, 'home-candi')
+    await tv.klik(kartu(2)); assert.equal(await nama(tv), 'Bomberman'); assert.equal(await tv.js("document.querySelector('" + ok + "').disabled"), true); assert.equal((await video(tv)).src, ''); await potret(tv, 'home-segera')
+    // papan ketik: angka dan panah, fokus ikut kartu dan terlihat
+    await tv.tombol('1', 'Digit1'); assert.equal(await nama(tv), 'Ular Tangga Nusantara'); await tv.tombol('ArrowDown'); assert.equal(await nama(tv), 'Adu Candi')
+    await tv.js("document.querySelector('" + kartu(1) + "').focus()"); await tv.tombol('ArrowUp'); assert.equal(await tv.js('document.activeElement.dataset.v'), '0'); assert.notEqual(await tv.js('getComputedStyle(document.activeElement).outlineStyle'), 'none', 'fokus tidak tampak')
+    assert.match(await tv.js("document.querySelector('#beranda [data-a=musik]').textContent"), /musik/)
+    // OK: hitung mundur, bisa dibatalkan
+    await tv.klik(kartu(1)); await tv.klik(ok); await tv.sampai("!document.querySelector('#beranda .hitung').hidden", 2000); assert.match(await tv.js("document.querySelector('#beranda .hitung').textContent"), /Membuat ruang Adu Candi/); assert.equal((await video(tv)).jeda, true); await potret(tv, 'home-hitung')
+    await tv.tombol('Escape'); assert.equal(await tv.js("document.querySelector('#beranda .hitung').hidden"), true); await tidur(3600); assert.equal(await tv.js('location.pathname'), '/', 'batal tetapi ruang dibuat')
+    await tv.klik(ok); await tv.sampai("/^\\/adu-candi\\/layar\\/[A-Z]{4}$/.test(location.pathname) && !!document.querySelector('#lobi') && !document.querySelector('#lobi').hidden", 10000)
     await tv.sampai("!document.querySelector('#tambah').disabled", 5000); const kode = await tv.js("document.querySelector('#kode').textContent")
-    // tombol Kembali peramban: menu lagi, tombol buat tidak macet
-    await tv.js('history.back()'); await tv.sampai("location.pathname === '/' && !!document.querySelector('#layar [data-a=\"buat\"]:not([disabled])')", 8000)
+    await tv.js('history.back()'); await tv.sampai("location.pathname === '/' && !!document.querySelector('" + ok + ":not([disabled])') && document.querySelector('#beranda .hitung').hidden", 8000)
     // layar kedua menampilkan ruang itu lewat kodenya
-    const dua = await buka(); await dua.klik(kartu('candi')); await dua.klik('#layar [data-a="lain"]'); await dua.js("document.querySelector('#lain-kode').value = '" + kode + "'"); await dua.klik('#lain-isi button.tbl.emas')
+    const dua = await buka(); await dua.klik(kartu(1)); await dua.klik('#beranda [data-a="lain"]'); await potret(dua, 'home-lain'); await dua.js("document.querySelector('#lain-kode').value = '" + kode + "'"); await dua.klik('#lain-isi button.tbl.emas')
     await dua.sampai("location.pathname === '/adu-candi/layar/" + kode + "' && !!document.querySelector('#lobi') && !document.querySelector('#lobi').hidden", 8000)
-    // Ular Tangga tetap seperti semula
-    const ular = await buka(); await ular.klik(kartu('candi')); await ular.klik(kartu('ular')); await ular.klik('#layar [data-a="buat"]'); await ular.sampai("/^\\/layar\\/[A-Z]{4}$/.test(location.pathname)", 8000)
-    await ular.klik('#tutorial .silang').catch(() => {})
-    const hp = await buka({ w: 390, h: 844 }); assert.ok(await hp.js('document.documentElement.scrollWidth <= 390'), 'gulir mendatar di HP')
-    bersih(tv); bersih(dua); bersih(hp)
+    // Ular Tangga: ruang tunggunya tetap seperti semula, beranda hilang
+    const ular = await buka(); await ular.klik(ok); await ular.sampai("/^\\/layar\\/[A-Z]{4}$/.test(location.pathname) && !!document.querySelector('.kode')", 10000); assert.equal(await ular.js("document.querySelector('#beranda').hidden"), true); assert.equal(await ular.js("document.querySelector('#beranda video').paused"), true); await potret(ular, 'home-lobi-ular')
+    // HP tegak dan miring: tanpa gulir mendatar, kartu kotak, tidak saling menimpa
+    for (const [w, h] of [[390, 844], [360, 640], [844, 390], [1024, 768]]) {
+      const hp = await buka({ w, h, hp: w < 900 }); await tidur(900)
+      const u = await hp.js("(()=>{const q=s=>[...document.querySelectorAll('#beranda '+s)].map(e=>e.getBoundingClientRect()),K=q('[data-a=game]'),kena=(a,b)=>a.left<b.right-1&&b.left<a.right-1&&a.top<b.bottom-1&&b.top<a.bottom-1,[hd]=q('header'),[info]=q('.info'),[o]=q('.ok');return {lebar:document.querySelector('#beranda').scrollWidth,kotak:K.every(k=>Math.abs(k.width-k.height)<1&&k.width>=44),kiri:K[0].left,timpa:K.some(k=>kena(k,hd)||kena(k,info)||kena(k,o))||kena(info,o)||kena(info,hd)}})()")
+      assert.ok(u.lebar <= w, w + ' gulir mendatar ' + u.lebar); if (w !== 360) assert.ok(await hp.js("document.querySelector('#beranda').scrollHeight") <= h, w + 'x' + h + ' harus digulir'); assert.ok(u.kotak && u.kiri < w * .12, w + ' kartu: ' + JSON.stringify(u)); assert.equal(u.timpa, false, w + 'x' + h + ' saling menimpa'); await potret(hp, 'home-' + w + 'x' + h); bersih(hp)
+    }
+    // gerakan dikurangi: cuplikan diam sampai diminta
+    const tenang = await buka({ siap: o => o.C('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] }) }); await tidur(1500)
+    assert.equal((await video(tenang)).jeda, true); await tenang.klik('#beranda [data-a="putar"]'); await putar(tenang)
+    bersih(tv); bersih(dua); bersih(ular); bersih(tenang)
   },
   // balok yang diseret mengikuti jari, menempel di tempat yang muat, dan tidak lepas saat ada serangan
   async geser() {

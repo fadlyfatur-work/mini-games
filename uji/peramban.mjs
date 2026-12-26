@@ -13,7 +13,7 @@ export async function bukaChrome() {
   const kirim = (method, params = {}, sessionId) => new Promise(r => { janji.set(++id, r); ws.send(JSON.stringify({ id, method, params, sessionId })) })
   return {
     async tutup() { await Promise.race([kirim('Browser.close'), tidur(2000)]); p.kill(); await tidur(400); try { rmSync(dir, { recursive: true, force: true }) } catch { /* Chrome belum melepas berkasnya */ } }
-    , async perangkat(url, { w = 390, h = 844, hp = true, skala = 1, awal = '', siap, tutorial = false } = {}) {
+    , async perangkat(url, { w = 390, h = 844, hp = true, skala = 1, awal = '', siap, tutorial = false, panduan = false } = {}) {
       const { browserContextId } = (await kirim('Target.createBrowserContext')).result, { targetId } = (await kirim('Target.createTarget', { url: 'about:blank', browserContextId })).result, { sessionId } = (await kirim('Target.attachToTarget', { targetId, flatten: true })).result
       const C = (m, x) => kirim(m, x, sessionId), o = { galat: [], peringatan: [] }
       sesi.set(sessionId, m => {
@@ -23,7 +23,7 @@ export async function bukaChrome() {
         if (m.method === 'Network.responseReceived' && m.params.response.status >= 400) o.galat.push(m.params.response.status + ' ' + m.params.response.url)
       })
       await C('Runtime.enable'); await C('Page.enable'); await C('Network.enable'); await C('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: skala, mobile: hp }); if (hp) await C('Emulation.setTouchEmulationEnabled', { enabled: true })
-      o.C = C; await siap?.(o); if (!tutorial) await C('Page.addScriptToEvaluateOnNewDocument', { source: "new MutationObserver(()=>document.querySelector('#tutorial[open]')?.close()).observe(document,{subtree:true,attributes:true,attributeFilter:['open']})" }); if (awal) await C('Page.addScriptToEvaluateOnNewDocument', { source: awal }); await C('Page.navigate', { url })
+      o.C = C; await siap?.(o); if (!panduan) await C('Page.addScriptToEvaluateOnNewDocument', { source: "try{localStorage.setItem('panduan-home','sembunyi')}catch{}" }); if (!tutorial) await C('Page.addScriptToEvaluateOnNewDocument', { source: "new MutationObserver(()=>document.querySelector('#tutorial[open]')?.close()).observe(document,{subtree:true,attributes:true,attributeFilter:['open']})" }); if (awal) await C('Page.addScriptToEvaluateOnNewDocument', { source: awal }); await C('Page.navigate', { url })
       o.js = async x => { const r = (await C('Runtime.evaluate', { expression: x, awaitPromise: true, returnByValue: true, userGesture: true })).result; if (r?.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description ?? x); return r?.result?.value }
       o.sampai = async (x, ms = 20000) => { const a = Date.now(); while (Date.now() - a < ms) { try { if (await o.js(x)) return } catch { /* halaman sedang berganti */ } await tidur(80) } throw new Error('Tidak tercapai: ' + x + ' | tampil: ' + await o.js("document.body.innerText.slice(0, 300)")) }
       o.klik = async (sel, tahan = 40) => { const r = await o.js(`(()=>{const e=document.querySelector(${JSON.stringify(sel)});if(!e||e.disabled)return null;const b=e.getBoundingClientRect();return [b.x+b.width/2,b.y+b.height/2]})()`); if (!r) return false; const m = t => C('Input.dispatchMouseEvent', { type: t, x: r[0], y: r[1], button: 'left', buttons: 1, clickCount: 1 }); await m('mousePressed'); await tidur(tahan); await m('mouseReleased'); return true }

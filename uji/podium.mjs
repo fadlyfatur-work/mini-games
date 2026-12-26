@@ -10,7 +10,7 @@ const UKUR = `(()=>{const f=document.querySelector('iframe'),P=UJI.papan().pemai
 const timpa = (a, b) => Math.min(a[2], b[2]) - Math.max(a[0], b[0]) > 2 && Math.min(a[3], b[3]) - Math.max(a[1], b[1]) > 2
 const satu = async (ch, ukuran) => { const [w, h] = ukuran.split('x').map(Number); try {
   const p = await ch.perangkat('http://localhost:8787/', { w, h, hp: false, awal: "const W=window.WebSocket;window.WebSocket=class extends W{send(x){if(!window.BEKU||x==='ping')super.send(x)}set onmessage(f){super.onmessage=e=>{if(!window.BEKU||e.data==='pong')f(e)}}};" }), P = m => p.js(`UJI.pesan(${JSON.stringify(m)});void 0`)
-  await p.sampai('!!window.UJI'); await p.js("document.querySelector('[data-a=buat]').click()"); await p.sampai("UJI.R?.status==='lobi'"); await p.js('BEKU=1'); const R = await p.js('UJI.R')
+  await p.sampai('!!window.UJI'); await p.js("document.querySelector('[data-a=ok]').click()"); await p.sampai("UJI.R?.status==='lobi'"); await p.js('BEKU=1'); const R = await p.js('UJI.R')
   for (const n of jumlah.split(',').map(Number)) {
     await P(R); await tidur(200); await P(ruang(R, n, 'main')); const s = akhir(n), no = 90 + 2 * n
     if (n === 4) { await P({ t: 'papan', no, s: { ...s, urutan: null, pemain: s.pemain.map((p, i) => i ? p : { ...p, petak: 98 }) }, tanya: { jenis: 'giliran', pemain: [0], detik: 20, kartu: [], dadu: 1 }, sisa: 9000, sudah: [] }); await p.sampai('UJI.G.buka>0', 60000); await P({ t: 'babak', no: no + 1, s, tanya: null, kejadian: [{ j: 'jalan', p: 0, dari: 98, langkah: 2, ke: 100 }, { j: 'selesai', urutan: s.urutan }] }) }   // sampai finis di layar ini

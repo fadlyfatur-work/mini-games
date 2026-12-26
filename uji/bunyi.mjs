@@ -23,7 +23,7 @@ const KASUS = {
     , menang: [[{ j: 'selesai', urutan: [0, 1, 2] }], s([150, 70, 20], { s: { urutan: [0, 1, 2] } }), s([150, 70, 20]), ['tepuk', 'bokem-menang'], 'menang', null] }
 }[bagian]
 try {
-  const H = await ch.perangkat('http://localhost:8787/?laju=2', { w: 960, h: 540, hp: false }); await H.sampai('!!window.UJI'); await H.klik('[data-a=buat]'); await H.sampai("UJI.R?.status==='lobi'"); const R = await H.js('UJI.R')
+  const H = await ch.perangkat('http://localhost:8787/?laju=2', { w: 960, h: 540, hp: false }); await H.sampai('!!window.UJI'); await H.klik('[data-a=ok]'); await H.sampai("UJI.R?.status==='lobi'"); const R = await H.js('UJI.R')
   // tanpa userGesture: hanya tekanan sungguhan yang boleh menyalakan suara
   const E = async x => { const r = (await H.C('Runtime.evaluate', { expression: x, awaitPromise: true, returnByValue: true })).result; if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description ?? x); return r.result?.value }, tunggu = async (x, ms = 60000) => { const a = Date.now(); while (Date.now() - a < ms) { try { if (await E(x)) return true } catch { /* halaman sedang berganti */ } await tidur(80) } return false }, kirim = b => E(`UJI.pesan(${JSON.stringify(b)});void 0`)
   await H.C('Page.navigate', { url: `http://localhost:8787/layar/${R.kode}?laju=2` }); await tidur(600); await tunggu("window.UJI?.R?.status==='lobi'"); await tidur(1500); await kirim({ ...R, status: 'main', mode: 'gelut', papan: 1, main: 'm', orang, ketua: 0 }); await kirim({ t: 'papan', no: 1, s: s([44, 70, 20]), tanya, sisa: 20000, sudah: [] }); cek(await tunggu('!!UJI.papan()', 30000), `papan siap ${await E('JSON.stringify([UJI.R?.status,!!document.querySelector("iframe"),UJI.G.no])')}`)

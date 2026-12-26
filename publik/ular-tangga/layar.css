@@ -35,22 +35,6 @@ button:focus-visible { outline: 4px solid var(--tinta); outline-offset: 3px }
 .dadu i { width: 36px; height: 36px; border-radius: 50%; background: #2A211B; place-self: center }
 .dadu.merah i { background: #D9302C }
 
-/* menu awal */
-.menu-kiri { position: absolute; left: 120px; top: 150px; width: 740px }
-.menu-kiri h2 { font-size: 132px; margin: 0 }
-.menu-kiri p { font-size: 34px; color: var(--tinta-2); margin: 28px 0 56px }
-.menu-kiri .tbl { width: 560px }
-.menu-kiri .tbl + .tbl { margin-top: 20px }
-.menu-kiri small { display: block; margin-top: 48px; font-size: 26px; color: var(--tinta-2); max-width: 600px }
-.rak { position: absolute; left: 960px; top: 110px; width: 840px }
-.ubin { border-radius: 28px; background: var(--krem); box-shadow: inset 0 -8px 0 var(--bibir), 0 0 0 5px var(--garis-tinta); overflow: hidden }
-.ubin img { width: 100%; height: 440px; object-fit: cover; display: block }
-.ubin .teks { padding: 24px 32px 34px }
-.ubin h3 { font-size: 54px; margin: 0 0 8px }
-.ubin p { margin: 0; color: var(--tinta-2) }
-.ubin-kecil { display: flex; gap: 20px; margin-top: 20px }
-.ubin-kecil > div { flex: 1; height: 190px; border-radius: 24px; background: var(--krem-2); border: 4px dashed var(--garis); padding: 26px 30px }
-.ubin-kecil h3 { font-size: 42px; margin: 0 0 14px; color: var(--tinta-2) }
 
 /* lobi */
 .kode { font: 400 112px/1 "Lilita One", sans-serif; letter-spacing: .06em; margin: 6px 0 22px }  /* jarak huruf: kode dibaca dari jauh, huruf tidak boleh menempel */
