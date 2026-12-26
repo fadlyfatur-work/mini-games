@@ -146,16 +146,16 @@ Peluang di tabel berlaku untuk tiap kartu. Salah satu dari empat bencana muncul 
 
 ## Duel
 
-- Yang kalah mundur 3 petak (`MUNDUR_KALAH` di `aturan.ts`); bila petak itu terisi, ia terus mundur sampai petak kosong. Ular dan tangga di sana berlaku. Kotak misteri di sana hilang tanpa memberi kartu, juga bila dicapai lewat ular atau tangga. Bila seri, keduanya mundur 1 sampai 5 petak dan kartu dari kotaknya hanya bisa disimpan atau dibuang.
+- Yang kalah mundur 3 petak (`MUNDUR_KALAH` di `aturan.ts`); bila petak itu terisi, ia terus mundur sampai petak kosong. Ular di sana berlaku. Tangga di sana hanya berlaku di santai; di gelut ia diam di kaki tangga dan tangganya tetap tertutup. Kotak misteri di sana hilang tanpa memberi kartu, juga bila dicapai lewat ular atau tangga. Bila seri, keduanya mundur 1 sampai 5 petak dan kartu dari kotaknya hanya bisa disimpan atau dibuang.
 - Uji Otak: poin hanya untuk jawaban yang benar dan paling cepat. HP mengukur waktunya sejak soal tampil, jadi sinyal lambat tidak merugikan; server membatasi selisihnya paling banyak 1,5 detik dari jamnya sendiri (`catat()` di `src/ruang.ts`).
 - Kedua pemain memakai gerakan `ngotot` (`gerak.js`) sejak berhadapan sampai hasilnya keluar. Pemenang ronde bersorak sebentar, lalu ngotot lagi.
-- Pemain yang terdorong mundur ke ular atau tangga tidak memainkan animasi sedih, tetapi langsung masuk ke animasi jalurnya (`meluncur()` di `adegan.js`). `node uji/ekspresi.mjs <duel|serangan|finis|menang> [folder]` memeriksanya, `node uji/ngotot.mjs <folder>` memotret semua karakter.
+- Pemain yang terdorong mundur ke ular atau tangga tidak memainkan animasi sedih, tetapi langsung masuk ke animasi jalurnya (`meluncur()` di `adegan.js`). `node uji/ekspresi.mjs <duel|serangan|finis|menang|tangga|toba|komodo> [folder]` memeriksanya, `node uji/ngotot.mjs <folder>` memotret semua karakter.
 
 ## Landmark
 
 | Landmark | Bonus |
 | --- | --- |
-| Danau Toba | Maju 10 petak. Lawan yang dilewati mundur 1 petak ke petak kosong, tanpa duel dan tanpa isi petak. Lawan di petak tujuan tetap berduel. |
+| Danau Toba | Maju 10 petak. Lawan yang dilewati mundur 1 petak ke petak kosong, tanpa duel. Lawan di petak tujuan tetap berduel. |
 | Rumah Gadang | Maju 5 petak. Lawan yang ada sampai 5 petak di belakang Rumah Gadang ikut maju 2 petak. |
 | Monas | Melihat isi 6 petak di depan (ular, tangga, Kartu Misteri, lawan, landmark), lalu memilih maju 1 sampai 6 petak. |
 | Angklung | Semua lawan di papan kehilangan 1 kartu acak. Payung dan Cermin tidak menahannya. Pemakainya maju 3 petak untuk tiap kartu yang jatuh, paling sedikit 3. |
@@ -166,7 +166,9 @@ Peluang di tabel berlaku untuk tiap kartu. Salah satu dari empat bencana muncul 
 | Komodo | Lawan terdekat di depan mundur 3 sampai 6 petak (acak), lalu pemakainya maju sebanyak itu. Bila tidak ada, dicari sampai 10 petak di belakang. |
 | Honai | Kocok dua dadu, lalu pilih satu angkanya. |
 
-- Bonus landmark hanya aktif bila bidak tiba lewat langkah dadu: kocokan giliran, kocokan tambahan, dan kartu dadu. Langkah dari bonus landmark tidak mengaktifkan landmark lain, begitu juga ular, tangga, kartu, duel, dan bencana. Isi petak lain (ular, tangga, Kartu Misteri, duel) tetap berlaku.
+- Bonus landmark hanya aktif bila bidak tiba lewat langkah dadu: kocokan giliran, kocokan tambahan, dan kartu dadu. Langkah dari bonus landmark tidak mengaktifkan landmark lain, begitu juga ular, tangga, kartu, duel, dan bencana. Isi petak lain (ular, tangga, Kartu Misteri, duel) tetap berlaku untuk pemakainya.
+- Lawan yang terlempar oleh Danau Toba atau Komodo tidak bisa naik tangga dan tidak mendapat Kartu Misteri (kotaknya hilang), di kedua mode dan juga di ujung ular yang memakannya. Ular tetap berlaku. Lawan yang ikut maju karena Rumah Gadang berjalan biasa, jadi semua isi petaknya berlaku.
+- Di gelut, koin jalur yang masih tertutup naik ke atas kepala pemain yang diam di petaknya (`ayunKoin()` di `adegan.js`).
 - Setelah dipakai, landmark istirahat satu putaran untuk semua pemain: ia larut menjadi butiran emas, lalu muncul lagi saat giliran pemakainya datang lagi, juga bila giliran itu terlewat karena tidur. Selain itu tidak ada batas berapa kali satu pemain memakainya (`istirahat` di `aturan.ts`).
 - Bila landmark tidak bisa dipakai, atau Komodo tidak menemukan mangsa, alasannya tampil di HP pemain itu selama 7 detik (kejadian `landmarkTutup`). Bila ia masih mengocok dadu, alasannya tampil di layar dadu.
 - Isi petak dari Monas hanya dikirim ke HP pemakainya (`isi` di pertanyaan, dibuang oleh `tanyaUmum()` di `src/ruang.ts`), dan di gelut petaknya tetap tertutup untuk pemain lain.

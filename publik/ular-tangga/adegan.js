@@ -499,7 +499,7 @@ export default async function pasang(X) {
   const SK = 0.36 * BB   // ukuran kerbau di papan
   const PETAK_KOMODO = 0.5   // detik untuk tiap petak yang dilewati komodo
   // komodo melompat dari atas kepala bidak ke petak sebelah, membesar sampai sepanjang kerbau, menengok mencari mangsa, lalu berjalan sampai satu petak sebelum sasaran
-  async function kejarKomodo(p, q, ke) {
+  async function kejarKomodo(p, q, ke, hilangKotak) {
     patungkanKomodo(); const asli = ICONS[8].g, d = DIAM[8], c = komodoBaru(d.s), g = new THREE.Group(), jarak = abs(q.petak - p.petak), arah = Math.sign(q.petak - p.petak), J = jalur(Array.from({ length: jarak + 1 }, (_, i) => p.petak + i * arah)), henti = max(jarak - 1, 0.4) / jarak, turun = min(1 / jarak, henti)
     g.add(c); const kotak = new THREE.Box3().setFromObject(c), u = kotak.getSize(V()), S = panjangKerbau() / max(u.x, u.z); c.position.set(-(kotak.min.x + kotak.max.x) / 2, -kotak.min.y, -(kotak.min.z + kotak.max.z) / 2)   // berdiri di atas titik nolnya
     const { z, pose } = komodoHidup(c), henti2 = selalu((_, t) => pose(t))   // napas, lidah, dan ekor bergerak terus
@@ -509,7 +509,7 @@ export default async function pasang(X) {
     bunyi('komodo'); await jalankan(1.3, e => { const w = sin(e * 2 * PI); g.rotation.y = hadap + 0.14 * w; z.lihat = 1.15 * w; z.angguk = 0.3 * sin(e * PI); z.jalan = 0.35 * abs(w); z.fase = e * 8 }); fokus(g, 2.7); papanTeks(`Komodo mengejar ${q.nama}`)
     let langkah = 0; await jalankan(PETAK_KOMODO * (henti - turun) * jarak, (e, t) => { taruh(campur(turun, henti, e)); z.jalan = min(1, 0.4 + t * 3); z.fase = t * 2 * PI * 2.2; z.angguk = -0.12; const n = floor(t / PETAK_KOMODO); if (n > langkah) { langkah = n; debu(g.position.clone().setY(0.05), 0.08, 0.45); if (n % 9 === 0) bunyi('komodo') } })
     const t = tempat(ke).sub(q.pos), m = g.position.clone(); fokus(q, 2.3); await jalankan(0.3, e => { g.position.lerpVectors(m, q.pos, 0.3 * lembut(e)); g.position.y = 0.16 * sin(e * PI); z.jalan = 1 - e; z.terkam = sin(e * PI * 0.8); z.angguk = 0.8 * sin(e * PI) }); z.jalan = 0; bunyi('jatuh'); papanTeks(`${q.nama} mundur ${abs(q.petak - ke)} petak`)
-    tinggalkan(q); await lompat(q, tempat(ke), 0.8, { h: 0.9, guling: 1, sumbu: V(t.z, 0, -t.x).normalize() }); q.guling.quaternion.identity(); q.petak = ke; hilang(g, 0.4).then(henti2); await mendarat(q); await murung(q)
+    tinggalkan(q); await lompat(q, tempat(ke), 0.8, { h: 0.9, guling: 1, sumbu: V(t.z, 0, -t.x).normalize() }); q.guling.quaternion.identity(); q.petak = ke; if (hilangKotak && KOTAK.has(ke) && !larut.has(ke)) kotakLarut(ke); hilang(g, 0.4).then(henti2); await mendarat(q); await murung(q)
   }
 
   // ---------- rebut dan intip ----------
@@ -695,14 +695,21 @@ export default async function pasang(X) {
   KAMERA.lepas = () => { if (kunci === 'bebas') return; kunci = 'bebas'; kabari({ kunci }) }
 
   // koin penanda (gelut) melayang pelan di petaknya: bidak dan kendaraan menembusnya. Koin hanya mengecil saat jalurnya terbuka.
-  const koin = TOKENS.map(k => { const g = k.meshes[0].parent; return { k, g, asal: g.scale.x, y: g.position.y, s: 1, putar: 0, angkat: 0, awal: g.quaternion.clone(), garis: k.meshes.filter(m => m.parent === scene) } })
+  const koin = TOKENS.map(k => { const g = k.meshes[0].parent; return { k, g, asal: g.scale.x, y: g.position.y, s: 1, putar: 0, angkat: 0, atas: 0, awal: g.quaternion.clone(), garis: k.meshes.filter(m => m.parent === scene) } })
   function skalaKoin(c, s) { c.s = s; c.g.scale.setScalar(c.asal * s); garisKoin(c) }
   // garis tepi memakai koordinat papan, jadi letak dan putarannya dihitung dari titik asal koin
   const arahKoin = new THREE.Quaternion()
   function garisKoin(c) { arahKoin.setFromAxisAngle(UP, c.putar); c.g.quaternion.copy(c.awal).premultiply(arahKoin); for (const m of c.garis) { m.scale.setScalar(c.s); m.quaternion.copy(arahKoin); m.position.copy(c.g.position).setY(c.y).multiplyScalar(-c.s).applyQuaternion(arahKoin).add(c.g.position) } }
   // hanya naik dari tempat asalnya, supaya tepi bawah koin tidak menyentuh badan ular; tiap koin mulai di saat yang berbeda
   const LAMA_KOIN = 3.6, NAIK_KOIN = 0.14
-  function ayunKoin() { for (const [i, c] of koin.entries()) { if (!c.k.meshes[0].visible) continue; c.g.position.y = c.y + c.angkat + NAIK_KOIN * (0.5 - 0.5 * cos((detik / LAMA_KOIN + i * 0.382) * 2 * PI)); garisKoin(c) } }
+  // Pemain bisa diam di petak yang jalurnya masih tertutup, misalnya terlempar ke kaki tangga. Koinnya naik ke atas kepala supaya mukanya terlihat.
+  const ATAS_KOIN = 0.95
+  function ayunKoin(dt) {
+    for (const [i, c] of koin.entries()) {
+      if (!c.k.meshes[0].visible) continue; const n = c.k.petak; c.atas = campur(c.atas, !TERBUKA.has(n) && pemain.some(p => p.petak === n) ? ATAS_KOIN : 0, 1 - Math.exp(-dt * 7))
+      c.g.position.y = c.y + c.angkat + c.atas + (TENANG.matches ? 0 : NAIK_KOIN * (0.5 - 0.5 * cos((detik / LAMA_KOIN + i * 0.382) * 2 * PI))); garisKoin(c)
+    }
+  }
 
   // gapura menjadi tembus pandang selama menutupi bidak: START untuk bidak di petak 1, FINIS untuk bidak yang berlari di bawah dan di luarnya
   const GAPURA = [['start', p => p.petak === 1], ['finis', p => p.pos.z < TEPI + 0.2]].map(([n, kena]) => ({ kena, a: 1, m: scene.children.filter(o => o.userData.tag === 'gerbang-' + n && (n === 'start' || abs(o.position.z) < NROWS / 2 + 0.45)).flatMap(o => { const m = []; o.traverse(x => { if (x.isMesh) { x.material = x.material.clone(); x.material.transparent = true; m.push(x.material) } }); return m }) }))
@@ -732,7 +739,7 @@ export default async function pasang(X) {
   function maju(dt) {
     detik += dt; for (const o of [...tugas]) { if (!tugas.has(o)) continue; o.t += dt; const k = min(1, o.t / o.d); o.f(k, min(o.t, o.d)); if (k >= 1) { tugas.delete(o); o.r() } }
     for (const p of pemain) { if (p.g.visible) p.a.maju(dt); rapikanKartu(p, dt) }
-    samarkan(dt); samarkanLandmark(dt); kamera(dt); rundukkanPohon(dt); if (!TENANG.matches) { ULAR.maju(dt); ayunKoin() }
+    samarkan(dt); samarkanLandmark(dt); kamera(dt); rundukkanPohon(dt); if (!TENANG.matches) ULAR.maju(dt); ayunKoin(dt)
   }
   // ---------- podium: bidak yang sama berdiri di tempat yang ditentukan halaman induk ----------
   let pentas = null
@@ -848,7 +855,7 @@ export default async function pasang(X) {
       if (k.landmark === 3) { papanTeks('Angklung berbunyi'); bunyi('getar'); await jalankan(0.9, (q, t) => { g.rotation.z = 0.28 * sin(t * 38) * sin(q * PI) }); g.rotation.z = 0 }
       if (k.landmark === 2) { papanTeks(`${p.nama} melihat 6 petak di depan`, `Isinya hanya terlihat di HP ${p.nama}`); cahaya.position.copy(g.position).add(V(0, 0.5, 0)); await jalankan(1.6, q => { cahaya.intensity = 5 * sin(q * PI) }); cahaya.intensity = 0 }
     },
-    async ombak(k) { const p = pemain[k.p]; await bangunkan(k.p, ...k.kena.map(x => x.p)); fokus(p); turunkan(); const duel = susulan.find(x => x.j !== 'landmarkTutup')?.j === 'duel'; await ombakToba(p, k.ke - (duel ? 1 : 0), k.kena); if (k.dari === 1) petakSatu() },   // bila berduel di petak tujuan, ombak berhenti satu petak sebelumnya
+    async ombak(k) { const p = pemain[k.p]; await bangunkan(k.p, ...k.kena.map(x => x.p)); fokus(p); turunkan(); const duel = susulan.some(x => x.j === 'duel' && x.p === k.p && x.petak === k.ke); await ombakToba(p, k.ke - (duel ? 1 : 0), k.kena); if (k.dari === 1) petakSatu() },   // bila berduel di petak tujuan, ombak berhenti satu petak sebelumnya
     async rontok(k) {
       const L = k.kena.map(i => pemain[i]), g = ICONS[3].g, a = g.rotation.z; bencana.bingkai([pemain[k.p].pos, ...L.map(q => q.pos)], 2.2); papanTeks(`Kartu ${L.map(q => q.nama).join(' dan ')} rontok`, 'Kehilangan 1 kartu'); bunyi('getar')
       await jalankan(0.9, (q, t) => { g.rotation.z = 0.28 * sin(t * 38) * sin(q * PI); for (const x of L) if (x.kartu) x.kartu.rotateZ(0.12 * sin(t * 45)) }); g.rotation.z = a; turunkan(); for (const q of L) if (!q.bangun) q.a.main('sedih'); await Promise.all(L.map(q => q.kartu || q.lama ? buangKartu(q) : null)); await tunggu(0.7)
@@ -857,7 +864,7 @@ export default async function pasang(X) {
     async landmarkTutup(k) { if (pemain[k.p] !== giliranLalu) return; const p = pemain[k.p], c = cerita(k, pemain.map(x => x.nama)), gagal = k.sebab === 'mangsa'; if (gagal) turunkan(); papanTeks(c.judul, c.teks); await Promise.all([gagal && p.a.main('sedih'), tunggu(2.2)]) },
     async landmarkMuncul(k) { turunkan(); await munculkanLandmark(k.landmark) },
     async dipilih(k) { hapusCincin(); fokus(pemain[k.p], 2.2); papanTeks(`${pemain[k.p].nama} memilih ${k.landmark === 9 ? 'angka' : k.n < 0 ? 'mundur' : 'maju'} ${abs(k.n)}`); await tunggu(0.8) },
-    async komodo(k) { const q = pemain[k.q]; await bangunkan(k.q); sapa = null; await kejarKomodo(pemain[k.p], q, k.ke); if (k.ke === 1) await petakSatu() },
+    async komodo(k, s) { const q = pemain[k.q]; await bangunkan(k.q); sapa = null; await kejarKomodo(pemain[k.p], q, k.ke, s.kotakHilang.includes(k.ke)); if (k.ke === 1) await petakSatu() },
     async duel(k) { turunkan(); await bangunkan(k.p); await bukaDuel(pemain[k.p], pemain[k.q], k.jenis) },
     rondeKgb: k => rondeDuel(k), rondeOtak: k => rondeDuel(k), rondeCepat: k => rondeDuel(k),
     async duelSelesai(k) { await hasilDuel(k); await petakSatu() },
