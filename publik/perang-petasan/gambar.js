@@ -242,7 +242,7 @@ export function buatAdegan(canvas, { ringan = false, arena = ARENA[0].id } = {})
 
   function arahkan([gx, gy]) {
     if (ikut === null) {
-      kam.fov = 32; const miring = 0.42, t = Math.tan(kam.fov * Math.PI / 360), jauh = Math.max((TINGGI + 7.6) / 2 / t, (LEBAR + 6.6) / 2 / t / kam.aspect), z = TINGGI / 2 + 0.1
+      kam.fov = 32; const miring = 0.42, t = Math.tan(kam.fov * Math.PI / 360), jauh = Math.max((TINGGI + 7.6) / 2 / t, (LEBAR + 6.6) / 2 / t / kam.aspect), z = TINGGI / 2 - 0.9   // digeser ke bawah: papan nama ada di atas
       kam.position.set(LEBAR / 2 + gx, jauh * Math.cos(miring), z + jauh * Math.sin(miring) + gy); kam.lookAt(LEBAR / 2 + gx, 0, z + gy)
     } else {
       // arah kamera tetap, supaya "atas" di HP sama dengan "atas" di TV

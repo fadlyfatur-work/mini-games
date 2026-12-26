@@ -1,35 +1,109 @@
-// Layar TV: membuat ruang, menampilkan kode dan daftar pemain, lalu menggambar posisi yang dikirim server.
+// Layar TV: membuat ruang, lobi (pemain dan bot), papan nama selama ronde, dan hasil.
 import qrcode from '/vendor/qrcode.js'
 import { sambung, simpanan, tetapMenyala } from '/sambungan.js'
-import { buatJam } from './sinkron.js'
+import { bahayaSempit } from './akhir.js'
 import { buatAdegan } from './gambar.js'
+import { buatPemotret, potretWajah } from './potret.js'
+import { ROBOT } from './robot.js'
+import { buatJam } from './sinkron.js'
 
+const MAKS = 5
 const $ = s => document.querySelector(s)
-const adegan = buatAdegan($('#c')), jam = buatJam()
-let orang = []
 const UKUR = new URLSearchParams(location.search).has('ukur')   // diteruskan ke HP lewat QR, untuk uji jeda
+const sekarang = () => performance.now() / 1000
+const pemotret = buatPemotret(), WAJAH = potretWajah(pemotret); pemotret.tutup()
+const adegan = buatAdegan($('#c')), jam = buatJam()
+
+let koneksi = null, orang = [], fase = null, S = null, hitung = 0, awasMotor = 0
 
 const status = teks => { $('#status').textContent = teks }
-const sekarang = () => performance.now() / 1000
+const tulis = (el, teks) => { if (el.textContent !== teks) el.textContent = teks }
+const robot = id => ROBOT.find(r => r.id === id)
+function wajah(img, id) { img.src = WAJAH[id] ?? 'data:,'; img.style.setProperty('--w', adegan.warna(id)) }
+const elemen = (tag, isi = {}) => Object.assign(document.createElement(tag), isi)
+const gambarWajah = () => elemen('img', { className: 'wajah', alt: '', width: 220, height: 250 })
 
-function daftar() {
-  $('#nama').replaceChildren(...orang.map((o, i) => {
-    const li = document.createElement('li'); li.style.setProperty('--warna', adegan.warna(o.robot)); li.textContent = o.nama
-    if (!o.ada) { const s = document.createElement('small'); s.textContent = 'terputus'; li.append(s) }
+// ---------- lobi ----------
+const KURSI = Array.from({ length: MAKS }, (_, i) => {
+  const li = elemen('li'), img = gambarWajah(), nama = elemen('b'), ket = elemen('span'), tanda = elemen('small'), hapus = elemen('button', { type: 'button', className: 'tbl polos', textContent: 'Hapus bot' })
+  hapus.onclick = () => { koneksi.kirim({ t: 'bot', hapus: i }); $('#bot').focus() }
+  li.append(img, nama, ket, tanda, hapus); $('#kursi').append(li)
+  return { li, img, nama, ket, tanda, hapus }
+})
+function lobi() {
+  KURSI.forEach((k, i) => {
+    const o = orang[i]
+    k.li.className = o ? '' : 'kosong'; k.img.hidden = !o; k.hapus.hidden = !o?.bot
+    if (o) wajah(k.img, o.robot)
+    tulis(k.nama, o?.nama ?? 'Kosong')
+    tulis(k.ket, o ? (o.robot ? robot(o.robot).nama : 'Memilih robot') : i ? 'Menunggu pemain' : 'Belum ada pemain')
+    tulis(k.tanda, !o ? '' : !o.ada ? 'terputus' : o.siap && !o.bot ? 'siap' : '')
+    k.hapus.setAttribute('aria-label', o?.bot ? `Hapus ${o.nama}` : 'Hapus bot')
+  })
+  const ada = orang.filter(o => o.ada), boleh = ada.length >= 2 && ada.some(o => !o.bot)
+  $('#mulai').disabled = !boleh; $('#bot').disabled = !koneksi || orang.length >= MAKS
+  tulis($('#syarat'), boleh ? 'Siap dimulai' : 'Butuh minimal 1 pemain dan 2 peserta')
+}
+
+// ---------- ronde ----------
+let KARTU = [], kunciPapan = ''
+function susunPapan() {
+  const kunci = JSON.stringify(S.R.map((R, i) => [R.robot, orang[i]?.nama]))
+  if (kunci === kunciPapan) return
+  kunciPapan = kunci
+  for (const k of KARTU) k.el.remove()
+  KARTU = S.R.map((R, i) => {
+    const el = elemen('div', { className: 'pemain plat' }), img = gambarWajah(), isi = elemen('div'), baris = elemen('div', { className: 'baris' }), nama = elemen('span', { textContent: orang[i]?.nama ?? '' }), hp = elemen('span'), darah = elemen('div', { className: 'darah' }), batang = elemen('i')
+    wajah(img, R.robot); darah.setAttribute('aria-hidden', 'true'); baris.append(nama, hp); darah.append(batang); isi.append(baris, darah); el.append(img, isi)
+    return { el, hp, darah, batang }
+  })
+  const tengah = Math.ceil(KARTU.length / 2)
+  $('#waktu').before(...KARTU.slice(0, tengah).map(k => k.el)); $('#waktu').after(...KARTU.slice(tengah).map(k => k.el))
+}
+function papan() {
+  susunPapan()
+  S.R.forEach((R, i) => {
+    const k = KARTU[i]
+    tulis(k.hp, R.hidup ? String(Math.round(R.hp)) : 'Gugur'); k.batang.style.width = `${R.hidup ? R.hp : 0}%`; k.darah.classList.toggle('tipis', R.hp <= 35); k.el.classList.toggle('gugur', !R.hidup)
+  })
+  const sisa = Math.max(0, Math.ceil(S.durasi - S.t))
+  tulis($('#waktu'), `${Math.floor(sisa / 60)}:${String(sisa % 60).padStart(2, '0')}`); $('#waktu').classList.toggle('genting', S.t >= S.durasi * 2 / 3)
+}
+function hasil() {
+  const U = [...S.selesai.urutan].sort((a, b) => a.peringkat - b.peringkat), juara = U.filter(u => u.peringkat === 1), nama = u => orang[u.i]?.nama ?? ''
+  tulis($('#juara'), juara.length > 1 ? `Seri: ${juara.map(nama).join(' dan ')}` : `${nama(juara[0])} menang!`)
+  wajah($('#juara-wajah'), S.R[juara[0].i].robot)
+  $('#peringkat').replaceChildren(...U.map(u => {
+    const R = S.R[u.i], li = elemen('li'), img = gambarWajah(); wajah(img, R.robot)
+    li.append(img, elemen('span', { textContent: `${u.peringkat}. ${nama(u)}` }), elemen('span', { textContent: R.hidup ? `${Math.round(R.hp)} HP` : 'Gugur' }))
     return li
   }))
-  status(orang.length ? '' : 'Belum ada pemain.')
+}
+
+function tampil() {
+  const selesai = fase === 'hasil' && !!S?.selesai, main = fase === 'hitung' || fase === 'main' || fase === 'hasil'
+  const tadiSelesai = !$('#hasil').hidden
+  $('#lobi').hidden = main; $('#papan').hidden = !main || selesai || !S; $('#hasil').hidden = !selesai
+  const angka = fase === 'hitung' && hitung > 0; $('#hitung').hidden = !angka; if (angka) tulis($('#hitung'), String(Math.ceil(hitung)))
+  const awas = !S || selesai || !main ? '' : awasMotor > sekarang() ? 'Awas, motor kurir!' : bahayaSempit(S).length ? 'Arena menyempit. Menjauh dari tepi!' : ''
+  $('#awas').hidden = !awas; tulis($('#awas'), awas)
+  if (!main) lobi()
+  else if (selesai) { if (!tadiSelesai) { hasil(); $('#lagi').focus() } }
+  else if (S) papan()
 }
 
 function pesan(m) {
-  if (m.t === 'ruang') { orang = m.orang; daftar() }
+  if (m.t === 'ruang') { orang = m.orang; fase = m.fase; if (fase === 'lobi') { S = null; kunciPapan = '' } tampil() }
   else if (m.t === 'keadaan') {
-    jam.terima(m.w, sekarang()); adegan.terima(m.S, m.kejadian, m.w)
+    jam.terima(m.w, sekarang()); S = m.S; hitung = m.hitung
+    for (const k of m.kejadian) if (k.jenis === 'abaLewat') awasMotor = sekarang() + 2.5
+    adegan.terima(S, m.kejadian, m.w); tampil()
     // untuk uji: yang digambar harus sama dengan potretnya
-    if (UKUR) document.body.dataset.gambar = JSON.stringify({ gambar: adegan.jumlah(), potret: { tumpuk: m.S.tumpuk.filter(Boolean).length, item: m.S.item.length, bom: m.S.bom.length, robot: m.S.R.length }, beban: adegan.beban(), memori: adegan.memori() })
-  }
+    if (UKUR) document.body.dataset.gambar = JSON.stringify({ gambar: adegan.jumlah(), potret: { tumpuk: S.tumpuk.filter(Boolean).length, item: S.item.length, bom: S.bom.length, robot: S.R.length }, beban: adegan.beban(), memori: adegan.memori() })
+  } else if (m.t === 'tolak') tulis($('#syarat'), m.sebab)
   else if (m.t === 'tutup' && m.sebab === 'tidakAda') location.replace(location.pathname)
 }
+function sambungan(teks) { $('#sambungan').hidden = !teks; tulis($('#sambungan'), teks) }
 
 /** Ruang dari ?kode= dipakai lagi bila masih ada, supaya memuat ulang tidak mengusir pemain. */
 async function ruang() {
@@ -41,20 +115,24 @@ async function ruang() {
 }
 
 async function mulai() {
-  $('#ulang').hidden = true; status('Menyiapkan ruang...')
+  $('#ulang').hidden = true; $('#qr').hidden = $('#ajakan').hidden = $('#kode').hidden = true; status('Menyiapkan ruang...')
   let kode, kunci
   try { ({ kode, kunci } = await ruang()) } catch { status('Ruang belum bisa dibuat. Periksa sambungan, lalu coba lagi.'); $('#ulang').hidden = false; return }
   const tautan = `${location.origin}/perang-petasan/gabung/${kode}${UKUR ? '?ukur' : ''}`, q = qrcode(0, 'M'); q.addData(tautan); q.make()
+  $('#qr').hidden = $('#ajakan').hidden = $('#kode').hidden = false
   $('#qr').innerHTML = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); $('#kode').textContent = kode; $('#qr').title = tautan
-  if (['localhost', '127.0.0.1'].includes(location.hostname)) $('#ajakan').textContent = 'Supaya HP bisa masuk, buka halaman ini lewat alamat IP laptop.'
-  daftar()
-  sambung({ kode, jenis: 'layar', kunci, api: 'petasan', pesan, sinyal: tingkat => { if (!tingkat) status('Sambungan terputus, menyambung lagi...'); else if ($('#status').textContent.startsWith('Sambungan')) daftar() } })
-}
-
-function putar() {
-  adegan.gambar(jam.kini(sekarang())); requestAnimationFrame(putar)
+  status(['localhost', '127.0.0.1'].includes(location.hostname) ? 'Supaya HP bisa masuk, buka halaman ini lewat alamat IP laptop.' : '')
+  koneksi = sambung({ kode, jenis: 'layar', kunci, api: 'petasan', pesan, sinyal: tingkat => sambungan(tingkat ? '' : 'Sambungan terputus, menyambung lagi...') })
+  lobi()
 }
 
 $('#ulang').onclick = mulai
-new ResizeObserver(() => adegan.ukur()).observe($('#c'))
-tetapMenyala(); adegan.ukur(); requestAnimationFrame(putar); mulai()
+$('#bot').onclick = () => koneksi.kirim({ t: 'bot', tambah: true })
+$('#mulai').onclick = () => koneksi.kirim({ t: 'mulai' })
+$('#lagi').onclick = () => { koneksi.kirim({ t: 'lagi' }); koneksi.kirim({ t: 'mulai' }) }
+$('#ke-lobi').onclick = () => koneksi.kirim({ t: 'lagi' })
+
+function putar() { adegan.gambar(jam.kini(sekarang())); requestAnimationFrame(putar) }
+function ukur() { document.documentElement.style.setProperty('--s', Math.min(innerWidth / 1920, innerHeight / 1080)); adegan.ukur() }
+addEventListener('resize', ukur)
+tetapMenyala(); ukur(); lobi(); requestAnimationFrame(putar); mulai()

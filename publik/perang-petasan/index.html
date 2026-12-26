@@ -13,18 +13,35 @@
 <script type="module" src="layar.js"></script>
 </head>
 <body class="tv">
-<main>
-  <section class="panel" aria-label="Cara bergabung">
-    <h1>Perang Petasan</h1>
-    <div id="qr" class="qr" role="img" aria-label="Kode QR untuk bergabung"></div>
-    <p id="ajakan">Pindai dengan kamera HP, atau ketik kode</p>
-    <p id="kode" class="kode"></p>
-    <h2>Pemain</h2>
-    <ul id="nama" aria-live="polite"></ul>
-    <p id="status" role="status">Menyiapkan ruang...</p>
-    <button id="ulang" type="button" hidden>Coba lagi</button>
+<canvas id="c" aria-label="Arena tampak atas" role="img"></canvas>
+<main id="ui">
+  <section id="lobi" aria-label="Lobi">
+    <div class="lobi-kiri plat">
+      <h1>Perang Petasan</h1>
+      <div id="qr" class="qr" role="img" aria-label="Kode QR untuk bergabung"></div>
+      <p id="ajakan">Pindai dengan kamera HP, atau ketik kode</p>
+      <p id="kode" class="kode"></p>
+      <p id="status" role="status">Menyiapkan ruang...</p>
+      <button id="ulang" class="tbl" type="button" hidden>Coba lagi</button>
+    </div>
+    <div class="lobi-kanan plat">
+      <h2>Pemain</h2>
+      <ul id="kursi" class="kursi"></ul>
+      <div class="lobi-aksi"><p id="syarat" role="status"></p><button id="bot" class="tbl polos" type="button" disabled>Tambah bot</button><button id="mulai" class="tbl" type="button" disabled>Mulai ronde</button></div>
+    </div>
   </section>
-  <canvas id="c" aria-label="Arena tampak atas" role="img"></canvas>
+
+  <div id="papan" class="papan-nama" hidden><p id="waktu" class="waktu plat" role="timer" aria-label="Sisa waktu"></p></div>
+  <p id="awas" class="awas plat" role="status" hidden></p>
+  <p id="hitung" class="hitung" role="status" hidden></p>
+
+  <section id="hasil" class="hasil plat" aria-labelledby="juara" hidden>
+    <h1 id="juara"></h1>
+    <img id="juara-wajah" class="wajah" src="data:," alt="" width="220" height="250">
+    <ol id="peringkat"></ol>
+    <div class="aksi"><button id="lagi" class="tbl" type="button">Main lagi</button><button id="ke-lobi" class="tbl polos" type="button">Kembali ke lobi</button></div>
+  </section>
+  <p id="sambungan" class="sambungan plat" role="alert" hidden></p>
 </main>
 </body>
 </html>
