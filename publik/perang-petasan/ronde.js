@@ -3,6 +3,7 @@
 import { gerak, KEBAL_SESUDAH, KERUSAKAN, kosongAwal, LAJU, LEBAR, muncul, pagar, RADIUS, rantai, SUMBU, TINGGI } from './aturan.js'
 import { pengacak } from './acak.js'
 import { ambil, bagiIsi } from './bekal.js'
+import { batalPulih, jedaAwal, langkahSkill, pakaiSkill } from './skill.js'
 
 const PADAT_TUMPUKAN = 0.62   // bagian kotak bebas yang diberi tumpukan
 export const RONDE = { durasi: 180, hitung: 3, hp: 100, lempar: 3 }   // detik, detik, HP, kotak
@@ -24,7 +25,7 @@ export function buatRonde({ arena = 'gudang', biji = 7, robot, durasi = RONDE.du
     arena, t: 0, durasi, selesai: null, sempit: 0, nomor: 0,
     tumpuk, isi: bagiIsi(tumpuk, biji), item: [], bom: [], tameng: [], klon: [], pisang: [], lewat: [],
     R: robot.map((nama, i) => ({ robot: nama, ...muncul(i), hp: RONDE.hp, hidup: true, bawa: 1, jangkauan: 2, sepatu: 0, tendang: false, armor: false,
-      kebal: 0, lambat: 0, kunci: 0, lari: 0, pulih: 0, aba: null, jeda: 0, kena: 0, pisangJeda: 0 })),
+      kebal: 0, lambat: 0, kunci: 0, lari: 0, pulih: 0, aba: null, jeda: jedaAwal(nama), kena: 0, pisangJeda: 0 })),
   }
 }
 
@@ -52,6 +53,7 @@ export function laju(S, i) {
 export function jalankanRobot(S, i, m, dt, K = []) {
   const v = laju(S, i)
   if (!v) return
+  if (m?.x || m?.z) batalPulih(S, i, K)
   tendang(S, i, m, K)
   Object.assign(S.R[i], gerak(S.R[i], m, dt, S.arena, { padat: padat(S, i), laju: v }))
 }
@@ -102,6 +104,7 @@ export function lukai(S, i, pemilik, K) {
   R.hp = Math.max(0, R.hp - KERUSAKAN); R.kebal = KEBAL_SESUDAH
   if (pemilik !== i && S.R[pemilik]) S.R[pemilik].kena++
   K.push({ jenis: 'kena', i, hp: R.hp })
+  batalPulih(S, i, K)
   if (!R.hp) { R.hidup = false; K.push({ jenis: 'gugur', i }) }
 }
 
@@ -143,7 +146,9 @@ export function langkahDunia(S, aksi, dt) {
   S.R.forEach((R, i) => {
     const a = aksi?.[i]
     if (R.hidup && a?.petasan && R.kunci <= 0 && R.lari <= 0) pasangPetasan(S, i, a.petasan.arah ?? null, K)
+    if (a?.skill) pakaiSkill(S, i, K)
   })
+  langkahSkill(S, dt, K)
   luncur(S, dt)
   ledakkan(S, K)
   S.R.forEach((_, i) => ambil(S, i, K))
