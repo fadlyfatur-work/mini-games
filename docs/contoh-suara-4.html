@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Contoh suara kerbau: Ular Tangga Nusantara</title>
+<style>
+  :root { --krem: #FFF6E3; --krem-2: #F1E2C4; --tinta: #2E1F16; --tinta-2: #5E4F40; --garis: #C9B48F; --aksen: #A83A20 }
+  * { box-sizing: border-box }
+  body { margin: 0; background: var(--krem); color: var(--tinta); font: 500 16px/1.5 system-ui, sans-serif; padding-bottom: 96px }
+  header, main { max-width: 860px; margin: 0 auto; padding: 0 20px }
+  header { padding-top: 36px }
+  h1 { font-size: 30px; line-height: 1.15; margin: 0 0 8px; text-wrap: balance }
+  h2 { font-size: 21px; margin: 40px 0 6px }
+  p { margin: 0 0 8px; color: var(--tinta-2); max-width: 66ch }
+  fieldset { border: 0; border-top: 2px solid var(--garis); margin: 0; padding: 14px 0 10px; display: grid; grid-template-columns: 190px 1fr; gap: 4px 20px }
+  legend { float: left; padding: 0; font-weight: 700; grid-column: 1 } legend small { display: block; font-weight: 500; color: var(--tinta-2) }
+  .isi { grid-column: 2; min-width: 0 }
+  .baris { display: flex; align-items: center; gap: 8px; min-height: 52px }
+  button { font: 700 15px/1 system-ui, sans-serif; color: var(--tinta); background: var(--krem-2); border: 2px solid var(--tinta); border-radius: 10px; min-height: 44px; min-width: 92px; padding: 0 14px; cursor: pointer }
+  button:hover { background: #E5D0A5 } button:active { transform: translateY(2px) } button[aria-pressed="true"] { background: var(--tinta); color: var(--krem) }
+  :focus-visible { outline: 3px solid #1F5FBF; outline-offset: 2px }
+  label { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; min-height: 44px; cursor: pointer; overflow-wrap: anywhere } input { width: 20px; height: 20px; flex: none; accent-color: var(--aksen); cursor: pointer }
+  label small { display: block; color: var(--tinta-2); line-height: 1.35 } a { color: #1B4F9C; padding: 12px 4px; flex: none }
+  .kaki { position: fixed; inset: auto 0 0; background: var(--tinta); color: var(--krem); padding: 12px 20px; display: flex; gap: 14px; align-items: center; justify-content: center; flex-wrap: wrap } .kaki button { border-color: var(--krem) } .kaki output { min-width: 0 }
+  @media (max-width: 640px) { fieldset { display: block } legend { width: 100%; margin-bottom: 4px } .isi { clear: both } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Contoh suara kerbau</h1>
+  <p>Pengganti suara kerbau yang ditolak. Pilih satu calon untuk tiap kejadian, lalu salin pilihannya. Yang sudah terpilih adalah saran awal.</p>
+  <p>Rekaman diputar langsung dari situs asalnya, jadi halaman ini perlu internet. Yang terlalu keras sudah dikecilkan supaya perbandingannya adil. Semua rekaman berlisensi CC0: bebas dipakai, juga untuk komersial, tanpa wajib mencantumkan nama.</p>
+</header>
+<main id="daftar"></main>
+<div class="kaki"><output id="kabar" aria-live="polite">Belum ada yang diputar</output><button id="salin" type="button">Salin pilihan</button></div>
+<script>
+const FS = 'https://cdn.freesound.org/previews/'
+// [nama, keterangan, berkas pratinjau, halaman sumber]
+const fs = (n, k, id, pemilik) => [n, k, `${FS}${Math.floor(id / 1000)}/${id}_${pemilik}-hq.mp3`, `https://freesound.org/s/${id}/`]
+const D = [
+  ['Kerbau Lepas', 'Rekaman yang terpilih dipotong dan disesuaikan panjangnya saat dipasang.', [
+    ['K8c', 'Sebelum berlari', [
+      fs('Bull calling aggressively', 'Banteng marah asli, 1,9 detik', 610801, 4037248),
+      fs('Loud Bellow from Hereford Bull', 'Banteng asli, keras dan panjang, 2,9 detik', 827111, 15895934),
+      fs('Buffalo', 'Kerbau marah asli di Nepal, 94 detik, dipotong bagian terbaiknya', 325915, 5623566),
+      fs('Bison Nasal Huffs', 'Dengusan hidung dari dekat, 3,6 detik', 867549, 15895934),
+      fs('Bison', 'Bison asli di Yellowstone, 4,2 detik', 873888, 13154243),
+      fs('Muu toro', 'Suara orang menirukan banteng, lucu, 1,1 detik', 491738, 10626323)]],
+    ['K8d', 'Selama berlari', [
+      fs('Stampede', 'Gemuruh kawanan berlari, 8,2 detik', 350425, 4557960),
+      fs('Toro Corriendo', 'Banteng berlari di rumput, 6,1 detik', 429846, 8339432),
+      fs('Horse Gallop', 'Derap dari batok kelapa, dapat diulang, 2,9 detik', 197212, 3001728),
+      ['Tanpa bunyi lari', 'Hanya musik dan benturan', '', '']]]]]]
+
+// Keras suara tiap berkas (LUFS, hasil ukur). Berkas yang keras dikecilkan supaya perbandingannya adil.
+const KERAS = {827111:-6.8,610801:-24.3,867549:-33.6,873888:-10,491738:-20.1,325915:-18.9,429846:-32.2,350425:-13.8,197212:-24.9}
+const volume = url => Math.min(1, 10 ** ((-26 - KERAS[url.split('/').pop().replace('.mp3', '').replace(/_\d+-hq$/, '')]) / 20))
+const el = (t, a = {}, ...anak) => { const x = document.createElement(t); for (const k in a) k in x ? x[k] = a[k] : x.setAttribute(k, a[k]); x.append(...anak); return x }
+const kabar = document.getElementById('kabar'), A = new Audio()
+let kini = null
+const henti = () => { A.pause(); if (kini) { kini.b.textContent = 'Putar'; kini.b.setAttribute('aria-pressed', 'false') } kini = null }
+A.onplaying = () => { if (kini) kabar.textContent = 'Memutar ' + kini.n }
+A.onended = () => { const n = kini?.n; henti(); kabar.textContent = 'Selesai: ' + n }
+A.onerror = () => { const n = kini?.n; if (!n) return; henti(); kabar.textContent = n + ' gagal dimuat. Periksa internet, lalu coba lagi.' }
+for (const [judul, ket, baris] of D) {
+  const s = el('section', {}, el('h2', { textContent: judul })); if (ket) s.append(el('p', { textContent: ket }))
+  for (const [kode, nama, calon] of baris) {
+    const isi = el('div', { className: 'isi' })
+    calon.forEach(([n, k, url, hal], i) => {
+      const b = el('button', { type: 'button', textContent: 'Putar', 'aria-label': `Putar ${n} untuk ${nama}`, 'aria-pressed': 'false' })
+      b.onclick = () => { const sama = kini?.b === b; henti(); if (sama) { kabar.textContent = 'Dihentikan'; return } kini = { b, n }; b.textContent = 'Berhenti'; b.setAttribute('aria-pressed', 'true'); kabar.textContent = 'Memuat ' + n; A.src = url; A.volume = volume(url); A.play().catch(() => {}) }
+      const r = el('div', { className: 'baris' }, ...(url ? [b] : []), el('label', {}, el('input', { type: 'radio', name: kode, value: n, checked: !i }), el('span', {}, n, el('small', { textContent: k }))))
+      if (hal) r.append(el('a', { href: hal, target: '_blank', rel: 'noopener', textContent: 'Sumber', 'aria-label': `Sumber ${n}` }))
+      isi.append(r)
+    })
+    const tidak = el('div', { className: 'baris' }, el('label', {}, el('input', { type: 'radio', name: kode, value: 'cari lagi' }), el('span', { textContent: 'Tidak ada yang cocok' })))
+    isi.append(tidak); s.append(el('fieldset', {}, el('legend', {}, nama, el('small', { textContent: kode })), isi))
+  }
+  document.getElementById('daftar').append(s)
+}
+document.getElementById('salin').onclick = async () => {
+  const t = [...document.querySelectorAll('input:checked')].map(i => `${i.name}: ${i.value}`).join('\n')
+  try { await navigator.clipboard.writeText(t); kabar.textContent = 'Pilihan tersalin. Tempel di obrolan.' } catch { prompt('Salin teks ini:', t) }
+}
+</script>
+</body>
+</html>

@@ -1,6 +1,6 @@
 // Otak lawan bot. Hanya memakai yang juga terlihat oleh pemain biasa: papan, posisi, jumlah kartu lawan, dan kartunya sendiri.
 import { TENAGA, type Jawaban, type Permainan, type Pertanyaan, type Tangan } from './aturan.ts'
-import { PENGALI, TAHAN, type Kartu } from './kartu.ts'
+import { KERBAU, PENGALI, TAHAN, type Kartu } from './kartu.ts'
 import { bacaPapan } from './papan.ts'
 
 export const NAMA_BOT = ['Jaka Bot', 'Sinta Bot', 'Bima Bot', 'Ayu Bot']
@@ -36,7 +36,7 @@ export function putuskan(g: Permainan, p: number, r: () => number = Math.random)
     if (k === 'pintas') { const kaki = [...P.tangga.keys()].filter(n => n > aku.petak).sort((a, b) => a - b)[0]; return P.tangga.get(kaki)! - aku.petak - 4 }
     if (k === 'tukar') { const depan = lawan.map(x => x.petak - aku.petak).filter(n => n > 0); return depan.length ? Math.min(...depan) - 3 : -1 }
     if (k === 'teleport') return terdepan - aku.petak - 3
-    if (k === 'kerbau') return lawan.filter(x => x.petak > aku.petak && x.petak <= aku.petak + 30).length * 5
+    if (k === 'kerbau') { const { jarak, mundur: [a, b] } = KERBAU[g.opsi.mode]; return lawan.filter(x => x.petak > aku.petak && x.petak <= aku.petak + jarak).length * (a + b) / 2 }
     if (k === 'pulang') return terdepan > 20 ? terdepan - 15 : 0
     if (k === 'tersandung' || k === 'ketiduran') return terdepan > aku.petak - 6 && terdepan > 10 ? 5 : 0
     return 2   // rebut dan intip

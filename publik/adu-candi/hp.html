@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Adu Candi</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=VT323&family=Press+Start+2P&display=swap">
+<link rel="stylesheet" href="/adu-candi/hp.css">
+<script type="module" src="/adu-candi/hp.js"></script>
+</head>
+<body>
+<p id="putus" role="status" hidden>Sambungan terputus, menyambung lagi.</p>
+
+<main id="gabung" class="layar" hidden>
+  <h1 class="judul">Adu Candi</h1>
+  <form id="form" class="kotak isian" novalidate>
+    <label for="nama">Namamu</label><input id="nama" name="nama" autocomplete="nickname" maxlength="12">
+    <label for="kode">Kode ruang</label><input id="kode" name="kode" autocomplete="off" autocapitalize="characters" maxlength="4" placeholder="4 huruf">
+    <button id="masuk" class="utama">Masuk ruang</button>
+  </form>
+  <p id="ket-gabung" role="status"></p>
+</main>
+
+<main id="tunggu" class="layar" hidden>
+  <h1 id="judul-tunggu"></h1>
+  <ul id="daftar-orang" class="daftar"></ul>
+  <div id="atur"></div>
+  <p id="ket-tunggu" role="status"></p>
+  <button id="keluar-lobi" type="button">Keluar dari ruang</button>
+</main>
+
+<main id="pilih" class="layar" hidden>
+  <h1>Pilih tokohmu</h1>
+  <div id="daftar-tokoh"></div>
+</main>
+
+<main id="panduan" class="layar" hidden aria-labelledby="judul-panduan">
+  <h1 id="judul-panduan">Tombol di HP-mu</h1>
+  <ul>
+    <li data-ikon="balok"><p><b>Balok</b><span id="panduan-balok"></span></p></li>
+    <li data-ikon="genderang"><p><b>Waktu</b><span id="panduan-waktu"></span></p></li>
+    <li data-ikon="puing"><p><b>Kirim puing</b><span>Selesaikan garis, lalu tekan Serang. Sasaran dipilih sistem.</span></p></li>
+    <li data-ikon="nyawa"><p><b>Nyawa</b><span id="panduan-nyawa"></span></p></li>
+    <li data-ikon="cakra"><p><b>Power up</b><span id="panduan-skill"></span></p></li>
+    <li data-ikon="gunung"><p><b>Kartu</b><span>Hapus garis berisi batu bersinar, lalu tekan tombol Kartu untuk langsung memakainya. Makin sering didapat, makin lama munculnya.</span></p></li>
+    <li data-ikon="chat"><p><b>Chat</b><span>Emot dan pesan cepat muncul di TV.</span></p></li>
+    <li data-ikon="suara"><p><b>Suara</b><span>Tombol pengeras di kanan atas membisukan bunyi HP-mu.</span></p></li>
+  </ul>
+  <button id="paham" type="button" class="utama">Siap</button>
+  <p id="ket-paham" role="status"></p>
+</main>
+
+<main id="main" class="layar" hidden>
+  <header class="kotak">
+    <canvas id="wajah" aria-hidden="true" hidden></canvas>
+    <div><div id="deret" class="deret" role="img" aria-label="Candimu"></div><h1 id="namaku">Latihan</h1><p id="candi"></p></div>
+    <div id="nyawa" role="img"></div>
+    <button type="button" class="suara" data-suara aria-label="Suara"></button>
+  </header>
+  <div class="waktu" role="timer" aria-label="Sisa waktu menaruh balok"><i></i><b id="sisa"></b></div>
+  <div class="papan">
+    <canvas id="papan" width="80" height="64" aria-hidden="true"></canvas>
+    <div id="petak" role="group" aria-label="Papan, 10 kolom dan 8 baris. Pindah dengan tombol panah."></div>
+    <div id="abu" hidden><b>Abu Gunung Meletus</b></div>
+    <div id="kunci" hidden><b></b></div>
+    <div id="hantu" hidden><canvas role="img"></canvas><b></b></div>
+  </div>
+  <div id="baki" role="group" aria-label="Balok yang bisa ditaruh"></div>
+  <p id="info" role="status">Seret atau ketuk balok ke papan.</p>
+  <div id="serang" hidden>
+    <div class="cakra"><i></i><b></b><span class="kilau" aria-hidden="true"><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s></span></div>
+    <div class="tombol-serang">
+      <button id="skill" type="button"><span aria-hidden="true"></span><span><b>Gunakan power up</b><small></small></span></button>
+      <button id="kartu" type="button"></button>
+      <button id="chat" type="button" aria-expanded="false" aria-controls="pilih-chat"></button>
+    </div>
+    <div id="sasaran" hidden><p id="judul-sasaran"></p><div role="group" aria-labelledby="judul-sasaran"></div></div>
+    <div id="pilih-chat" class="kotak" role="group" aria-label="Kirim chat" hidden></div>
+  </div>
+  <div id="adegan-hp" hidden><div id="deret-kabar" class="deret" aria-hidden="true" hidden></div><canvas id="adegan-mini"></canvas><p><b></b><span></span></p></div>
+  <div id="hitung" class="tutupan" hidden><b></b></div>
+</main>
+
+<main id="arwah" class="layar" hidden>
+  <h1>Kamu jadi arwah</h1>
+  <p>Papanmu sudah tidak bisa diisi. Arwahmu melayang di TV dan bisa menembus papan lawan.</p>
+  <canvas id="roh" aria-hidden="true"></canvas>
+  <div class="arah" role="group" aria-label="Gerakkan arwah">
+    <button type="button" data-arah="atas" aria-label="Atas"></button>
+    <button type="button" data-arah="kiri" aria-label="Kiri"></button>
+    <button type="button" data-arah="bawah" aria-label="Bawah"></button>
+    <button type="button" data-arah="kanan" aria-label="Kanan"></button>
+  </div>
+</main>
+
+<main id="hasil" class="layar" hidden>
+  <h1 id="judul-hasil"></h1>
+  <ol id="peringkat" class="daftar"></ol>
+  <div id="lanjut-hasil"></div>
+</main>
+
+<section id="gugur" class="tutupan" hidden role="dialog" aria-modal="true" aria-labelledby="judul-gugur">
+  <h2 id="judul-gugur">Kamu gugur</h2>
+  <p id="ket-gugur"></p>
+  <button id="lagi" type="button" class="utama">Main lagi</button>
+</section>
+<section id="sukma" class="tutupan" hidden role="alertdialog" aria-modal="true" aria-labelledby="judul-sukma" aria-describedby="ket-sukma">
+  <h2 id="judul-sukma">Tukar Sukmo?</h2>
+  <p id="ket-sukma"></p>
+  <p id="sisa-sukma"></p>
+  <button id="sukma-tidak" type="button" class="utama">Tidak</button>
+  <button id="sukma-ya" type="button">Ya, tukar</button>
+</section>
+<section id="biru" class="tutupan" hidden role="dialog" aria-modal="true" aria-labelledby="judul-biru">
+  <h2 id="judul-biru">Cetak Biru</h2>
+  <p id="ket-biru" role="status"></p>
+  <div id="bentuk"></div>
+  <div class="baris"><button id="biru-batal" type="button">Batal</button><button id="biru-pakai" type="button" class="utama" disabled>Pakai 3 balok ini</button></div>
+</section>
+<section id="sorot" class="tutupan" hidden role="alertdialog" aria-labelledby="sorot-judul" aria-describedby="sorot-ket">
+  <canvas id="sorot-adegan"></canvas>
+  <h2 id="sorot-judul"></h2>
+  <p id="sorot-ket"></p>
+  <button id="sorot-tutup" type="button" class="utama">Lanjut</button>
+</section>
+<section id="kala" class="tutupan" hidden role="alertdialog" aria-labelledby="judul-kala" aria-describedby="ket-kala">
+  <h2 id="judul-kala" class="tersembunyi">Amuk Batara Kala</h2>
+  <canvas id="adegan-kala"></canvas>
+  <p id="ket-kala"></p>
+</section>
+<section id="dijeda" class="tutupan" hidden role="alertdialog" aria-labelledby="judul-jeda" aria-describedby="ket-jeda">
+  <h2 id="judul-jeda">Permainan dijeda</h2>
+  <p id="ket-jeda"></p>
+  <button id="lanjutkan" type="button" class="utama">Lanjutkan</button>
+</section>
+<canvas id="bayang" aria-hidden="true" hidden></canvas>
+</body>
+</html>

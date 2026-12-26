@@ -1,4 +1,4 @@
-// Medali dan statistik akhir permainan, dipakai layar utama dan HP. Angkanya dihitung server (STAT dan MEDALI di aturan.ts).
+// Medali (layar utama dan HP) dan statistik akhir permainan (layar utama). Angkanya dihitung server (STAT dan MEDALI di aturan.ts).
 import { aman, inisial } from '/ular-tangga/data.js'
 
 const T = '#2E1F16', tepi = tebal => `stroke="${T}" stroke-width="${tebal}" stroke-linejoin="round" stroke-linecap="round"`, garis = tepi(5), tipis = tepi(4)
@@ -35,9 +35,9 @@ export function gambarMedali(id) {
 // ---------- statistik lengkap ----------
 const LAIN = [['kocok', 'Mengocok dadu'], ['enam', 'Mendapat angka 6'], ['giliran', 'Giliran bermain'], ['terlewat', 'Giliran terlewat'], ['duel', 'Ikut duel'], ['kartu', 'Memakai kartu'], ['tangkis', 'Menahan serangan']]
 export const lamaMain = ms => { const d = Math.round(ms / 1000), j = Math.floor(d / 3600), m = Math.floor(d / 60) % 60; return [j && `${j} jam`, m && `${m} menit`, !j && `${d % 60} detik`].filter(Boolean).join(' ') }
-/** Tabel semua pemain, urut peringkat. Yang tertinggi di baris medali ditandai. s: keadaan akhir dari server. aku: kolom pemilik HP. */
-export function statistik(s, orang, lama, aku) {
-  const u = s.urutan, jumlah = k => s.stat.reduce((n, x) => n + x[k], 0), baris = (k, judul, gambar = '') => { const maks = Math.max(...s.stat.map(x => x[k])); return `<tr><th scope="row">${gambar}<span>${judul}</span></th>${u.map(p => `<td class="${p === aku ? 'aku' : ''}${gambar && maks && s.stat[p][k] === maks ? ' juara' : ''}">${s.stat[p][k]}</td>`).join('')}<td class="total">${jumlah(k)}</td></tr>` }
+/** Tabel semua pemain, urut peringkat. Yang tertinggi di baris medali ditandai. s: keadaan akhir dari server. */
+export function statistik(s, orang, lama) {
+  const u = s.urutan, jumlah = k => s.stat.reduce((n, x) => n + x[k], 0), baris = (k, judul, gambar = '') => { const maks = Math.max(...s.stat.map(x => x[k])); return `<tr><th scope="row">${gambar}<span>${judul}</span></th>${u.map(p => `<td class="${gambar && maks && s.stat[p][k] === maks ? 'juara' : ''}">${s.stat[p][k]}</td>`).join('')}<td class="total">${jumlah(k)}</td></tr>` }
   return `<dl class="stat-ringkas">${[lama && ['Waktu permainan', lamaMain(lama)], ['Total mengocok dadu', `${jumlah('kocok')} kali`], ['Total angka dadu', jumlah('poin')]].filter(Boolean).map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl>
   <table class="stat"><thead><tr><th scope="col"><span class="baca">Kategori</span></th>${u.map((p, n) => `<th scope="col"><span aria-hidden="true">${inisial(p, orang[p].nama, 34)}</span><small>${n + 1}. ${aman(orang[p].nama)}</small></th>`).join('')}<th scope="col"><small>Total</small></th></tr></thead><tbody>${Object.entries(MEDALI).map(([k, m]) => baris(k, m.baris, gambarMedali(k))).join('')}${LAIN.map(([k, j]) => baris(k, j)).join('')}</tbody></table>`
 }

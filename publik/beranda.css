@@ -1,0 +1,114 @@
+/* Beranda "Saluran TV": netral, tidak meminjam gaya salah satu game. */
+#beranda { position: fixed; inset: 0; display: flex; flex-direction: column; overflow: auto; isolation: isolate; background: #101216; color: #f4f5f7; font: 500 18px/1.45 Lexend, system-ui, sans-serif }
+#beranda[hidden], #beranda [hidden] { display: none }
+#beranda h1, #beranda h2, #beranda p { margin: 0 }
+#beranda button, #panduan button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; min-width: 48px; min-height: 48px }
+#beranda button:disabled { cursor: not-allowed }
+#beranda button:focus-visible, #panduan :focus-visible { outline: 3px solid #fff; outline-offset: 3px }
+
+#beranda .film { position: absolute; inset: 0; z-index: -2; background: #000 }
+#beranda video, #beranda .belum { width: 100%; height: 100%; object-fit: cover; display: block }
+#beranda .belum { background: linear-gradient(90deg, #c0c0c0 0 14.3%, #c0c000 0 28.6%, #00c0c0 0 42.9%, #00c000 0 57.1%, #c000c0 0 71.4%, #c00000 0 85.7%, #0000c0 0); filter: brightness(.55) }
+#beranda::after { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; background: linear-gradient(#101216 0, #101216e6 9%, #10121600 24%, #10121600 56%, #101216d9 76%, #101216 100%) }
+#beranda .film.ganti { animation: saluran .35s steps(6) }
+@keyframes saluran { from { clip-path: inset(48% 0 48% 0); filter: brightness(2.4) } to { clip-path: inset(0); filter: none } }
+
+#beranda header { flex: none; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 24px; padding: 14px clamp(16px, 3vw, 44px) }
+#beranda h1 { font-size: clamp(26px, 3vw, 40px); line-height: 1.1 }
+#beranda .alat-atas { display: flex; flex-wrap: wrap; gap: 4px }
+#beranda .alat-atas button { padding: 0 12px; text-decoration: underline; text-underline-offset: 5px }
+
+#beranda .dek { --sisi: clamp(92px, min(19vh, 13vw), 188px); flex: 1; display: grid; grid-template-columns: var(--sisi) minmax(0, 1fr) auto; align-items: end; gap: 16px clamp(16px, 3vw, 40px); padding: 0 clamp(16px, 3vw, 44px) 26px }
+#beranda .rak-game { align-self: center; display: flex; flex-direction: column; gap: 12px }
+#beranda .rak-game button { position: relative; width: var(--sisi); height: var(--sisi); padding: 0; overflow: hidden; border-radius: 14px; border: 4px solid #ffffff33; background: #1c2028; transition: translate .2s, border-color .2s }
+#beranda .rak-game button:hover { border-color: #ffffff99 }
+#beranda .rak-game button[aria-pressed="true"] { border-color: #fff; translate: 10px 0 }
+#beranda .rak-game img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover }
+#beranda .rak-game button[aria-pressed="false"] img { filter: brightness(.6) }
+#beranda .rak-game em { position: absolute; left: 6px; top: 6px; min-width: 28px; padding: 0 6px; border-radius: 8px; background: #101216d9; font-style: normal; font-weight: 700; line-height: 28px }
+#beranda .rak-game span { position: absolute; left: 0; right: 0; bottom: 0; padding: 6px 4px; background: #101216e6; font-size: clamp(12px, calc(var(--sisi) * .09), 16px); font-weight: 700; line-height: 1.2; text-align: center }
+
+#beranda .info { min-width: 0 }
+#beranda h2 { font-size: clamp(28px, 4.2vw, 58px); line-height: 1.05; text-wrap: balance }
+#beranda .adegan { margin: 8px 0; font-size: clamp(17px, 1.8vw, 24px) }
+#beranda .kendali { display: flex; align-items: center; gap: 6px; max-width: 620px }
+#beranda .putar { flex: none; display: grid; place-items: center }
+#beranda .ruas { flex: 1; min-width: 44px; padding: 0; position: relative }
+#beranda .ruas::before, #beranda .ruas i { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 6px; margin-top: -3px; border-radius: 3px }
+#beranda .ruas::before { background: #ffffff40 }
+#beranda .ruas i { background: #fff; transform-origin: left; transform: scaleX(0) }
+#beranda .salah { color: #ffb4a8; font-weight: 700 }
+
+#beranda .ok { width: clamp(112px, 17vh, 150px); height: clamp(112px, 17vh, 150px); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border-radius: 50%; border: 8px solid #ffffff55; background: #fff padding-box; color: #101216; font-weight: 700; font-size: 34px; line-height: 1; transition: scale .12s }
+#beranda .ok small { font-size: 13px; font-weight: 500 }
+#beranda .ok:hover { border-color: #ffffffaa }
+#beranda .ok:active { scale: .94 }
+#beranda .ok:disabled { background-color: #6b7280; color: #fff }
+
+#beranda .hitung { position: fixed; inset: 0; z-index: 4; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 16px; background: #101216e6; text-align: center; font-size: 22px }
+#beranda .hitung b { min-height: 1em; font-size: min(34vw, 240px); line-height: 1 }
+#beranda .hitung button { margin-top: 12px; padding: 0 28px; border: 2px solid #fff }
+
+/* dua dialog beranda ikut gayanya, bukan gaya kayu dialog permainan */
+#panduan, #lain { border: 1px solid #ffffff33; border-radius: 16px; padding: 26px 28px; width: min(520px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); background: #1a1e26; color: #f4f5f7; box-shadow: 0 24px 60px #000a; font: 500 17px/1.5 Lexend, system-ui, sans-serif }
+#panduan::backdrop, #lain::backdrop { background: #000b }
+#panduan h2, #lain h2 { font: 700 24px/1.25 Lexend, system-ui, sans-serif; margin: 0 0 12px }
+#panduan ol { margin: 0 0 16px; padding-left: 22px }
+#panduan li + li { margin-top: 8px }
+#panduan .jangan { display: flex; align-items: center; gap: 12px; min-height: 48px; cursor: pointer; font-weight: 500 }
+#panduan .jangan input { appearance: none; flex: none; width: 52px; height: 30px; margin: 0; border: 0; border-radius: 15px; background: #6b7280 radial-gradient(circle at 15px 15px, #fff 11px, #fff0 12px); cursor: pointer }
+#panduan .jangan input:checked { background: #2f9e62 radial-gradient(circle at 37px 15px, #fff 11px, #fff0 12px) }
+#panduan form button { width: 100%; margin-top: 14px; border-radius: 12px; background: #fff; color: #101216; font-weight: 700 }
+#lain input { width: 100%; background: #101216; color: #fff; border: 2px solid #ffffff66; border-radius: 10px }
+#lain input:focus-visible { outline: 3px solid #fff }
+#lain #lain-salah { color: #ffb4a8 }
+#lain .tbl { box-shadow: none; border: 0; border-radius: 12px; font: 700 17px/1 Lexend, system-ui, sans-serif; height: 48px; background: #fff; color: #101216 }
+#lain .tbl.garis { background: transparent; color: #f4f5f7; border: 2px solid #ffffff66 }
+
+/* layar tegak atau sempit: cuplikan 16:9 utuh di atas, kartu berderet dari kiri di bawahnya */
+@media (orientation: portrait) {
+  #beranda::after { display: none }
+  #beranda .film { position: relative; inset: auto; z-index: 0; flex: none; aspect-ratio: 16 / 9; width: 100% }
+  #beranda header { padding-top: 10px; padding-bottom: 8px }
+  #beranda .dek { --sisi: min(calc((100vw - 68px) / 3), 180px); flex: none; grid-template-columns: minmax(0, 1fr); align-items: start; padding-top: 14px }
+  #beranda .info { order: 0 }
+  #beranda .rak-game { order: 1; align-self: start; flex-direction: row; gap: 10px }
+  #beranda .rak-game button[aria-pressed="true"] { translate: 0 -4px }
+  #beranda .ok { order: 2; justify-self: center; margin-top: 4px }
+}
+@media (prefers-reduced-motion: reduce) {
+  #beranda .film.ganti { animation: none }
+  #beranda .rak-game button, #beranda .ok { transition: none }
+}
+
+#beranda .rak-game i { position: absolute; inset: 0; background: linear-gradient(90deg, #c0c0c0 0 14.3%, #c0c000 0 28.6%, #00c0c0 0 42.9%, #00c000 0 57.1%, #c000c0 0 71.4%, #c00000 0 85.7%, #0000c0 0); filter: brightness(.45) }
+#panduan form button { display: flex; align-items: center; justify-content: center }
+
+/* HP tegak: semuanya muat tanpa digulir pada 390 x 844 */
+@media (max-width: 600px) and (orientation: portrait) {
+  #beranda header { padding-block: 8px 0; gap: 0 }
+  #beranda .alat-atas { font-size: 14px; gap: 0 4px }
+  #beranda .alat-atas button { padding: 0 8px }
+  #beranda .dek { gap: 10px; padding-top: 8px; padding-bottom: 12px }
+  #beranda h2 { font-size: 26px }
+  #beranda .adegan { margin: 4px 0 0; font-size: 16px }
+  #beranda .ket { font-size: 14px }
+  #beranda .ok { width: 100%; height: 60px; flex-direction: row; gap: 10px; border-radius: 16px; border-width: 4px; font-size: 28px; margin-top: 0 }
+  #beranda .ok small { font-size: 16px }
+}
+/* HP miring: tinggi sekitar 390, tiga kartu dan tombol OK tetap terlihat */
+@media (orientation: landscape) and (max-height: 520px) {
+  #beranda header { flex-wrap: nowrap; padding-block: 4px }
+  #beranda h1 { font-size: 20px; white-space: nowrap }
+  #beranda .alat-atas { flex-wrap: nowrap; font-size: 13px; gap: 0 }
+  #beranda .alat-atas button { padding: 0 8px }
+  #beranda .dek { --sisi: calc((100dvh - 90px) / 3); gap: 8px 18px; padding-bottom: 8px }
+  #beranda .rak-game { gap: 8px }
+  #beranda .rak-game span { font-size: 10px; padding: 2px }
+  #beranda .rak-game em { line-height: 20px; min-width: 20px; font-size: 13px }
+  #beranda h2 { font-size: 26px }
+  #beranda .adegan { margin: 2px 0; font-size: 15px }
+  #beranda .ket { font-size: 13px }
+  #beranda .ok { width: 92px; height: 92px; font-size: 26px }
+  #beranda .ok small { font-size: 11px }
+}

@@ -1,4 +1,4 @@
-// Sembilan karakter Ular Tangga Nusantara (desain yang disetujui di karakter.html, gaya kartun).
+// Sepuluh karakter Ular Tangga Nusantara (desain yang disetujui di karakter.html, gaya kartun).
 // Dipakai papan-kartun.html sebagai bidak dan kartu.html sebagai gambar. Bahan dibuat oleh pemanggil,
 // supaya karakter mengikuti gaya vinil papan.
 import * as THREE from 'three'
@@ -8,7 +8,7 @@ const P = Math.PI
 // "Kanan" dan "Kiri" menurut karakter: tangan kanan ada di x negatif.
 let BAGIAN = 'badan', SENDI = {}
 const bagian = (nama, sendi) => { BAGIAN = nama; if (sendi) SENDI[nama] = sendi.clone() }
-const INDUK = { kepala: 'badan', topi: 'kepala', pet: 'topi', visor: 'topi', pisang: 'topi', bakul: 'badan', botol: 'bakul', kumis: 'kepala', selendang: 'badan', lenganKanan: 'badan', tanganKanan: 'lenganKanan', barangKanan: 'tanganKanan', lenganKiri: 'badan', tanganKiri: 'lenganKiri', barangKiri: 'tanganKiri' }
+const INDUK = { kepala: 'badan', topi: 'kepala', pet: 'topi', visor: 'topi', pisang: 'topi', bakul: 'badan', botol: 'bakul', kumis: 'kepala', selendang: 'badan', lenganKanan: 'badan', tanganKanan: 'lenganKanan', barangKanan: 'tanganKanan', isiEs: 'barangKanan', kantongEs: 'barangKanan', lenganKiri: 'badan', tanganKiri: 'lenganKiri', barangKiri: 'tanganKiri' }
 const HY = 1.27 // pusat kepala
 const HR = 0.28 // jari-jari kepala
 
@@ -773,6 +773,80 @@ function uniPadang(add, kulit) {
     gigi(26, (t, o) => [L * (o ? 0.05 : 0.13), t * h * 0.9]); gigi(26, (t, o) => [L * (o ? 0.95 : 0.87), t * h * 0.9]); gigi(18, (t, o) => [L * t, h * (o ? 0.965 : 0.9)])
   }), roughness: 0.5, clearcoat: 0.3 })
 }
+// ---------- Bokem: anak SD, kemeja putih keluar sebelah, dasi dan topi merah, es cekek di tangan kanan ----------
+export const BOKEM_Y = 1.335, BOKEM_R = 0.345   // kepala lebih besar daripada karakter lain
+function kepalaBokem() {   // pipi tembam: melebar di bawah garis mata
+  const q = new THREE.SphereGeometry(BOKEM_R, 64, 48), p = q.attributes.position
+  for (let i = 0; i < p.count; i++) { const y = p.getY(i) / BOKEM_R, k = Math.exp(-(((y + 0.36) / 0.34) ** 2)), z = p.getZ(i); p.setXYZ(i, p.getX(i) * (1 + 0.1 * k), p.getY(i) * 0.95, z * (z > 0 ? 1 + 0.03 * k : 1)) }
+  return q
+}
+function lambangEmas(g, x, y, r) {   // buku terbuka di atas perisai; rancangan sendiri, bukan lambang resmi
+  g.save(); g.translate(x, y); g.scale(r / 50, r / 50); g.lineJoin = g.lineCap = 'round'
+  g.beginPath(); g.moveTo(-42, -40); g.quadraticCurveTo(0, -56, 42, -40); g.quadraticCurveTo(48, 22, 0, 54); g.quadraticCurveTo(-48, 22, -42, -40); g.closePath(); g.fillStyle = '#F2B632'; g.fill(); g.strokeStyle = '#7A4A08'; g.lineWidth = 6; g.stroke()
+  g.fillStyle = '#FFFDF4'; for (const s of [-1, 1]) { g.beginPath(); g.moveTo(0, -14); g.quadraticCurveTo(s * 14, -26, s * 30, -18); g.lineTo(s * 27, 14); g.quadraticCurveTo(s * 13, 8, 0, 20); g.closePath(); g.fill(); g.lineWidth = 4; g.stroke() }
+  g.restore()
+}
+function bokem(add, kulit) {
+  const PUTIH = '#F8F6F0', LIPAT = '#B7BFCB', MERAH = '#C9252D', TUA = '#8E141C', { taruh, batang, bola, lenganPendek } = perkakas(add), y1 = 0.99, dasar = luarBaju(0.35, y1)
+  // kemeja: masuk ke celana di sisi kanan, keluar di sisi kiri
+  const keluar = az => sm(0.12, 0.6, az) * (1 - sm(1.9, 2.5, az)), hem = az => 0.478 - 0.135 * keluar(az)
+  const diK = (az, y, t = 0) => { const q = dasar(y) + t; return V3(Math.sin(az) * q, y, Math.cos(az) * q) }
+  add(permukaan((u, v) => { const az = (u - 0.5) * 2 * P, k = Math.min(1, v / 0.97), lipat = Math.max(0, v - 0.97) / 0.03, b = keluar(az), dekat = sm(0.8, 1, k); return diK(az, y1 - (y1 - hem(az)) * k + 0.006 * lipat, dekat * (0.02 * b - 0.012 * (1 - b)) + 0.008 * b * dekat * Math.sin(az * 17) - 0.03 * lipat) }, 128, 60), { map: canvasTex(2048, 1024, (g, w, h) => {
+    g.translate(0, h); g.scale(1, -1); g.fillStyle = PUTIH; g.fillRect(0, 0, w, h); pudar(g, w, h, 26, 'rgba(170,182,204,.2)', 150, 5)
+    const cx = w / 2, garis = (c, l, putus) => { g.strokeStyle = c; g.lineWidth = l; g.setLineDash(putus || []); g.stroke(); g.setLineDash([]) }
+    g.beginPath(); g.moveTo(cx + 38, 0); g.lineTo(cx + 38, h); garis(LIPAT, 5); g.beginPath(); g.moveTo(0, h - 58); g.lineTo(w, h - 58); garis(LIPAT, 4, [14, 9])
+    { const x = cx + 250, y = 330, a = 100, t = 180; g.beginPath(); g.moveTo(x - a, y); g.lineTo(x + a, y); g.lineTo(x + a, y + t - 36); g.lineTo(x, y + t); g.lineTo(x - a, y + t - 36); g.closePath(); g.fillStyle = '#FFFFFF'; g.fill(); garis(LIPAT, 6); g.beginPath(); g.moveTo(x - a, y + 30); g.lineTo(x + a, y + 30); garis(LIPAT, 4, [12, 8]); lambangEmas(g, x, y + 92, 48) }   // saku berlambang
+    { const x = cx - 255, y = 352; g.fillStyle = '#FFFFFF'; g.fillRect(x - 118, y - 30, 236, 60); g.beginPath(); g.rect(x - 118, y - 30, 236, 60); garis('#3A3F4A', 5); g.fillStyle = '#23262E'; g.font = '800 46px Nunito, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('BOKEM', x, y + 3) }   // tanda nama
+    g.fillStyle = kulit; g.beginPath(); g.moveTo(cx - 250, -10); g.lineTo(cx, 150); g.lineTo(cx + 250, -10); g.fill()
+    for (const d of [-1, 1]) { g.beginPath(); g.moveTo(cx + d * 250, -10); g.lineTo(cx, 150); g.lineTo(cx + d * 190, 262); g.lineTo(cx + d * 500, 70); g.lineTo(cx + d * 540, -10); g.closePath(); g.fillStyle = '#FFFFFF'; g.fill(); garis('#8F99A8', 7) }
+  }), roughness: 0.75, clearcoat: 0.1 })
+  // sabuk hitam bergesper
+  add(new THREE.LatheGeometry([[-0.012, -0.026], [0.016, -0.024], [0.016, 0.02], [-0.012, 0.022]].map(([a, b]) => new THREE.Vector2(dasar(0.35) - (dasar(0.35) - diBadan(0, 0.47).z) + a, 0.47 + b)), 96), { color: '#26242A', roughness: 0.45 })
+  { const r = diBadan(0, 0.47).z + 0.016; taruh(new THREE.BoxGeometry(0.075, 0.052, 0.014), '#E3B23C', V3(-0.02, 0.468, r + 0.002)); taruh(new THREE.BoxGeometry(0.046, 0.028, 0.016), '#26242A', V3(-0.02, 0.468, r + 0.003)) }
+  // dasi: penampang tertutup yang mengikuti dada, ujungnya lancip
+  const lebar = t => t < 0.86 ? 0.021 + 0.043 * t / 0.86 : 0.064 * (1 - (t - 0.86) / 0.14) + 0.001, kainDasi = canvasTex(256, 512, (g, w, h) => { g.fillStyle = MERAH; g.fillRect(0, 0, w, h); lambangEmas(g, w * 0.25, h * 0.32, 26) })
+  add(permukaan((u, v) => { const k = u * 2, x = k <= 1 ? k * 2 - 1 : 3 - k * 2, y = 0.875 - 0.31 * v, q = dasar(y), a = x * lebar(v) / q; return diK(a, y, k <= 1 ? 0.022 + 0.008 * (1 - x * x) : 0.002) }, 40, 40), { map: kainDasi, roughness: 0.6 })
+  { const p = diK(0, 0.893, 0.02); const m = taruh(new THREE.CylinderGeometry(0.036, 0.021, 0.056, 4, 1).rotateY(P / 4), MERAH, p, new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.42, 0, 0))); m.scale.set(1, 1, 0.62) }
+  // lengan: tangan kanan memegang leher plastik es, tangan kiri berjam tangan
+  const kainLengan = canvasTex(512, 256, (g, w, h) => { g.fillStyle = PUTIH; g.fillRect(0, 0, w, h); pudar(g, w, h, 10, 'rgba(170,182,204,.25)', 90, 5); g.strokeStyle = LIPAT; g.lineWidth = 6; g.beginPath(); g.moveTo(0, 34); g.lineTo(w, 34); g.stroke() })
+  const X = -0.455, Z = 0.265, atas = 0.82, bawah = 0.47, tKanan = V3(-0.45, 0.82, 0.225), sKiri = V3(0.4, 0.69, 0), tKiri = V3(0.465, 0.52, 0.03)
+  lenganPendek(V3(-0.17, 0.85, 0), V3(-0.42, 0.68, 0.03), tKanan, kainLengan, PUTIH, kulit); lenganPendek(V3(0.17, 0.85, 0), sKiri, tKiri, kainLengan, PUTIH, kulit)
+  bagian('tanganKiri'); bola(0.07, kulit, tKiri)
+  { const d = tKiri.clone().sub(sKiri).normalize(), p = sKiri.clone().lerp(tKiri, 0.58), q = new THREE.Quaternion().setFromUnitVectors(V3(0, 0, 1), d), luar = V3(0.62, 0.1, 0.78); luar.addScaledVector(d, -luar.dot(d)).normalize(); taruh(new THREE.TorusGeometry(0.047, 0.013, 12, 32), '#23232A', p, q); const qj = new THREE.Quaternion().setFromUnitVectors(V3(0, 1, 0), luar); taruh(new THREE.CylinderGeometry(0.036, 0.036, 0.022, 28), '#23232A', p.clone().addScaledVector(luar, 0.056), qj); taruh(new THREE.CylinderGeometry(0.026, 0.026, 0.024, 28), '#DDEBEF', p.clone().addScaledVector(luar, 0.058), qj) }   // jam tangan
+  bagian('tanganKanan'); bola(0.072, kulit, V3(X + 0.006, atas, Z - 0.032))
+  // es cekek: plastik bening, es serut merah muda, karet gelang, sedotan. Isi dan plastiknya bisa mengecil sendiri saat disedot.
+  const dasarEs = atas - 0.03, tinggi = dasarEs - bawah, rPlastik = t => 0.024 + 0.094 * Math.sin(Math.min(1, t / 0.62) * P / 2) ** 1.5 * (1 - 0.72 * sm(0.74, 1, t))
+  const kantong = (t0, k, n) => permukaan((u, v) => { const t = t0 + (1 - t0) * v, a = -u * 2 * P, q = (v > 0.995 || (t0 > 0.1 && v < 0.005) ? 0.001 : rPlastik(t) * k) * (1 + n * Math.cos(a * 7) * (1 - sm(0.1, 0.55, t))); return V3(X + Math.cos(a) * q, dasarEs - tinggi * t, Z + Math.sin(a) * q) }, 56, 40)
+  bagian('isiEs', V3(X, bawah + 0.004, Z)); add(kantong(0.36, 0.93, 0), { map: canvasTex(512, 256, (g, w, h) => {   // butiran es serut
+    g.fillStyle = '#F27FA6'; g.fillRect(0, 0, w, h); let a = 9; const acak = () => (a = (a * 16807) % 2147483647) / 2147483647
+    for (let i = 0; i < 150; i++) { const x = acak() * w, y = acak() * h, r = 9 + acak() * 13; g.fillStyle = i % 3 ? '#FFC4D8' : '#FFEAF1'; g.beginPath(); for (let j = 0; j < 5; j++) { const q = j / 5 * 2 * P + i; g.lineTo(x + Math.cos(q) * r, y + Math.sin(q) * r * 0.8) } g.closePath(); g.fill(); g.strokeStyle = 'rgba(198,58,108,.5)'; g.lineWidth = 2; g.stroke() }
+  }), roughness: 0.25, clearcoat: 1 })
+  const bening = { color: '#EAF4F8', transparent: true, opacity: 0.32, roughness: 0.08, clearcoat: 1, depthWrite: false }
+  bagian('kantongEs', V3(X, dasarEs, Z)); add(kantong(0, 1.06, 0.12), bening).castShadow = false
+  add(permukaan((u, v) => { const t = 0.34 + 0.44 * v, a = P * 0.32 + (u - 0.5) * 0.3 * Math.sin(v * P), q = rPlastik(t) * 1.09; return V3(X - Math.cos(a) * q, dasarEs - tinggi * t, Z + Math.sin(a) * q) }, 6, 20), { color: '#FFFFFF', transparent: true, opacity: 0.75, side: THREE.DoubleSide }).castShadow = false
+  bagian('barangKanan'); add(permukaan((u, v) => { const a = -u * 2 * P, q = 0.027 + 0.042 * v ** 1.4 * (1 + 0.22 * Math.cos(a * 6)); return V3(X + Math.cos(a) * q, atas + 0.045 + 0.05 * v, Z + Math.sin(a) * q) }, 60, 10), { ...bening, opacity: 0.55, side: THREE.DoubleSide }).castShadow = false
+  for (const [d, r] of [[0.05, 0.03], [0.063, 0.029]]) taruh(new THREE.TorusGeometry(r, 0.0065, 10, 28).rotateX(P / 2), '#F2B632', V3(X, atas + d - 0.004, Z))   // karet gelang
+  batang(V3(X, atas - 0.05, Z), V3(X + 0.012, atas + 0.2, Z - 0.03), 0.0135, '#3C8FD0'); for (const t of [0.12, 0.155, 0.19]) taruh(new THREE.TorusGeometry(0.0125, 0.0045, 8, 20).rotateX(P / 2), '#FFFFFF', V3(X + 0.012 * (t + 0.05) / 0.25, atas + t, Z - 0.03 * (t + 0.05) / 0.25))
+  // topi SD miring, lidahnya menoleh sedikit ke kiri
+  bagian('topi', V3(0, BOKEM_Y + 0.13, 0))
+  const RT = BOKEM_R * 1.075, el0 = az => rad(17 + 16 * Math.cos(az)), miring = new THREE.Matrix4().makeTranslation(0, BOKEM_Y, 0).multiply(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(0, 0.3, -0.13, 'ZYX'))), pusat = v => v.applyMatrix4(miring)
+  const kubah = (az, v) => arahHelm(az, el0(az) + (P / 2 - el0(az)) * v).multiplyScalar(RT).multiply(V3(1, 1, 1.02))
+  const kubahG = permukaan((u, v) => { const az = (u - 0.5) * 2 * P; if (v < 0.06) return pusat(arahHelm(az, el0(az)).multiplyScalar(BOKEM_R * 0.96).lerp(kubah(az, 0), v / 0.06)); return pusat(kubah(az, (v - 0.06) / 0.94)) }, 96, 40)
+  kubahG.setIndex([...kubahG.index.array].reverse()); kubahG.computeVertexNormals()
+  { const n = kubahG.attributes.normal, u = 97; for (let j = 0; j <= 40; j++) { const a = j * u, b = a + 96, v = V3(n.getX(a) + n.getX(b), n.getY(a) + n.getY(b), n.getZ(a) + n.getZ(b)).normalize(); n.setXYZ(a, v.x, v.y, v.z); n.setXYZ(b, v.x, v.y, v.z) } }
+  add(kubahG, { map: canvasTex(2048, 1024, (g, w, h) => { g.fillStyle = MERAH; g.fillRect(0, 0, w, h); for (let i = 0; i < 6; i++) { const x = (i + 0.5) * w / 6; g.strokeStyle = TUA; g.lineWidth = 6; g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); g.strokeStyle = '#EE7A78'; g.lineWidth = 4; g.setLineDash([16, 12]); for (const d of [-16, 16]) { g.beginPath(); g.moveTo(x + d, 0); g.lineTo(x + d, h); g.stroke() } g.setLineDash([]) } g.save(); g.translate(w / 2, h * 0.62); g.scale(1.25, 1.5); lambangEmas(g, 0, 0, 88); g.restore() }), roughness: 0.8, clearcoat: 0.05 })
+  bola(0.024, TUA, pusat(V3(0, RT + 0.002, 0)), [1, 0.6, 1])
+  const lidah = (u, v, t) => { const az = rad(62) * u, p = arahHelm(az, el0(az) + rad(3)).multiplyScalar(RT - 0.002), L = 0.2 * (1 - Math.abs(u) ** 2.8) * v; return pusat(p.add(V3(L * 0.2 * u, L * 0.26 - 0.04 * u * u * v + t, L))) }
+  add(permukaan((u, v) => { const k = v * 2; return k <= 1 ? lidah(u * 2 - 1, k, 0.014) : lidah(u * 2 - 1, 2 - k, 0) }, 48, 32), { map: canvasTex(1024, 512, (g, w, h) => { g.fillStyle = MERAH; g.fillRect(0, 0, w, h); g.strokeStyle = '#EE7A78'; g.lineWidth = 5; g.setLineDash([16, 12]); for (const y of [0.22, 0.3, 0.38]) { g.beginPath(); g.moveTo(0, h * (1 - y)); g.lineTo(w, h * (1 - y)); g.stroke() } g.setLineDash([]) }), roughness: 0.8, clearcoat: 0.05 })
+  bagian('kepala'); for (const s of [-1, 1]) add(new THREE.SphereGeometry(0.068, 24, 18), kulit, s * 0.36, BOKEM_Y - 0.035, 0.015, [0, s * 0.35, 0], [0.55, 1.1, 0.85])   // telinga
+}
+function celanaMerah(g, w, h, kulit) {
+  g.fillStyle = '#B4222B'; g.fillRect(0, 0, w, h); pudar(g, w, h, 28, 'rgba(226,92,92,.22)', w * 0.09, 5); const t = w / 1024
+  for (const x of [0, 0.25, 0.5, 0.75, 1]) { g.fillStyle = '#74121A'; g.fillRect(x * w - 4 * t, 0, 8 * t, h) }
+  g.strokeStyle = '#E27A78'; g.lineWidth = 3 * t; g.setLineDash([11 * t, 8 * t]); g.beginPath(); g.moveTo(0, Y(0.045, h)); g.lineTo(w, Y(0.045, h)); g.stroke(); g.setLineDash([])
+  g.fillStyle = kulit; g.fillRect(0, 0, w, Y(0.9, h))
+}
+
 const HAIR = '#1d140e'
 
 // Badan: lathe dengan phiStart = PI, jadi u = 0.5 adalah sisi depan
@@ -810,6 +884,9 @@ export const CHARS = [
   { name: 'Mama Papeda', area: 'Maluku', col: '#A8242F', skin: '#8A5636', hair: { c: '#241915', f: 0.2, b: 0.5 }, scale: 0.9, muka: wajahMama, res: 2048, lenganSendiri: true,
     pat(g, w, h) { sarungKotak(g, w, h, this.skin) },
     gear(add) { mamaMaluku(add, this.skin) } },
+  { name: 'Bokem', area: 'Se-Indonesia', col: '#B4222B', skin: '#C4895C', hair: { c: '#1B1310', f: 0.27, b: 0.56 }, scale: 0.79, muka: wajahBokem, lenganSendiri: true, kepala: kepalaBokem, kepalaY: BOKEM_Y, poni: true,
+    pat(g, w, h) { celanaMerah(g, w, h, this.skin) },
+    gear(add) { bokem(add, this.skin) } },
 ]
 
 // wajah Mama Papeda: wajah ceria yang sama, ditambah pipi merona dan bulu mata
@@ -891,11 +968,11 @@ function wajahCeria(g, cx, o, lembut) {   // lembut: senyum lebar tanpa mulut te
 let LIRIK = 0
 const GAYA = new Map([
   [wajahCeria, { ceria: true }], [wajahRT, { ceria: true, kumis: true, alis: 11 }], [wajahMbok, { ceria: true, pipi: true, lentik: true }], [wajahMama, { ceria: true, pipi: true, lentik: true }],
-  [wajahPace, { jenggot: true, alis: 11 }], [wajahKalem, { pipi: true, lentik: true, bibir: '#C9434A', alis: 6 }], [wajahPenari, { pipi: true, lentik: true, bibir: '#D3303A', alis: 6 }],
+  [wajahBokem, { ceria: true, pipi: true, ompong: true }], [wajahPace, { jenggot: true, alis: 11 }], [wajahKalem, { pipi: true, lentik: true, bibir: '#C9434A', alis: 6 }], [wajahPenari, { pipi: true, lentik: true, bibir: '#D3303A', alis: 6 }],
 ])
 export const EKSPRESI = ['netral', 'senang', 'sedih', 'takut', 'ngotot', 'tidur', 'nikmat', 'lirik-kiri', 'lirik-kanan']   // Mang Cilok punya satu lagi: 'kunyah'
 function wajahEkspresi(g, cx, o, e) {
-  const G = { alis: 8, ...GAYA.get(o.muka) }, INK = '#20130D', C = G.ceria, ex = C ? 37 : 45, ey = C ? 224 : 233, rx = C ? 24 : 27, ry = C ? 32 : 26, T = C ? 178 : 190
+  const G = { alis: 8, ...GAYA.get(o.muka) }, INK = '#20130D', C = G.ceria, ex = G.ompong ? 41 : C ? 37 : 45, ey = C ? 224 : 233, rx = G.ompong ? 29 : C ? 24 : 27, ry = G.ompong ? 36 : C ? 32 : 26, T = C ? 178 : 190
   const my = G.kumis ? 336 : C ? 298 : 306, m = G.kumis ? 30 : C ? 62 : 34
   g.save(); if (C) { g.translate(cx, 266); g.scale(1.22, 1.02); g.translate(-cx, -260) }
   g.lineCap = g.lineJoin = 'round'
@@ -934,7 +1011,7 @@ function wajahEkspresi(g, cx, o, e) {
   if (e === 'senang') {
     const t = my - m * 0.36, b = my + m * 0.72, mulut = () => { g.beginPath(); g.moveTo(cx - m, t); g.quadraticCurveTo(cx, t + m * 0.3, cx + m, t); g.bezierCurveTo(cx + m * 0.82, b + m * 0.24, cx - m * 0.82, b + m * 0.24, cx - m, t); g.closePath() }
     g.save(); mulut(); g.clip(); g.fillStyle = '#4A1612'; g.fillRect(cx - m, t - 5, 2 * m, 2 * m); g.fillStyle = '#E8615A'; g.beginPath(); g.ellipse(cx, b + m * 0.12, m * 0.5, m * 0.34, 0, 0, P * 2); g.fill()
-    g.fillStyle = '#fff'; g.beginPath(); g.moveTo(cx - m, t - 4); g.lineTo(cx + m, t - 4); g.lineTo(cx + m * 0.8, t + m * 0.3); g.quadraticCurveTo(cx, t + m * 0.62, cx - m * 0.8, t + m * 0.3); g.closePath(); g.fill(); g.restore()
+    g.fillStyle = '#fff'; g.beginPath(); g.moveTo(cx - m, t - 4); g.lineTo(cx + m, t - 4); g.lineTo(cx + m * 0.8, t + m * 0.3); g.quadraticCurveTo(cx, t + m * 0.62, cx - m * 0.8, t + m * 0.3); g.closePath(); g.fill(); if (G.ompong) ompong(g, cx - 15, t - 2, 32); g.restore()
     mulut(); if (G.bibir) { g.strokeStyle = G.bibir; g.lineWidth = 9; g.stroke() } g.strokeStyle = G.bibir ? '#7E1420' : INK; g.lineWidth = G.bibir ? 2.5 : 5; g.stroke()
   }
   if (e === 'sedih') { const w = m * 0.62, y = my + (G.jenggot || G.kumis ? 0 : 6); if (G.bibir) lengkung(cx - w, y + 7, cx, y - 15, cx + w, y + 7, 12, G.bibir); lengkung(cx - w, y + 8, cx, y - 15, cx + w, y + 8, G.bibir ? 3 : 6, G.jenggot ? '#7A3A30' : INK); if (!G.jenggot) lengkung(cx - w * 0.3, y + 16, cx, y + 11, cx + w * 0.3, y + 16, 3.5, 'rgba(110,56,32,.7)') }
@@ -961,6 +1038,58 @@ function wajahKunyah(g, cx, o) {   // Mang Cilok mengunyah: pipi kiri menggembun
   g.fillStyle = '#E9772A'; for (const [a, b, r] of [[-38, 306, 4], [-30, 314, 3]]) { g.beginPath(); g.arc(cx + a, b, r, 0, P * 2); g.fill() } g.restore()
 }
 
+// ---------- wajah Bokem ----------
+const skalaCeria = (g, cx) => { g.translate(cx, 266); g.scale(1.22, 1.02); g.translate(-cx, -260) }
+const ompong = (g, x, y, h) => { g.fillStyle = '#4A1612'; g.beginPath(); g.moveTo(x - 9, y); g.lineTo(x + 9, y); g.lineTo(x + 8, y + h); g.lineTo(x - 8, y + h); g.closePath(); g.fill() }   // satu gigi atas tanggal
+const merona = (g, x, y, r) => { const c = g.createRadialGradient(x, y, 2, x, y, r); c.addColorStop(0, 'rgba(230,92,100,.6)'); c.addColorStop(1, 'rgba(230,92,100,0)'); g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, P * 2); g.fill() }
+function wajahBokem(g, cx, o) {
+  const INK = '#20130D'; g.save(); skalaCeria(g, cx); g.lineCap = g.lineJoin = 'round'
+  for (const s of [-1, 1]) {
+    const x = cx + s * 41, y = 230; merona(g, cx + s * 80, 276, 27)
+    g.beginPath(); g.ellipse(x, y, 29, 37, 0, 0, P * 2); g.fillStyle = '#fff'; g.fill(); g.strokeStyle = INK; g.lineWidth = 4.5; g.stroke()
+    g.fillStyle = INK; g.beginPath(); g.ellipse(x - s * 5 + LIRIK, y + 5, 18, 26, 0, 0, P * 2); g.fill(); g.fillStyle = '#fff'; for (const [a, b, r] of [[5, -6, 7], [-6, 14, 3.5]]) { g.beginPath(); g.arc(x - s * 5 + LIRIK + a, y + b, r, 0, P * 2); g.fill() }
+    g.strokeStyle = INK; g.lineWidth = 9; g.beginPath(); g.moveTo(x - s * 16, 183 - (s > 0 ? 6 : 0)); g.quadraticCurveTo(x + s * 4, 172 - (s > 0 ? 10 : 0), x + s * 25, 184 - (s > 0 ? 6 : 0)); g.stroke()
+  }
+  g.lineWidth = 5; g.beginPath(); g.moveTo(cx - 8, 264); g.quadraticCurveTo(cx, 273, cx + 8, 264); g.stroke()
+  const mulut = () => { g.beginPath(); g.moveTo(cx - 47, 288); g.quadraticCurveTo(cx, 304, cx + 51, 283); g.bezierCurveTo(cx + 42, 348, cx - 36, 350, cx - 47, 288); g.closePath() }
+  g.save(); mulut(); g.clip(); g.fillStyle = '#4A1612'; g.fillRect(cx - 60, 270, 120, 90); g.fillStyle = '#E8615A'; g.beginPath(); g.ellipse(cx, 342, 24, 14, 0, 0, P * 2); g.fill()
+  g.fillStyle = '#fff'; g.beginPath(); g.moveTo(cx - 60, 270); g.lineTo(cx + 60, 270); g.lineTo(cx + 48, 303); g.quadraticCurveTo(cx, 320, cx - 46, 304); g.closePath(); g.fill(); ompong(g, cx - 12, 280, 40); g.restore()
+  g.lineWidth = 5; mulut(); g.stroke(); g.restore()
+}
+// teriak: mata terpejam rapat; nangis: mulut melebar; jerit: mata melotot; isap: menyedot; kembung: pipi penuh; ejek: menjulurkan lidah (lidahnya benda 3D)
+export const WAJAH_BOKEM = ['teriak', 'nangis', 'jerit', 'isap', 'kembung', 'ejek']
+function wajahBocil(g, cx, o, e) {
+  const INK = '#20130D', garis = (l, ...t) => { g.strokeStyle = INK; g.lineWidth = l; g.beginPath(); g.moveTo(...t[0]); for (const q of t.slice(1)) q.length > 2 ? g.quadraticCurveTo(...q) : g.lineTo(...q); g.stroke() }
+  const bola = (x, y, rx, ry, px, py, r) => { g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, P * 2); g.fillStyle = '#fff'; g.fill(); g.strokeStyle = INK; g.lineWidth = 4.5; g.stroke(); g.save(); g.clip(); g.fillStyle = INK; g.beginPath(); g.arc(x + px, y + py, r, 0, P * 2); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(x + px + r * 0.3, y + py - r * 0.35, r * 0.32, 0, P * 2); g.fill(); g.restore() }
+  g.save(); skalaCeria(g, cx); g.lineCap = g.lineJoin = 'round'
+  if (e !== 'isap') for (const s of [-1, 1]) merona(g, cx + s * 80, 272, 26)
+  for (const s of [-1, 1]) {
+    const x = cx + s * 41, y = 226
+    if (e === 'teriak') { garis(9, [x + s * 23, y - 15], [x - s * 14, y + 1], [x + s * 23, y + 17]); garis(10, [x - s * 20, y - 24], [x + s * 4, y - 40, x + s * 28, y - 45]) }
+    if (e === 'nangis') { garis(9, [x - 24, y + 2], [x, y + 26, x + 24, y + 2]); garis(5, [x + s * 23, y + 5], [x + s * 32, y + 1]); garis(9, [x - s * 20, y - 42], [x + s * 2, y - 36, x + s * 25, y - 20]) }
+    if (e === 'jerit') { bola(x, y, 31, 38, -s * 2, 2, 9); garis(8, [x - s * 16, y - 55], [x + s * 4, y - 61, x + s * 26, y - 46]) }
+    if (e === 'isap') { bola(x, y, 28, 35, -s * 9, 13, 17); g.save(); g.beginPath(); g.ellipse(x, y, 30.5, 37.5, 0, 0, P * 2); g.clip(); g.fillStyle = o.skin; g.fillRect(x - 34, y - 44, 68, 32); g.restore(); garis(7, [x - 28, y - 12], [x, y - 18, x + 28, y - 12]); garis(8, [x - s * 14, y - 44], [x + s * 6, y - 54, x + s * 26, y - 42]) }
+    if (e === 'kembung') { bola(x, y - 6, 29, 34, 0, 2, 14); garis(9, [x - s * 20, y - 38], [x + s * 4, y - 50, x + s * 27, y - 52]) }
+  }
+  if (e === 'ejek') {   // satu mata mengecil, satu alis naik
+    garis(10, [cx - 68, 232], [cx - 41, 202, cx - 14, 232]); garis(9, [cx - 64, 190], [cx - 42, 184, cx - 18, 197])
+    bola(cx + 41, 226, 29, 35, -5, 5, 16); g.save(); g.beginPath(); g.ellipse(cx + 41, 226, 31.5, 37.5, 0, 0, P * 2); g.clip(); g.fillStyle = o.skin; g.fillRect(cx, 180, 80, 34); g.restore(); garis(7, [cx + 13, 214], [cx + 41, 207, cx + 69, 214]); garis(9, [cx + 20, 172], [cx + 42, 156, cx + 66, 172])
+  }
+  const mulut = (bentuk, gigi, lidah) => {
+    g.save(); bentuk(); g.clip(); g.fillStyle = '#4A1612'; g.fillRect(cx - 100, 240, 200, 180); g.fillStyle = '#E8615A'; g.beginPath(); g.ellipse(cx - lidah[1] * 0.45, lidah[0], lidah[1] * 0.62, lidah[2], 0, 0, P * 2); g.ellipse(cx + lidah[1] * 0.45, lidah[0], lidah[1] * 0.62, lidah[2], 0, 0, P * 2); g.fill()
+    if (gigi) { g.fillStyle = '#fff'; g.beginPath(); g.moveTo(cx - 90, gigi - 40); g.lineTo(cx + 90, gigi - 40); g.lineTo(cx + 80, gigi - 5); g.quadraticCurveTo(cx, gigi + 9, cx - 80, gigi - 5); g.closePath(); g.fill(); ompong(g, cx - 15, gigi - 40, 46) }
+    g.restore(); g.strokeStyle = INK; g.lineWidth = 6; bentuk(); g.stroke()
+  }
+  const anakLidah = (y, h) => { g.strokeStyle = '#C94A48'; g.lineWidth = 9; g.beginPath(); g.moveTo(cx, y); g.lineTo(cx, y + h); g.stroke() }
+  if (e === 'teriak') { mulut(() => { g.beginPath(); g.moveTo(cx - 60, 274); g.quadraticCurveTo(cx, 250, cx + 60, 274); g.bezierCurveTo(cx + 78, 352, cx + 46, 396, cx, 396); g.bezierCurveTo(cx - 46, 396, cx - 78, 352, cx - 60, 274); g.closePath() }, 288, [388, 34, 30]); anakLidah(300, 14) }
+  if (e === 'nangis') { mulut(() => { g.beginPath(); g.moveTo(cx - 44, 278); g.quadraticCurveTo(cx, 262, cx + 44, 278); g.quadraticCurveTo(cx + 70, 318, cx + 74, 350); g.quadraticCurveTo(cx + 52, 366, cx + 36, 354); g.quadraticCurveTo(cx + 18, 342, cx, 354); g.quadraticCurveTo(cx - 18, 366, cx - 36, 354); g.quadraticCurveTo(cx - 56, 344, cx - 74, 350); g.quadraticCurveTo(cx - 70, 318, cx - 44, 278); g.closePath() }, 288, [350, 32, 22]) }
+  if (e === 'jerit') { mulut(() => { g.beginPath(); g.ellipse(cx, 326, 44, 56, 0, 0, P * 2); g.closePath() }, 288, [376, 26, 24]); anakLidah(296, 14) }
+  if (e === 'isap') { g.beginPath(); g.ellipse(cx, 298, 15, 13, 0, 0, P * 2); g.fillStyle = '#C9675C'; g.fill(); g.strokeStyle = INK; g.lineWidth = 5; g.stroke(); g.beginPath(); g.arc(cx, 298, 6, 0, P * 2); g.fillStyle = '#4A1612'; g.fill(); for (const s of [-1, 1]) garis(4.5, [cx + s * 50, 272], [cx + s * 36, 292, cx + s * 46, 316]) }
+  if (e === 'kembung') { for (const s of [-1, 1]) { const x = cx + s * 58, c = g.createRadialGradient(x - 8, 278, 3, x, 292, 36); c.addColorStop(0, 'rgba(255,224,196,.85)'); c.addColorStop(1, 'rgba(236,110,110,.35)'); g.fillStyle = c; g.beginPath(); g.arc(x, 292, 34, 0, P * 2); g.fill(); g.strokeStyle = INK; g.lineWidth = 5.5; g.beginPath(); g.arc(x, 292, 34, s > 0 ? -1.1 : P - 1.9, s > 0 ? 1.9 : P + 1.1); g.stroke() } garis(7, [cx - 13, 300], [cx, 291, cx + 13, 300]); garis(4, [cx - 8, 310], [cx, 306, cx + 8, 310]) }
+  if (e === 'ejek') mulut(() => { g.beginPath(); g.moveTo(cx - 62, 272); g.quadraticCurveTo(cx, 296, cx + 66, 264); g.bezierCurveTo(cx + 56, 346, cx - 50, 350, cx - 62, 272); g.closePath() }, 292, [338, 30, 22])
+  g.restore()
+}
+
 export function headTex(o, e, kali = o.muka ? 2 : 1) {   // wajah berdetail digambar dua kali lebih rapat
   return canvasTex(1024 * kali, 512 * kali, (g, w, h) => {
     g.scale(kali, kali); w /= kali; h /= kali
@@ -973,8 +1102,10 @@ export function headTex(o, e, kali = o.muka ? 2 : 1) {   // wajah berdetail diga
       g.fillRect(x, 0, 1.5, (o.hair.f + (o.hair.b - o.hair.f) * s2) * h)
     }
     const cx = 0.25 * w, ey = h * 0.47
+    if (o.poni) for (const [x, a, b] of [[-118, 26, 204], [-92, 22, 196], [-66, 20, 186], [104, 24, 196]]) { g.beginPath(); g.moveTo(cx + x - a, 130); g.quadraticCurveTo(cx + x - a * 0.4, b - 14, cx + x + a * 0.35, b); g.quadraticCurveTo(cx + x + a * 0.7, b - 26, cx + x + a, 130); g.closePath(); g.fill() }
     if (o.muka) {
       if (e === 'kunyah') return wajahKunyah(g, cx, o)
+      if (WAJAH_BOKEM.includes(e)) return wajahBocil(g, cx, o, e)
       if (['senang', 'sedih', 'takut', 'ngotot', 'tidur', 'nikmat'].includes(e)) return wajahEkspresi(g, cx, o, e)
       LIRIK = e === 'lirik-kiri' ? 9 : e === 'lirik-kanan' ? -9 : 0; o.muka(g, cx, o); LIRIK = 0; return
     }
@@ -1005,7 +1136,7 @@ export function buildChar(o, mat, { rangka = false, wajahKali } = {}) {
   }
   const bodyMap = canvasTex(o.res || 1024, o.res || 1024, (g, w, h) => { g.fillStyle = o.col; g.fillRect(0, 0, w, h); o.pat(g, w, h) }), headMap = headTex(o, undefined, wajahKali)
   add(new THREE.LatheGeometry(prof, 96, P), { map: bodyMap })
-  bagian('kepala'); const kepala = add(new THREE.SphereGeometry(HR, 64, 48), { map: headMap }, 0, HY, 0)
+  bagian('kepala'); const kepala = add(o.kepala?.() ?? new THREE.SphereGeometry(HR, 64, 48), { map: headMap }, 0, o.kepalaY ?? HY, 0)
   if (!o.lenganSendiri) for (const s of [-1, 1]) {
     bagian(s < 0 ? 'lenganKanan' : 'lenganKiri', new THREE.Vector3(s * 0.252, 0.814, 0)); SENDI[s < 0 ? 'barangKanan' : 'barangKiri'] = new THREE.Vector3(s * 0.355, 0.545, 0)
     add(new THREE.CapsuleGeometry(0.065, 0.24, 8, 24), o.col, s * 0.29, 0.7, 0, [0, 0, s * 0.32])

@@ -1,11 +1,11 @@
 // HP pemain: gabung, pilih karakter, lalu menjawab pertanyaan server. Isi kartu hanya tampil di sini.
 // Angka dadu, waktu, dan hasil selalu dari server; halaman ini hanya menampilkan dan mengirim pilihan.
 import { sambung as sambungRuang, simpanan, kunciUntuk, salinTautan, tetapMenyala, penjagaVersi } from '/sambungan.js'
-import { KARAKTER, WARNA, DETIK, LANDMARK, GAME, NAMA_DUEL, aman, badan, berkilau, cerita, gambar, inisial, kartu, KARTU, kartuHTML, muka, mukaKartu, punggung, sinyal } from '/ular-tangga/data.js'
+import { KARAKTER, WARNA, DETIK, aturKartu, LANDMARK, GAME, NAMA_DUEL, aman, badan, berkilau, cerita, gambar, inisial, kartu, KARTU, kartuHTML, muka, mukaKartu, posisi, punggung, sinyal } from '/ular-tangga/data.js'
 import { gambarKoin, gambarUlar } from '/ular-tangga/koin.js'
 import { benda } from '/ular-tangga/duel.js'
 import { jam as waktu, kini, nanti } from '/jam.js'
-import { MEDALI, gambarMedali, statistik } from '/medali.js'
+import { MEDALI, gambarMedali } from '/medali.js'
 
 const segarkan = penjagaVersi('/hp.js', '/hp.css', '/ular-tangga/data.js', '/ular-tangga/layar.css', '/ular-tangga/kartu.css')
 const $ = i => document.getElementById(i), isi = $('isi'), diam = matchMedia('(prefers-reduced-motion: reduce)').matches, TANPA_SENTUH = !matchMedia('(pointer: coarse)').matches
@@ -28,7 +28,7 @@ function ukur() {
 const koin = Object.fromEntries(['sawah', 'tangga'].map(j => { const c = document.createElement('canvas'); c.width = c.height = 96; gambarKoin(c.getContext('2d'), 96, j); return [j, c.toDataURL()] }))
 const ikon = ([j, v]) => j === 'muka' ? muka(v, orang(v).karakter, 42) : `<img alt="" width="42" height="42" src="${j === 'ular' ? koin.sawah : j === 'tangga' ? koin.tangga : j === 'punggung' ? gambar('punggung') : j === 'landmark' ? `./aset/landmark/${LANDMARK[v][1]}.webp` : gambar(v)}">`
 const tangan = Object.fromEntries(['kertas', 'gunting', 'batu'].map(id => { const c = document.createElement('canvas'); c.width = c.height = 168; benda(c.getContext('2d'), id, 84, 84, 1.12); return [id, c.toDataURL()] }))
-const kepala = (status, i = aku()) => { const o = orang(i), w = giliranku(); return `<div class="kepala-hp">${o.karakter === null ? inisial(i, o.nama, 52) : muka(i, o.karakter, 52)}<div><b>${aman(o.nama)}</b><span>${status}</span></div>${w ? `<div class="waktu-hp" role="timer" style="--c:${WARNA[i][0]};--sisa:100%"><i></i><em></em></div>` : ''}</div>` }
+const kepala = (status, i = aku()) => { const o = orang(i), w = giliranku(), n = K && R.status === 'main' ? posisi(K.s.pemain, i) : 0; return `<div class="kepala-hp">${o.karakter === null ? inisial(i, o.nama, 52) : muka(i, o.karakter, 52)}<div><div class="nama-hp"><b>${aman(o.nama)}</b>${n ? `<span class="tag emas">Posisi ${n}</span>` : ''}</div><span>${status}</span></div>${w ? `<div class="waktu-hp" role="timer" style="--c:${WARNA[i][0]};--sisa:100%"><i></i><em></em></div>` : ''}</div>` }
 const kartuBesar = (id, kecil, putar) => `<div class="mini-kartu${kecil ? ' kecil' : ''}">${kartuHTML(kartu(id), { putar })}</div>`
 // gambar kartu diambil sebelum permainan mulai, supaya kartu yang baru didapat langsung tampil
 const gambarSiap = [], muatKartu = () => { if (!gambarSiap.length) for (const src of [gambar('punggung'), ...KARTU.flatMap(c => [mukaKartu(c.id), mukaKartu(c.id, true)])]) gambarSiap.push(Object.assign(new Image(), { src })) }
@@ -138,7 +138,7 @@ const titikRonde = () => { const n = Math.max(3, K.tanya.dari, ronde.length + 1)
 const berdua = () => `<div class="lawan">${[duel.p, duel.q].map(i => `<div>${muka(i, orang(i).karakter, 84)}<b>${nama(i)}</b></div>`).join('<span class="judul" style="font-size:22px">lawan</span>')}</div>`
 const hitung = () => { const n = 3 - Math.floor((kini() - mulaiDuel) / 1000); return `${kepala('Duel')}<div class="tengah">${berdua()}<span class="besar"${n > 0 ? '' : ' style="font-size:84px"'}>${n > 0 ? n : 'Mulai'}</span><h1 style="font-size:30px;margin:0">${NAMA_DUEL[duel.jenis]}</h1><p>${{ kgb: 'Pilih satu di tiap ronde. Ada 3 ronde.', otak: `Jawab 3 soal hitungan. Poin untuk jawaban benar yang tercepat. ${R.mode === 'santai' ? 6 : 4} detik untuk tiap soal.`, cepat: 'Tekan tombol secepat mungkin, paling lama 10 detik.' }[duel.jenis]}</p></div>` }
 const tonton = () => `${kepala('Duel')}<div class="tengah">${berdua()}<h1>Tonton di layar utama</h1><p>${NAMA_DUEL[duel.jenis]}. Permainan lanjut setelah duel selesai.</p></div>`
-const satuLawan = ([x], kaki) => `${kepala('Kartu Intip')}<div class="diintip">${muka(x.p, orang(x.p).karakter, 60)}<h1>Kartu ${nama(x.p)}</h1></div><p class="tengahkan">Hanya kamu yang melihat ini, sampai giliranmu berikutnya.</p><div class="tengah">${x.kartu.length > 1 ? duaKartu(x.kartu) : x.kartu.length ? kartuBesar(x.kartu[0], true) : `<h1>Tidak memegang kartu</h1><p>Kartunya sudah terpakai atau hilang.</p>`}</div>${kaki}`
+const satuLawan = ([x], kaki) => `${kepala('Kartu Intip')}<div class="diintip">${muka(x.p, orang(x.p).karakter, 60)}<h1>Kartu ${nama(x.p)}</h1></div><p class="tengahkan">Hanya kamu yang melihat ini.</p><div class="tengah">${x.kartu.length > 1 ? duaKartu(x.kartu) : x.kartu.length ? kartuBesar(x.kartu[0], true) : `<h1>Tidak memegang kartu</h1><p>Kartunya sudah terpakai atau hilang.</p>`}</div>${kaki}`
 const lawanKartu = (kaki = '') => satuLawan(K.intip, kaki)
 /** Monas: enam petak di depan beserta isinya. Pilihan awalnya petak terjauh yang bukan kepala ular. */
 const LIHAT = { lawan: x => [['muka', x.q], `Duel<em>${nama(x.q)}</em>`], ular: x => [['ular'], `Turun ke ${x.ke}`], tangga: x => [['tangga'], `Naik ke ${x.ke}`], misteri: () => [['punggung'], 'Kartu Misteri'], landmark: x => [['landmark', x.landmark], 'Tanpa bonus'], kosong: () => [null, 'Kosong'] }
@@ -146,7 +146,12 @@ function monas(t) {
   lokal.n ??= Math.max(...t.pilihan.filter((_, i) => t.isi[i].apa !== 'ular'), 1)
   return `${kepala(LANDMARK[t.landmark][0])}<div class="tengah"><h1>Maju berapa petak?</h1><p>Hanya kamu yang melihat isi petaknya.</p><div class="opsi tiga lihat">${t.pilihan.map((n, i) => { const [g, teks] = LIHAT[t.isi[i].apa](t.isi[i]); return `<button type="button" class="${n === lokal.n ? 'aktif' : ''}" aria-pressed="${n === lokal.n}" data-a="n" data-v="${n}"><b>${n}</b>${g ? ikon(g) : '<i></i>'}<span>${teks}</span></button>` }).join('')}</div></div>${tombol(`Maju ${lokal.n} petak`, 'pilih')}`
 }
-const hasilDuel = k => { const m = k.mundur.find(x => x.p === aku()), l = k.mundur.find(x => x.p !== aku()); return `${kepala('Hasil duel')}<div class="juara"><b>${k.menang === null ? 'Seri' : k.menang === aku() ? 'Kamu menang' : 'Kamu kalah'}</b>${muka(aku(), orang(aku()).karakter, 120)}<p>${m ? `Kamu mundur ${m.dari - m.ke} petak, dari ${m.dari} ke ${m.ke}.` : `Kamu tetap di petak ${saya().petak}.`}</p></div>${l ? `<p class="dorong tengahkan">${nama(l.p)} mundur ke petak ${l.ke}.</p>` : ''}` }
+/** Hasil duel di HP kedua pemainnya, sejak pemenangnya diumumkan di layar utama. Tanpa kepala, supaya isinya tidak berubah dan animasinya tidak terulang di tengah jalan. */
+let hasil = null   // { k, mulai }
+const hasilTampil = () => !!hasil && kini() < hasil.mulai + (giliranku() && !bergerak ? 2500 : 4000)   // lebih singkat bila sudah ada pertanyaan untuk pemain ini
+function umumkanDuel(k) { duel = null; if (k.p !== aku() && k.q !== aku()) return; hasil = { k, mulai: kini() }; getar(k.menang === aku() ? [70, 60, 70, 60, 260] : 400); nanti(2500, tampil); nanti(4000, tampil) }
+const CONFETTI = Array.from({ length: 18 }, (_, i) => `<i style="--x:${(i * 37 + 5) % 100}%;--w:${WARNA[i % WARNA.length][0]};--j:${(i * 7 % 10) / 10}s;--r:${i * 71 % 360}deg"></i>`).join('')
+const hasilDuel = k => { const m = k.mundur.find(x => x.p === aku()), l = k.mundur.find(x => x.p !== aku()), apa = k.menang === null ? 'seri' : k.menang === aku() ? 'menang' : 'kalah'; return `<div class="tengah hasil-duel ${apa}" role="status"><h1>${{ seri: 'Seri', menang: 'Kamu menang', kalah: 'Kamu kalah' }[apa]}</h1><div class="panggung">${apa === 'menang' ? CONFETTI : ''}<img alt="" width="322" height="290" src="${badan(orang(aku()).karakter)}">${apa === 'kalah' ? '<span class="pusing"><i></i><i></i><i></i></span>' : ''}</div><p>${m ? `Kamu mundur ${m.dari - m.ke} petak, dari ${m.dari} ke ${m.ke}.` : `Kamu tetap di petak ${l.dari}.`}</p>${l ? `<p>${nama(l.p)} mundur ke petak ${l.ke}.</p>` : ''}</div>` }
 const tertahan = k => `${kepala('Giliran ' + nama(k.p))}<h1 class="tengahkan">${k.dengan === 'payung' ? 'Serangan ditahan' : 'Serangan dibalikkan'}</h1><div class="tengah atas-rapat">${kartuBesar(k.dengan)}</div><p class="tengahkan">${nama(k.p)} memakai ${kartu(k.kartu).nama} kepadamu. ${kartu(k.dengan).nama} ${k.dengan === 'payung' ? 'menahannya' : 'membalikkannya'}, jadi kamu tidak terkena.</p>`
 const kartuDapat = () => `${kepala('Kartu Misteri')}<h1 class="tengahkan">Kartu tersimpan</h1><div class="tengah atas-rapat">${kartuBesar(dapat, false, true)}</div><p class="tengahkan">${dapat === 'penawar' ? 'Terpakai otomatis saat digigit ular' : 'Terpakai otomatis saat diserang'}. Hanya kamu yang melihat kartu ini.</p>`
 /** Kartu yang dipakai siapa pun, lalu akibatnya. Tampil di semua HP selama lima detik sejak kabar terakhir, dan selama animasinya belum selesai. */
@@ -164,10 +169,9 @@ function menunggu() {
   if (!saya().petak) return antre(); if (tertutup && !bergerak) return bonusTutup(cerita(tertutup, N))
   return `${kepala(`${S}. Kamu di petak ${saya().petak}`)}${pita}${petaHTML()}<span class="label">Kartumu</span>${K.kartu.length ? `<div class="gulir">${K.kartu.map(barisKartu).join('')}</div>` : '<div class="kartu-kosong" style="margin:0"><b>Belum ada kartu</b>Injak Kartu Misteri di papan untuk mendapat kartu.</div>'}`
 }
-let bukaStat = false
-const medali = p => (K.s.medali?.[p] ?? []).slice(0, 3)
-const medaliku = () => { const L = medali(aku()); return L.length ? `<div class="medaliku">${L.map(m => `<div>${gambarMedali(m)}<b>${MEDALI[m].nama}</b><span>${MEDALI[m].jasa(K.s.stat[aku()][m])}</span></div>`).join('')}</div>` : '' }
-const selesai = () => { const u = K.s.urutan, i = u.indexOf(aku()), P = p => K.s.pemain[p].petak ? `Petak ${K.s.pemain[p].petak}` : 'Di luar papan'; return `${kepala(akuKetua() ? 'Kamu ketua' : 'Permainan selesai')}<div class="juara kecil"><b>Juara ${i + 1}</b>${muka(aku(), orang(aku()).karakter, 120)}<p>${saya().petak ? `Kamu sampai di petak ${saya().petak}.` : 'Kamu belum sempat masuk papan.'}</p></div><div class="gulir akhir-hp">${medaliku()}<div class="urut">${u.map((p, n) => `<div class="${p === aku() ? 'saya' : ''}"><i>${n + 1}</i>${inisial(p, orang(p).nama, 30)}<b class="judul" style="font-size:17px">${nama(p)}</b>${p === aku() ? '' : `<span class="medali-kecil">${medali(p).map(m => `<span role="img" aria-label="Medali ${MEDALI[m].nama}">${gambarMedali(m)}</span>`).join('')}</span>`}<em>${P(p)}</em></div>`).join('')}</div>${K.s.stat ? `<button class="tombol kedua buka-stat" type="button" data-a="stat" aria-expanded="${bukaStat}">${bukaStat ? 'Tutup statistik' : 'Statistik permainan'}</button>${bukaStat ? statistik(K.s, R.orang, R.lama, aku()) : ''}` : ''}</div>${!akuKetua() ? '<p class="dorong tengahkan">Menunggu ketua memilih: main lagi atau kembali ke lobi.</p>' : `<div class="dorong">${tombol('Main lagi', 'lagi', 'emas')}${tombol('Kembali ke lobi', 'lobi', 'kedua')}</div>`}` }
+const medaliku = () => { const L = (K.s.medali?.[aku()] ?? []).slice(0, 3); return L.length ? `<div class="medaliku">${L.map(m => `<div>${gambarMedali(m)}<b>${MEDALI[m].nama}</b><span>${MEDALI[m].jasa(K.s.stat[aku()][m])}</span></div>`).join('')}</div>` : '' }
+/** Hanya hasil dan medali pemilik HP; peringkat dan statistik semua pemain ada di layar utama. */
+const selesai = () => `${kepala(akuKetua() ? 'Kamu ketua' : 'Permainan selesai')}<div class="tengah akhir-hp"><img alt="" width="266" height="240" src="${badan(orang(aku()).karakter)}"><h1>Juara ${K.s.urutan.indexOf(aku()) + 1}</h1><p>${saya().petak ? `Kamu sampai di petak ${saya().petak}.` : 'Kamu belum sempat masuk papan.'}</p>${medaliku()}</div>${!akuKetua() ? '<p class="dorong tengahkan">Menunggu ketua memilih: main lagi atau kembali ke lobi.</p>' : `<div class="dorong">${tombol('Main lagi', 'lagi', 'emas')}${tombol('Kembali ke lobi', 'lobi', 'kedua')}</div>`}`
 const pindah = () => `<div class="tengah"><h1>Dibuka di tempat lain</h1><p>Kamu sudah bermain dari halaman lain dengan HP yang sama.</p></div>${tombol('Main dari sini', 'ulang', 'emas')}`
 
 // ---------- jeda dan hitungan mundur ----------
@@ -180,6 +184,7 @@ function pilihLayar() {
   if (terpindah) return pindah(); if (!kode) return layarKode(); if (keluar) return sudahKeluar(); if (!R) return menyambung()
   if (aku() < 0) return R.status === 'lobi' ? gabung() : terlambat(); if (R.status === 'lobi') return akuKetua() ? lobiKetua() : tunggu(); if (R.status === 'karakter') return karakter()
   if (R.jeda) return dijeda(); if (waktu.sisa) return hitungan('Bersiap', waktu.sisa, 'Permainan dilanjutkan'); if (mundur > kini()) return hitungan('Bersiap', mundur - kini(), 'Permainan dimulai')
+  if (hasilTampil()) return hasilDuel(hasil.k)
   if (sinkron?.tahap) return menyamakan(); if (sinkron?.ringkas && K && !giliranku()) return selamaPergi()
   if (duel && mulaiDuel) return [duel.p, duel.q].includes(aku()) ? hitung() : tonton()
   if (!K) return persen < 100 ? memuat() : antre(); if (R.status === 'selesai' && K.s.urutan) return selesai();
@@ -187,10 +192,10 @@ function pilihLayar() {
   if (dapat) return kartuDapat(); if (bergerak && K.intip && (!sorotan || (sorotan.k.p === aku() && sorotan.k.kartu === 'intip'))) return lawanKartu(); if (sorotan) return sorot()
   if (duel && (bergerak || GAME.includes(t?.jenis))) return tonton()
   if (bergerak) return saya().tidur ? tidur() : menunggu()
-  const H = K.kejadian, h = H.findLast(k => k.j === 'duelSelesai' && (k.p === aku() || k.q === aku())), a = H.findLast(k => k.j === 'tahan' && k.q === aku()); if (h) return hasilDuel(h); if (a) return tertahan(a); if (K.intip) return lawanKartu(); if (saya().tidur) return tidur(); return menunggu()
+  const a = K.kejadian.findLast(k => k.j === 'tahan' && k.q === aku()); if (a) return tertahan(a); if (saya().tidur) return tidur(); return menunggu()
 }
 /** Layar dadu dipakai bila sistem meminta kocokan, atau dadunya sedang bergulir. */
-const butuhDadu = () => !waktu.beku && !sinkron?.tahap && !keluar && (D.sibuk || (!!giliranku() && !bergerak && R.status === 'main' && (K.tanya.jenis === 'kocok' || (K.tanya.jenis === 'giliran' && (lokal.dadu || !K.tanya.kartu.some(k => k.bisa))))))
+const butuhDadu = () => !waktu.beku && !hasilTampil() && !sinkron?.tahap && !keluar && (D.sibuk || (!!giliranku() && !bergerak && R.status === 'main' && (K.tanya.jenis === 'kocok' || (K.tanya.jenis === 'giliran' && (lokal.dadu || !K.tanya.kartu.some(k => k.bisa))))))
 /** Selama tombol masih ditekan, tombolnya tidak diganti: peramban membuang klik bila tombolnya berubah di antara menekan dan melepas. Pertanyaan baru tetap langsung tampil, supaya jawaban lama tidak terkirim untuk pertanyaan berikutnya. */
 let ditekan = null; const kiniTampil = () => `${R?.status} ${K?.no} ${K?.tanya?.jenis} ${bergerak}`
 isi.addEventListener('pointerdown', () => { ditekan = kiniTampil() }); for (const e of ['pointerup', 'pointercancel', 'blur']) addEventListener(e, () => { if (ditekan !== null) setTimeout(() => { ditekan = null; tampil() }) })
@@ -265,7 +270,7 @@ isi.addEventListener('click', e => {
     , lihat() { pilihKar = +v; tampil() }, karakter: () => { izinSensor(); kon.kirim({ t: 'karakter', n: pilihKar }) }
     , dadu() { lokal.dadu = true; tampil() }, kartu() { const k = K.tanya.kartu[+v]; if (k.sasaran.length) { lokal.kartu = +v; tampil() } else jawab({ a: 'kartu', i: k.i }) }
     , sasaran() { lokal.sasaran = v; tampil() }, batal() { lokal.kartu = undefined; tampil() }, serang() { jawab(K.tanya.jenis === 'sasaran' ? { a: 'sasaran', ...sasaranLokal() } : { a: 'kartu', i: K.tanya.kartu[lokal.kartu].i, ...sasaranLokal() }) }
-    , stat: () => { bukaStat = !bukaStat; tampil() }, pakai: () => jawab({ a: 'pakai' }), simpan: () => jawab({ a: 'simpan' }), ganti: () => jawab({ a: 'ganti', i: +v }), buang: () => jawab({ a: 'buang' }), selesai: () => jawab({ a: 'selesai' }), tahan: () => jawab({ a: 'tahan', id: v }), n() { lokal.n = +v; tampil() }, pilih: () => jawab({ a: 'pilih', n: lokal.n }), kgb: () => jawab({ a: 'kgb', t: v }), otak: () => jawab({ a: 'otak', i: +v, ms: Math.round(kini() - K.mulai) })
+    , pakai: () => jawab({ a: 'pakai' }), simpan: () => jawab({ a: 'simpan' }), ganti: () => jawab({ a: 'ganti', i: +v }), buang: () => jawab({ a: 'buang' }), selesai: () => { K.intip = sorotan = null; jawab({ a: 'selesai' }) }, tahan: () => jawab({ a: 'tahan', id: v }), n() { lokal.n = +v; tampil() }, pilih: () => jawab({ a: 'pilih', n: lokal.n }), kgb: () => jawab({ a: 'kgb', t: v }), otak: () => jawab({ a: 'otak', i: +v, ms: Math.round(kini() - K.mulai) })
   }; if (AKSI[a]) AKSI[a](); else kon.kirim({ t: a })
 })
 isi.addEventListener('submit', async e => {
@@ -279,29 +284,31 @@ const KETUK3 = [80, 920, 80, 920, 80]
 /** Dadu yang sedang dikocok saat jeda dilepas tanpa dilempar, dan getaran duel dihentikan. */
 function bekukan() { getar(0); $('hp').classList.remove('getar'); if (D.fase === 'kocok') { D.fase = 'siap'; D.no = -1; D.tahan = null; $('dadu').classList.remove('goyang'); $('kocok').classList.remove('tekan-kini') } for (const d of ['apa-tenaga', 'tanya-keluar']) if ($(d).open) $(d).close() }
 function lepas() { tampil() }
+/** Selesai membaca kartu Intip, juga bila waktunya habis: HP langsung kembali ke tampilan biasa. */
+const tutupIntip = m => { if (K?.tanya?.jenis === 'intip' && K.tanya.pemain.includes(aku()) && !m.intip) sorotan = null }
 function pesan(m) {
   if (m.t === 'tutup') { if (m.sebab === 'pindah') terpindah = true; else { hapusSesi(); salah = `Ruang ${kode} tidak ditemukan. Periksa kodenya.`; kode = null; R = null; history.replaceState(null, '', '/gabung') } return tampil() }
   if (m.t === 'susul') return terimaSusul(m)
-  if (m.t === 'ruang') { const lama = R?.status, tadi = waktu.beku; R = m; if (m.status !== 'lobi') muatKartu(); waktu.atur(m.jeda, m.hitung, lepas); if (waktu.beku && !tadi) bekukan(); if (perluSinkron) { perluSinkron = false; mulaiSinkron() } if (m.status !== lama) { salah = ''; bukaStat = false; if (lama && (m.status === 'karakter' || m.status === 'lobi')) segarkan(); if (m.status === 'karakter' || m.status === 'lobi') { pilihKar = null; K = null } if (m.status === 'main') { K = null; persen = 0; bergerak = false; D.muat() } duel = null; mulaiDuel = 0; dapat = tertutup = sorotan = null } if (aku() < 0) { if (lama && sesi?.kode === kode) hapusSesi() } else simpanSesi(); return tampil() }
+  if (m.t === 'ruang') { const lama = R?.status, tadi = waktu.beku; R = m; aturKartu(m.mode); if (m.status !== 'lobi') muatKartu(); waktu.atur(m.jeda, m.hitung, lepas); if (waktu.beku && !tadi) bekukan(); if (perluSinkron) { perluSinkron = false; mulaiSinkron() } if (m.status !== lama) { salah = ''; if (lama && (m.status === 'karakter' || m.status === 'lobi')) segarkan(); if (m.status === 'karakter' || m.status === 'lobi') { pilihKar = null; K = null } if (m.status === 'main') { K = null; persen = 0; bergerak = false; D.muat() } duel = hasil = null; mulaiDuel = 0; dapat = tertutup = sorotan = null } if (aku() < 0) { if (lama && sesi?.kode === kode) hapusSesi() } else simpanSesi(); return tampil() }
   if (m.t === 'tolak') { salah = aman(m.sebab); return tampil() }
   if (m.t === 'muat') { persen = m.p; if (!K) tampil(); return }
   if (m.t === 'dapat') { dapat = m.kartu; getar(80); nanti(4000, () => { dapat = null; tampil() }); return tampil() }
   if (m.t === 'sorot') {
-    if (!K) return; const { k } = m, mulai = k.j === 'pakai' || k.j === 'bencana' && !(sorotan?.k.j === 'bencana')
+    if (!K) return; if (m.k.j === 'duelSelesai') { umumkanDuel(m.k); return tampil() } const { k } = m, mulai = k.j === 'pakai' || k.j === 'bencana' && !(sorotan?.k.j === 'bencana')
     if (mulai) sorotan = { k, hasil: k.j === 'bencana' && !m.awal ? k : null, baru: k.j === 'bencana' }; else if (sorotan) sorotan = { ...sorotan, hasil: k }; else return
     if (k.kena?.some(x => x.p === aku()) || k.tidur?.includes(aku()) || k.q === aku()) getar(80)
     const ini = sorotan; nanti(5000, () => { if (sorotan !== ini) return; ini.usang = true; if (!bergerak || ini.hasil) { sorotan = null; tampil() } }); return tampil()
   }
   if (m.t === 'terbuka') { if (K && !K.s.terbuka.includes(m.n)) { K.s.terbuka.push(m.n); gambarPeta() } return }
   if (m.t === 'mundur') { mundur = kini() + 3000; getar(KETUK3); return tampil() }
-  if (m.t === 'putar') { bergerak = true; if (m.intip && K) K.intip = m.intip; if (m.tampil) persen = 100; mulaiDuel = 0; $('hp').classList.remove('getar'); const d = m.dadu?.at(-1); if (d && K) return void D.hasil(d, m.hangus); if (D.fase === 'kocok') { D.fase = 'siap'; $('dadu').classList.remove('goyang') } return tampil() }
+  if (m.t === 'putar') { bergerak = true; tutupIntip(m); if (K) K.intip = m.intip ?? null; if (m.tampil) persen = 100; mulaiDuel = 0; $('hp').classList.remove('getar'); const d = m.dadu?.at(-1); if (d && K) return void D.hasil(d, m.hangus); if (D.fase === 'kocok') { D.fase = 'siap'; $('dadu').classList.remove('goyang') } return tampil() }
   if (m.t === 'duel') { duel = m.duel; ronde = []; mulaiDuel = kini(); detak.n = 0; if ([duel.p, duel.q].includes(aku())) { getar([200, 100, 200, 100, 200, 100, 200, 100, 200, 100, 200, 100, 200, 100, 200, 100, 200, 100, 200]); $('hp').classList.add('getar') } return tampil() }
   if (m.t === 'meter') { const i = $('dorong'); if (i && K?.tanya) i.style.width = (K.tanya.pemain[0] === aku() ? m.dorong : 100 - m.dorong) + '%'; return }
   if (m.t !== 'keadaan') return; if (sinkron && K && m.no > K.no + 1) D.sibuk = false; if (D.sibuk && D.fase === 'lempar') { D.nanti = m; return }
-  bergerak = false; if (sorotan?.usang) sorotan = null; mulaiDuel = 0; $('hp').classList.remove('getar'); lokal = {}; ketukan = 0; K = { ...m, mulai: kini(), sampai: m.sisa === null ? 0 : kini() + m.sisa }
+  tutupIntip(m); bergerak = false; if (sorotan?.usang) sorotan = null; mulaiDuel = 0; $('hp').classList.remove('getar'); lokal = {}; ketukan = 0; K = { ...m, mulai: kini(), sampai: m.sisa === null ? 0 : kini() + m.sisa }
   for (const k of m.kejadian) {
     if (k.j === 'duel') { duel = k; ronde = [] } const u = duel ? [duel.p, duel.q].indexOf(aku()) : -1
-    if (k.j === 'rondeKgb' && u >= 0) ronde[k.ronde - 1] = k.menang === null ? null : k.menang === u; if (k.j === 'rondeOtak' && u >= 0) ronde[k.ronde - 1] = k.poin.some(Boolean) ? k.poin[u] : null; if (k.j === 'duelSelesai') duel = null
+    if (k.j === 'rondeKgb' && u >= 0) ronde[k.ronde - 1] = k.menang === null ? null : k.menang === u; if (k.j === 'rondeOtak' && u >= 0) ronde[k.ronde - 1] = k.poin.some(Boolean) ? k.poin[u] : null; if (k.j === 'duelSelesai' && duel) umumkanDuel(k)   // layar utama belum sempat mengabarkannya
     if (k.j === 'percuma' && k.p === aku()) getar(80)
     if (k.j === 'landmarkTutup' && k.p === aku()) { tertutup = k; getar(80); setTimeout(() => { if (tertutup === k) { tertutup = null; tampil() } }, 7000) }
   }

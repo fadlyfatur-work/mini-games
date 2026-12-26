@@ -35,22 +35,6 @@ button:focus-visible { outline: 4px solid var(--tinta); outline-offset: 3px }
 .dadu i { width: 36px; height: 36px; border-radius: 50%; background: #2A211B; place-self: center }
 .dadu.merah i { background: #D9302C }
 
-/* menu awal */
-.menu-kiri { position: absolute; left: 120px; top: 150px; width: 740px }
-.menu-kiri h2 { font-size: 132px; margin: 0 }
-.menu-kiri p { font-size: 34px; color: var(--tinta-2); margin: 28px 0 56px }
-.menu-kiri .tbl { width: 560px }
-.menu-kiri .tbl + .tbl { margin-top: 20px }
-.menu-kiri small { display: block; margin-top: 48px; font-size: 26px; color: var(--tinta-2); max-width: 600px }
-.rak { position: absolute; left: 960px; top: 110px; width: 840px }
-.ubin { border-radius: 28px; background: var(--krem); box-shadow: inset 0 -8px 0 var(--bibir), 0 0 0 5px var(--garis-tinta); overflow: hidden }
-.ubin img { width: 100%; height: 440px; object-fit: cover; display: block }
-.ubin .teks { padding: 24px 32px 34px }
-.ubin h3 { font-size: 54px; margin: 0 0 8px }
-.ubin p { margin: 0; color: var(--tinta-2) }
-.ubin-kecil { display: flex; gap: 20px; margin-top: 20px }
-.ubin-kecil > div { flex: 1; height: 190px; border-radius: 24px; background: var(--krem-2); border: 4px dashed var(--garis); padding: 26px 30px }
-.ubin-kecil h3 { font-size: 42px; margin: 0 0 14px; color: var(--tinta-2) }
 
 /* lobi */
 .kode { font: 400 112px/1 "Lilita One", sans-serif; letter-spacing: .06em; margin: 6px 0 22px }  /* jarak huruf: kode dibaca dari jauh, huruf tidak boleh menempel */
@@ -59,16 +43,10 @@ button:focus-visible { outline: 4px solid var(--tinta); outline-offset: 3px }
 .baris-pemain + .baris-pemain { border-top: 3px solid var(--krem-2) }
 .baris-pemain b { font: 400 40px/1 "Lilita One", sans-serif }
 .baris-pemain .kosong { width: 68px; height: 68px; border-radius: 50%; border: 4px dashed var(--garis) }
-.pilih-game { display: flex; gap: 22px }
-.pilih-game > div { flex: 1; border-radius: 22px; background: var(--krem-2); padding: 0 0 22px; overflow: hidden; border: 6px solid transparent }
-.pilih-game > div.dipilih { border-color: var(--emas); background: #FFF }
-.pilih-game img { width: 100%; height: 170px; object-fit: cover; display: block }
-.pilih-game .kosong-gambar { height: 170px; display: grid; place-items: center; color: var(--tinta-2) }
-.pilih-game h4 { font: 400 36px/1 "Lilita One", sans-serif; margin: 18px 22px 8px }
-.pilih-game span { margin: 0 22px; color: var(--tinta-2); font-size: 24px }
+.preview-mode { height: 286px; border-radius: 22px; border: 5px solid var(--tinta); overflow: hidden; background: var(--krem-2) }
+.preview-mode img { width: 100%; height: 100%; object-fit: cover; display: block }
+.preview-mode img[hidden] { display: none }
 .atur h4 { font: 400 32px/1 "Lilita One", sans-serif; margin: 20px 0 12px }
-.atur .pilih-game h4 { font-size: 34px; margin: 16px 20px 6px }
-.atur .pilih-game img, .atur .pilih-game .kosong-gambar { height: 130px }
 .segmen { display: flex; gap: 18px }
 .segmen > button { flex: 1; border-radius: 20px; border: 4px solid var(--garis); padding: 18px 22px 22px; font-size: 24px; color: var(--tinta-2) }
 .segmen > button b { display: block; font: 400 36px/1 "Lilita One", sans-serif; color: var(--tinta); margin-bottom: 8px }
@@ -95,7 +73,6 @@ button:focus-visible { outline: 4px solid var(--tinta); outline-offset: 3px }
 .rel .p b { display: block; font: 400 36px/1 "Lilita One", sans-serif }
 .rel .p span { color: var(--tinta-2); font-size: 24px }
 .rel .p .pk { margin-left: auto; width: 44px; height: 63px; border-radius: 7px; box-shadow: 0 0 0 3px var(--garis-tinta) }
-.rel .p .st { display: block; margin-top: 6px; font: 800 20px/1 Nunito, sans-serif; color: var(--tahan-tua) }
 .rel .p .tag { position: absolute; right: 16px; top: -16px; font-size: 20px }
 .giliran { left: 50%; top: 32px; transform: translateX(-50%); display: flex; align-items: center; gap: 24px; padding: 20px 26px 26px 22px }
 .giliran b { font: 400 54px/1 "Lilita One", sans-serif }
@@ -187,6 +164,7 @@ button:focus-visible { outline: 4px solid var(--tinta); outline-offset: 3px }
 .deret-inisial .inisial { width: 36px; height: 36px; font-size: 18px }
 .deret-inisial .kosong { width: 36px; height: 36px; border-radius: 50%; border: 3px dashed var(--garis) }
 .grid-hp { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px }
+.grid-hp > button:last-child:nth-child(3n + 1) { grid-column: 2 }   /* karakter ke-10 sendirian di baris terakhir */
 .grid-hp > button { border-radius: 14px; background: var(--krem); text-align: center; padding: 8px 4px 8px; border: 3px solid transparent; position: relative }
 .grid-hp img { width: 72px; height: 72px; border-radius: 50%; background: var(--krem-2); display: block; margin: 0 auto 4px; object-fit: cover }
 .grid-hp b { font: 400 14px/1.1 "Lilita One", sans-serif; display: block }
@@ -214,13 +192,6 @@ button:focus-visible { outline: 4px solid var(--tinta); outline-offset: 3px }
 .sasaran b { font: 400 19px/1 "Lilita One", sans-serif; display: block }
 .sasaran span { font-size: 13px; color: var(--tinta-2) }
 .sasaran .pk { margin-left: auto; width: 24px; height: 34px; border-radius: 4px }
-.juara { text-align: center; margin-top: 30px }
-.juara b { display: block; font: 400 54px/1 "Lilita One", sans-serif }
-.juara .muka { width: 120px; height: 120px; margin: 16px auto; border-width: 6px }
-.urut { margin-top: 10px }
-.urut div { display: flex; align-items: center; gap: 10px; padding: 8px 4px; border-top: 2px solid var(--krem-2); font-size: 15px }
-.urut div i { font: 400 20px/1 "Lilita One", sans-serif; font-style: normal; width: 22px }
-.urut div em { margin-left: auto; font-style: normal; color: var(--tinta-2) }
 
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important } }
 

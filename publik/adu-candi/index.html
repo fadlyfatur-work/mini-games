@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Adu Candi: layar utama</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=VT323&family=Press+Start+2P&display=swap">
+<link rel="stylesheet" href="/adu-candi/layar.css">
+<script type="module" src="/adu-candi/layar.js"></script>
+</head>
+<body>
+<p id="putus" role="status" hidden>Sambungan terputus, menyambung lagi.</p>
+<main id="panggung">
+<button type="button" id="suara" data-suara aria-label="Suara"><span>Suara</span></button>
+
+<section class="layar" id="mulai" aria-labelledby="judul-mulai" hidden>
+  <h1 id="judul-mulai">ADU CANDI</h1>
+  <p class="slogan">Susun candimu sebelum ayam berkokok</p>
+  <p class="tanya">SUDAH SIAP?</p>
+  <div class="baris"><button type="button" id="ya" class="utama">YA</button><button type="button" id="tidak">TIDAK</button></div>
+  <p class="pesan" id="ket-mulai" role="status"></p>
+  <div class="barisan" id="barisan"></div>
+  <div class="tanah"></div>
+</section>
+
+<section class="layar" id="lobi" aria-labelledby="judul-lobi" hidden>
+  <h1 id="judul-lobi">Ruang tunggu</h1>
+  <div class="gabung">
+    <div id="qr" role="img" aria-label="Kode QR untuk bergabung dari HP"></div>
+    <p>Pindai, atau buka <b id="alamat"></b></p>
+    <p>Kode ruang</p><p class="kode" id="kode"></p>
+  </div>
+  <div class="pemain-lobi"><ul id="daftar"></ul><p class="pesan" id="ket-lobi" role="status"></p></div>
+  <div class="kontrol">
+    <div class="baris" role="group" aria-label="Mode permainan"><button type="button" data-mode="santai">Mode Santai</button><button type="button" data-mode="gelut">Mode Gelut</button></div>
+    <p id="ket-mode"></p>
+    <div class="baris"><button type="button" id="tambah">Tambah bot</button><button type="button" id="mulai-main" class="mulai">Mulai</button></div>
+  </div>
+</section>
+
+<section class="layar" id="karakter" aria-labelledby="judul-karakter" hidden>
+  <h1 id="judul-karakter">Pilih ksatriamu di HP</h1>
+  <ul id="tokoh"></ul>
+  <ul id="siapa" aria-label="Kesiapan pemain"></ul>
+  <p id="paham-tv" role="status"></p>
+  <div class="kontrol"><button type="button" id="ke-lobi">Kembali ke ruang tunggu</button></div>
+</section>
+
+<section class="layar" id="arena" aria-label="Arena" hidden>
+  <h1 class="tersembunyi">Arena Adu Candi</h1>
+  <canvas id="langit" width="240" height="135" aria-hidden="true"></canvas>
+  <p id="waktu" role="timer" aria-label="Sisa waktu"></p>
+  <div id="papan-papan"></div>
+  <div id="hias"></div>
+  <canvas id="adegan" hidden></canvas>
+  <p id="spanduk" role="status" hidden></p>
+  <div id="hitung" hidden></div>
+  <div id="kendali"><button type="button" id="jeda">Jeda</button><button type="button" id="akhiri">Akhiri</button><button type="button" id="pemenang" class="utama" hidden>Lihat pemenang</button></div>
+  <div id="dijeda" hidden><h2>Permainan dijeda</h2><p id="ket-jeda" role="status"></p><button type="button" id="lanjutkan" class="utama">Lanjutkan</button></div>
+  <dialog id="tanya-akhiri" aria-labelledby="judul-akhiri" aria-describedby="ket-akhiri"><h2 id="judul-akhiri">Akhiri permainan?</h2><p id="ket-akhiri">Ronde ini dibuang dan semua kembali ke ruang tunggu.</p><div class="baris"><button type="button" id="ya-akhiri">Akhiri</button><button type="button" id="batal-akhiri" class="utama" autofocus>Lanjut main</button></div></dialog>
+</section>
+
+<section class="layar" id="hasil" aria-labelledby="judul-hasil" hidden>
+  <p class="kokok">Ayam berkokok!</p>
+  <h1 id="judul-hasil"></h1>
+  <ol id="peringkat"></ol>
+  <div class="kontrol"><p class="pesan" id="ket-hasil"></p><div class="baris"><button type="button" id="lagi" class="utama">Main lagi</button><button type="button" id="hasil-lobi">Ke ruang tunggu</button></div></div>
+</section>
+
+</main>
+<a id="ke-hp" href="/adu-candi/gabung">Ikut main dari HP ini</a>
+</body>
+</html>

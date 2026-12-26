@@ -1,15 +1,16 @@
 // Layar utama: menu, lobi, pilih karakter, papan 3D (di dalam iframe), dan podium. Semua keadaan datang dari server.
 import qrcode from '/vendor/qrcode.js'
 import { sambung, simpanan, kunciUntuk, salinTautan, tetapMenyala, penjagaVersi } from '/sambungan.js'
-import { KARAKTER, WARNA, DETIK, LANDMARK, aman, badan, cerita, gambar, inisial, muka, punggung, sinyal } from '/ular-tangga/data.js'
+import { KARAKTER, WARNA, DETIK, LANDMARK, aturKartu, aman, badan, cerita, gambar, inisial, muka, posisi, punggung, sinyal } from '/ular-tangga/data.js'
 import { gambarKoin } from '/ular-tangga/koin.js'
 import { MEDALI, gambarMedali, statistik } from '/medali.js'
 import { musik } from '/musik.js'
 import { bukaKamus } from '/kamus.js'
 import { efek } from '/efek.js'
 import { jam as waktu, kini } from '/jam.js'
+import { pasang as pasangBeranda, tampilkan as tampilBeranda, pilihan, GAME } from '/beranda.js'
 
-const segarkan = penjagaVersi('/utama.js', '/utama.css', '/efek.js', '/musik.js', '/kamus.js', '/ular-tangga/data.js')
+const segarkan = penjagaVersi('/utama.js', '/utama.css', '/beranda.js', '/beranda.css', '/efek.js', '/musik.js', '/kamus.js', '/ular-tangga/data.js')
 const $ = i => document.getElementById(i), layar = $('layar')
 const NONTON = location.pathname.startsWith('/nonton/')   // hanya melihat, walaupun dibuka di komputer pembuat ruang
 let kode = location.pathname.match(/^\/(?:layar|nonton)\/([A-Za-z]{4})$/)?.[1].toUpperCase() ?? null, kon = null, R = null
@@ -25,11 +26,6 @@ const ikon = ([j, v], s = 54) => j === 'muka' ? muka(v, R.orang[v].karakter, s) 
 
 // ---------- layar ----------
 let salah = ''
-const menu = () => `<div class="menu-kiri"><h1 class="judul" style="font-size:132px;margin:0">Game Keluarga</h1><p>Satu layar untuk semua. Setiap pemain ikut dari HP masing-masing, 2 sampai 5 pemain. Kurang orang? Tambahkan bot.</p>
-  <button class="tbl emas" type="button" data-a="buat">Buat ruang main</button><button class="tbl garis" type="button" data-a="cara">Cara ikut dari HP</button><p class="salah" role="alert">${salah}</p>
-  <button class="teks" type="button" data-a="lain">Tampilkan ruang yang sudah ada</button></div>
-  <div class="rak"><div class="ubin"><img alt="Papan Ular Tangga Nusantara" width="840" height="440" src="png/sampul.webp" fetchpriority="high"><div class="teks"><h2 class="judul" style="font-size:54px;margin:0 0 8px">Ular Tangga Nusantara</h2><p>2 sampai 5 pemain, mode santai dan gelut</p></div></div>
-  <div class="ubin-kecil"><div><h3 class="judul">Tetris</h3><span class="tag">Segera hadir</span></div><div><h3 class="judul">Bomberman</h3><span class="tag">Segera hadir</span></div></div></div>`
 const alamatGabung = () => `${location.origin}/gabung/${kode}`
 let qr = ''; const gambarQR = () => { if (!qr) { const q = qrcode(0, 'M'); q.addData(alamatGabung()); q.make(); qr = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }) } return qr }
 const sinyalOrang = o => sinyal(o.ada ? o.sinyal : 0, o.ada ? '' : o.keluar ? 'Keluar' : 'Terputus')
@@ -39,8 +35,8 @@ const lobi = () => `<div class="panel ruang-tv" style="left:48px;top:48px;bottom
   <div style="display:flex;gap:26px;align-items:center"><div class="qr" role="img" aria-label="Kode QR untuk bergabung">${gambarQR()}</div><div class="ajak"><p>Pindai, atau masukkan kode di <b>${location.host}<wbr>/gabung</b></p>${salin('gabung', 'Salin tautan main')}${salin('nonton', 'Salin tautan nonton')}</div></div>
   <h2 class="judul" style="font-size:36px;margin:22px 0 2px">Pemain <span style="color:var(--tinta-2)">${R.orang.length} dari 5</span></h2>
   ${R.orang.map((o, i) => `<div class="baris-pemain">${inisial(i, o.nama, 60)}<b>${aman(o.nama)}</b>${i === R.ketua ? '<span class="tag emas">Ketua</span>' : ''}${!o.bot ? sinyalOrang(o) : R.tuan ? `<button type="button" class="kecil" data-a="hapusBot" data-v="${aman(o.nama)}" aria-label="Keluarkan ${aman(o.nama)}">Keluarkan</button>` : ''}</div>`).join('')}${R.orang.length < 5 ? '<div class="baris-pemain"><div class="kosong"></div><span style="color:var(--tinta-2)">Menunggu pemain</span>' + (R.tuan && R.orang.filter(o => o.bot).length < 4 ? '<button type="button" class="kecil" data-a="tambahBot">Tambah bot</button>' : '') + '</div>' : ''}</div>
-  <div class="panel atur" style="left:690px;right:48px;top:48px"><h2 class="judul" style="font-size:40px;margin:0 0 20px">Pilih game</h2>
-  <div class="pilih-game"><div class="dipilih"><img alt="" width="360" height="190" src="png/sampul.webp"><h4>Ular Tangga Nusantara</h4><span>2 sampai 5 pemain</span></div>${['Tetris', 'Bomberman'].map(n => `<div><div class="kosong-gambar"><span class="tag">Segera hadir</span></div><h4 style="color:var(--tinta-2)">${n}</h4></div>`).join('')}</div>
+  <div class="panel atur" style="left:690px;right:48px;top:48px"><h2 class="judul" style="font-size:40px;margin:0 0 6px">Ular Tangga Nusantara</h2><p style="margin:0 0 18px;font-size:24px;color:var(--tinta-2)">2 sampai 5 pemain</p>
+  <div class="preview-mode">${[['santai', 'Santai: taman terang, 100 petak'], ['gelut', 'Gelut: hutan gelap, 150 petak']].map(([id, k]) => `<img alt="Papan mode ${k}" width="1665" height="417" src="png/mode-${id}.webp"${R.mode === id ? '' : ' hidden'}>`).join('')}</div>
   <h4>Mode</h4><div class="segmen">${[['santai', 'Santai', 'Main ular tangga buat seru-seruan aja', 100], ['gelut', 'Gelut', 'Baku hantam kita disini!', 150]].map(([id, n, t, p]) => `<button type="button" class="${R.mode === id ? 'aktif' : ''}" aria-pressed="${R.mode === id}" data-a="mode" data-v="${id}"${mati()}><b>${n}</b>${t} <span style="white-space:nowrap">(${p} petak)</span></button>`).join('')}</div>
   <h4>Lama satu giliran</h4><div>${DETIK[R.mode].map(d => `<button type="button" class="chip${R.detik === d ? ' aktif' : ''}" aria-pressed="${R.detik === d}" data-a="detik" data-v="${d}"${mati()}>${d} detik</button>`).join('')}</div>
   <button type="button" class="saklar" role="switch" aria-checked="${R.ikuti}" data-a="ikuti"${mati()}><i></i>Kamera mengikuti bidak</button></div>
@@ -56,14 +52,19 @@ function panelAtas() {
   const t = G.tanya, terbuka = G.buka > 0 && t, duel = t && t.pemain.length > 1; if (terbuka && !duel) { const i = t.pemain[0]; return `<div class="panel giliran">${muka(i, R.orang[i].karakter, 88)}<div><b>${t.jenis === 'giliran' ? 'Giliran ' : ''}${aman(R.orang[i].nama)}</b><span>${SUB[t.jenis](t, G.s.pemain[i])}</span></div>${jam(i)}</div>` }
   return G.teks[0] ? `<div class="panel giliran"><div class="teks-saja"><b>${aman(G.teks[0])}</b>${G.teks[1] ? `<span>${aman(G.teks[1])}</span>` : ''}</div></div>` : ''
 }
-const daftar = () => `<div class="rel">${R.orang.map((o, i) => { const p = G.s.pemain[i], jalan = G.s.giliran === i, st = !o.ada ? `${o.keluar ? 'Keluar' : 'Terputus'}, dimainkan sistem` : p.tidur ? p.lewat ? `Tertidur, lewat ${p.lewat} giliran` : 'Tertidur, bangun di giliran berikutnya' : p.duaDadu ? `Dua Dadu: ${p.duaDadu} giliran lagi` : ''; return `<div class="p${jalan ? ' jalan' : ''}">${muka(i, o.karakter, 76)}<div><b>${aman(o.nama)}</b><span>${p.petak ? `Petak ${p.petak}` : 'Di luar papan'}</span>${st ? `<span class="st">${st}</span>` : ''}</div>${punggung().repeat(p.kartu)}${o.ada && !o.bot ? sinyalOrang(o) : ''}${jalan ? '<span class="tag emas">Giliran</span>' : ''}</div>` }).join('')}</div>`
+// Pemain terdepan di atas; yang masih di luar papan di bawah. Perpindahannya digerakkan oleh `geserPemain`.
+const urut = () => R.orang.map((_, i) => i).sort((a, b) => G.s.pemain[b].petak - G.s.pemain[a].petak || a - b)
+const ikonKecil = (id, teks) => `<span class="ik ${id}" role="img" aria-label="${teks}" title="${teks}">${gbr(IKON[id])}</span>`
+const keadaan = p => (p.tidur ? ikonKecil('tidur', p.lewat ? `Tertidur, lewat ${p.lewat} giliran` : 'Tertidur, bangun di giliran berikutnya') : '') + (p.duaDadu ? ikonKecil('ganda', `Dua Dadu, ${p.duaDadu} giliran lagi`) : '')
+const status = o => !o.ada ? ikonKecil('putus', `${o.keluar ? 'Keluar' : 'Terputus'}, dimainkan sistem`) : o.bot ? ikonKecil('robot', 'Bot') : sinyalOrang(o)
+const daftar = () => `<div class="rel">${urut().map(i => { const o = R.orang[i], p = G.s.pemain[i], jalan = G.s.giliran === i; return `<div class="p${jalan ? ' jalan' : ''}" data-p="${i}">${muka(i, o.karakter, 76)}<div><b>${aman(o.nama)}</b><div class="ket"><span>${p.petak ? `Posisi ${posisi(G.s.pemain, i)}` : 'Di luar papan'}</span>${keadaan(p)}</div></div>${punggung(40).repeat(p.kartu)}${status(o)}${jalan ? '<span class="tag emas">Giliran</span>' : ''}</div>` }).join('')}</div>`
 // Tampilan Bersih: wajah dan nama saja di kiri atas, kegiatan sebagai teks dengan sisa waktu di tengah atas
-const tanda = (id, teks) => `<span class="tanda ${id}" role="img" aria-label="${teks}" title="${teks}">${gbr(IKON[id])}</span>`
-const daftarBersih = () => `<div class="rel-bersih">${R.orang.map((o, i) => `<div class="${G.s.giliran === i ? 'jalan' : ''}">${muka(i, o.karakter, 52)}<b>${aman(o.nama)}</b>${!o.ada ? tanda('putus', `${o.keluar ? 'Keluar' : 'Terputus'}, dimainkan sistem`) : o.bot ? tanda('robot', 'Bot') : ''}</div>`).join('')}</div>`
+const tanda = (id, teks, angka = '') => `<span class="tanda ${id}" role="img" aria-label="${teks}" title="${teks}">${gbr(IKON[id])}${angka && `<em>${angka}</em>`}</span>`
+const daftarBersih = () => `<div class="rel-bersih">${urut().map(i => [R.orang[i], i]).map(([o, i]) => `<div class="${G.s.giliran === i ? 'jalan' : ''}" data-p="${i}">${muka(i, o.karakter, 52)}<b>${aman(o.nama)}</b>${!o.ada ? tanda('putus', `${o.keluar ? 'Keluar' : 'Terputus'}, dimainkan sistem`) : o.bot ? tanda('robot', 'Bot') : ''}${(n => n ? tanda('kartu', `Memegang ${n} kartu`, n > 1 ? n : '') : '')(G.s.pemain[i].kartu)}</div>`).join('')}</div>`
 const atasBersih = () => { const t = G.tanya, terbuka = G.buka > 0 && t; return terbuka ? `<div class="kabar-bersih"><b>${aman(R.orang[t.pemain[0]].nama)}</b><span>${SUB[t.jenis]?.(t, G.s.pemain[t.pemain[0]]) ?? ''}</span><em class="sisa-teks"></em></div>` : G.teks[0] ? `<div class="kabar-bersih"><b>${aman(G.teks[0])}</b>${G.teks[1] ? `<span>${aman(G.teks[1])}</span>` : ''}</div>` : '' }
 const gbr = d => `<svg viewBox="0 0 24 24" width="38" height="38" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`, SUDUT = '<path d="M3 8V4.5A1.5 1.5 0 0 1 4.5 3H8M16 3h3.5A1.5 1.5 0 0 1 21 4.5V8M21 16v3.5a1.5 1.5 0 0 1-1.5 1.5H16M8 21H4.5A1.5 1.5 0 0 1 3 19.5V16"/>'
 const TAMPILAN = [['kunci', 'pemain', 'Kunci Pemain', SUDUT + '<circle cx="12" cy="9.2" r="2.3" fill="currentColor"/><path d="M7.8 17c.3-2.6 2-4 4.2-4s3.9 1.4 4.2 4z" fill="currentColor"/>'], ['kunci', 'papan', 'Kunci Papan', '<path d="M6.500 5h11L21 19H3z"/><path d="M5.200 10h13.600M4.200 14.500h15.600M10.200 5L9 19M13.800 5L15 19"/>'], ['bersih', '', 'Tampilan Bersih', '<path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="2.800" fill="currentColor"/>'], ['perbesar', '0.8', 'Perkecil', '<path d="M5 12h14"/>'], ['perbesar', '1.25', 'Perbesar', '<path d="M12 5v14M5 12h14"/>']]
-const IKON = { kamus: '<path d="M12 6.500C9.800 5 6.800 4.500 3 4.500v13.500c3.800 0 6.800.5 9 2 2.200-1.500 5.200-2 9-2V4.500c-3.800 0-6.800.5-9 2zM12 6.500V20"/>', robot: '<rect x="4.500" y="8" width="15" height="11.500" rx="3"/><path d="M12 8V4.800M2 12.500v3M22 12.500v3M9.500 16h5"/><circle cx="12" cy="3.800" r="1.200" fill="currentColor"/><circle cx="9" cy="12.500" r="1" fill="currentColor"/><circle cx="15" cy="12.500" r="1" fill="currentColor"/>', putus: '<path d="M12 19h.01M8.500 15.300a5 5 0 0 1 5.500-1M5 11.700a10 10 0 0 1 5-2.700M2 8.200a15 15 0 0 1 4.500-2.900M14.500 9.200A10 10 0 0 1 19 11.700M11 4.500a15 15 0 0 1 11 3.700M3.500 3l17 18"/>', penuh: '<path d="M4 9V4h5M20 9V4h-5M20 15v5h-5M4 15v5h5"/>', kecilkan: '<path d="M9 4v5H4M15 4v5h5M15 20v-5h5M9 20v-5H4"/>', kamera: '<path d="M4.500 7.500h3L9 5h6l1.500 2.500h3A1.500 1.500 0 0 1 21 9v8.500a1.500 1.500 0 0 1-1.500 1.500h-15A1.500 1.500 0 0 1 3 17.500V9a1.500 1.500 0 0 1 1.500-1.500z"/><circle cx="12" cy="13" r="3.600" fill="currentColor"/>', keluar: '<path d="M13 4H6a1.500 1.500 0 0 0-1.500 1.500v13A1.500 1.500 0 0 0 6 20h7M10 12h10.500M16.500 8l4 4-4 4"/>', jeda: '<rect x="6" y="5" width="4" height="14" rx="1" fill="currentColor"/><rect x="14" y="5" width="4" height="14" rx="1" fill="currentColor"/>' }
+const IKON = { tidur: '<path d="M4 10h8l-8 10h8M14.500 4H20l-5.500 7H20"/>', ganda: '<rect x="3" y="9.500" width="11.500" height="11.500" rx="2.500"/><path d="M9 6V5.500A2.500 2.500 0 0 1 11.500 3h7A2.500 2.500 0 0 1 21 5.500v7a2.500 2.500 0 0 1-2.500 2.500H18"/><circle cx="6.800" cy="13.300" r="1.100" fill="currentColor" stroke="none"/><circle cx="10.700" cy="17.200" r="1.100" fill="currentColor" stroke="none"/>', kartu: '<rect x="5" y="2.500" width="14" height="19" rx="2.500"/><path d="M9.700 9.500a2.300 2.300 0 1 1 3.500 2c-.8.5-1.200 1-1.200 1.900M12 16.700h.01"/>', kamus: '<path d="M12 6.500C9.800 5 6.800 4.500 3 4.500v13.500c3.800 0 6.800.5 9 2 2.200-1.500 5.200-2 9-2V4.500c-3.800 0-6.800.5-9 2zM12 6.500V20"/>', robot: '<rect x="4.500" y="8" width="15" height="11.500" rx="3"/><path d="M12 8V4.800M2 12.500v3M22 12.500v3M9.500 16h5"/><circle cx="12" cy="3.800" r="1.200" fill="currentColor"/><circle cx="9" cy="12.500" r="1" fill="currentColor"/><circle cx="15" cy="12.500" r="1" fill="currentColor"/>', putus: '<path d="M12 19h.01M8.500 15.300a5 5 0 0 1 5.500-1M5 11.700a10 10 0 0 1 5-2.700M2 8.200a15 15 0 0 1 4.500-2.900M14.500 9.200A10 10 0 0 1 19 11.700M11 4.500a15 15 0 0 1 11 3.700M3.500 3l17 18"/>', penuh: '<path d="M4 9V4h5M20 9V4h-5M20 15v5h-5M4 15v5h5"/>', kecilkan: '<path d="M9 4v5H4M15 4v5h5M15 20v-5h5M9 20v-5H4"/>', kamera: '<path d="M4.500 7.500h3L9 5h6l1.500 2.500h3A1.500 1.500 0 0 1 21 9v8.500a1.500 1.500 0 0 1-1.500 1.500h-15A1.500 1.500 0 0 1 3 17.500V9a1.500 1.500 0 0 1 1.500-1.500z"/><circle cx="12" cy="13" r="3.600" fill="currentColor"/>', keluar: '<path d="M13 4H6a1.500 1.500 0 0 0-1.500 1.500v13A1.500 1.500 0 0 0 6 20h7M10 12h10.500M16.500 8l4 4-4 4"/>', jeda: '<rect x="6" y="5" width="4" height="14" rx="1" fill="currentColor"/><rect x="14" y="5" width="4" height="14" rx="1" fill="currentColor"/>' }
 const isiKamera = () => TAMPILAN.map(([a, v, n, d]) => { const ya = a === 'kunci' ? V.kunci === v : a === 'bersih' && V.bersih; return `<button type="button" class="${ya ? 'aktif' : ''}"${a === 'perbesar' ? '' : ` aria-pressed="${ya}"`} data-a="${a}" data-v="${v}">${gbr(d)}<span>${n}</span></button>` }).join('')
 const isiMusik = () => '<button type="button" data-a="musik"></button><button type="button" data-a="efek"></button>'
 const KELOMPOK = { kamera: ['Kamera', isiKamera], suara: ['Musik', isiMusik] }
@@ -95,31 +96,41 @@ const hitunganTV = teks => `<div class="hitungan" role="status"><b>${angka()}</b
 const main = () => waktu.beku ? jeda() : utama() + (G.mundur > kini() ? hitunganTV('Butuh angka 6 untuk masuk papan') : '')
 const utama = () => gagal ? '<div class="panel jeda" role="alert"><b>Papan gagal dimuat</b><p>Periksa koneksi internet. Permainan tetap tersimpan.</p><p><button class="tbl emas" type="button" data-a="muatulang">Muat ulang papan</button></p></div>' : !siap || !G.s ? '' : panelMain() + (R.orang.some(o => o.ada && !o.bot) ? '' : '<div class="panel jeda" role="status"><b>Menunggu pemain</b><p>Semua HP terputus. Permainan lanjut setelah satu HP tersambung lagi.</p></div>')
 // Podium: baloknya di halaman ini, orangnya bidak 3D dari papan (lihat podium di adegan.js). Sebelum papan siap, gambarnya yang tampil.
-const orangPodium = (i, n, teks = '') => `<div class="orang" data-i="${i}" data-n="${n}"${teks && ` role="img" aria-label="${teks}"`}>${G.podium ? '' : `<img alt="" width="270" height="280" src="${badan(R.orang[i].karakter)}">`}</div>`
+const orangPodium = (i, n) => `<div class="orang" data-i="${i}" data-n="${n}">${G.podium ? '' : `<img alt="" width="270" height="280" src="${badan(R.orang[i].karakter)}">`}</div>`
 /** Paling banyak tiga medali per pemain; urutannya sudah diacak server. */
-const medali = (i, kelas = '') => { const L = (G.s.medali?.[i] ?? []).slice(0, 3); return L.length ? `<div class="medali-tv ${kelas}">${L.map(m => { const v = `${i}:${m}`; return `<button class="medali${V.medali === v ? ' buka' : ''}" type="button" data-a="medali" data-v="${v}" aria-label="Medali ${MEDALI[m].nama}. ${MEDALI[m].jasa(G.s.stat[i][m])}">${gambarMedali(m)}</button>` }).join('')}</div>` : '' }
+const medali = i => { const L = (G.s.medali?.[i] ?? []).slice(0, 3); return L.length ? `<div class="medali-tv">${L.map(m => { const v = `${i}:${m}`; return `<button class="medali${V.medali === v ? ' buka' : ''}" type="button" data-a="medali" data-v="${v}" aria-label="Medali ${MEDALI[m].nama}. ${MEDALI[m].jasa(G.s.stat[i][m])}">${gambarMedali(m)}</button>` }).join('')}</div>` : '' }
 /** Satu tempat untuk arti medali: di bawah judul. Medali yang ditekan berikutnya menggantikannya, dan hilang sendiri setelah 3 detik. */
 const artiMedali = () => { if (!V.medali || V.stat) return ''; const [i, m] = V.medali.split(':'); return `<div class="panel arti-medali">${gambarMedali(m)}<div><b>${aman(R.orang[i].nama)}, ${MEDALI[m].nama}</b><span>${MEDALI[m].jasa(G.s.stat[i][m])}</span></div></div>` }
 let tutupMedali = 0
 function bukaMedali(v) { clearTimeout(tutupMedali); V.medali = v; tutupMedali = setTimeout(() => { V.medali = null; tampil() }, 3000); tampil() }
-const selesai = () => { const u = G.s.urutan, P = i => G.s.pemain[i].petak ? `Petak ${G.s.pemain[i].petak}` : 'Di luar papan', sisa = u.slice(3), naik = sisa.length ? 110 : 100, podium = [[1, 220 + naik], [0, 290 + naik], [2, 170 + naik]].filter(([n]) => u[n] !== undefined); return `<div class="judul-juara"><h1 class="judul">${aman(R.orang[u[0]].nama)} sampai di petak ${G.s.pemain[u[0]].petak}</h1><p>Peringkat lainnya mengikuti petak terjauh.</p></div>
-  <div class="podium${sisa.length ? ' ada-sisa' : ''}">${podium.map(([n, h]) => `<div>${orangPodium(u[n], n)}<div class="balok" style="--c:${WARNA[u[n]][0]};height:${h}px"><b>${n + 1}</b><span>${aman(R.orang[u[n]].nama)}</span><small>${P(u[n])}</small></div>${medali(u[n])}</div>`).join('')}</div>
-  ${sisa.length ? `<div class="sisa-tv">${sisa.map((i, k) => `<div>${orangPodium(i, k + 3, `Peringkat ${k + 4}, ${aman(R.orang[i].nama)}, ${P(i)}`)}${medali(i, 'kaki')}</div>`).join('')}</div>` : ''}
+const selesai = () => { const u = G.s.urutan, P = i => G.s.pemain[i].petak ? `Petak ${G.s.pemain[i].petak}` : 'Di luar papan', sisa = u.slice(3), podium = [[1, 320], [0, 390], [2, 270]].filter(([n]) => u[n] !== undefined), tempat = n => `${orangPodium(u[n], n)}<div class="balok" style="--c:${WARNA[u[n]][0]}"><b>${n + 1}</b><span>${aman(R.orang[u[n]].nama)}</span><small>${P(u[n])}</small></div>${medali(u[n])}`; return `<div class="judul-juara"><h1 class="judul">${aman(R.orang[u[0]].nama)} sampai di petak ${G.s.pemain[u[0]].petak}</h1><p>Peringkat lainnya mengikuti petak terjauh.</p></div>
+  <div class="podium${sisa.length ? ' ada-sisa' : ''}">${podium.map(([n, h]) => `<div style="--h:${h}px">${tempat(n)}</div>`).join('')}</div>
+  ${sisa.length ? `<div class="sisa-tv">${sisa.map((_, k) => `<div>${tempat(k + 3)}</div>`).join('')}</div>` : ''}
   <div role="status">${artiMedali()}</div>
   ${V.stat ? `<section class="panel stat-tv" aria-label="Statistik permainan"><h2 class="judul">Statistik permainan</h2>${statistik(G.s, R.orang, R.lama)}</section>` : ''}
   <div class="lagi-tv" style="position:absolute;right:60px;bottom:60px;display:flex;flex-direction:column;gap:18px;width:380px">${G.s.stat ? `<button class="tbl garis" type="button" data-a="stat" aria-expanded="${V.stat}" style="background:var(--krem)">${V.stat ? 'Tutup statistik' : 'Statistik'}</button>` : ''}${R.tuan ? '<button class="tbl emas" type="button" data-a="lagi">Main lagi</button><button class="tbl garis" type="button" data-a="lobi" style="background:var(--krem)">Kembali ke lobi</button>' : ''}<p style="margin:0;font-size:22px;color:var(--tinta-2)">${R.tuan ? 'Ketua juga bisa memilih dari HP.' : 'Menunggu ketua memilih.'}</p></div>` }
 /** Beri tahu papan di mana tiap orang berdiri, dalam piksel layar. */
-function tempatkanPodium() { if (!siap || !G.usai || !G.s?.urutan) return; const L = [...layar.querySelectorAll('.orang')].sort((a, b) => a.dataset.n - b.dataset.n).map(e => { const b = e.getBoundingClientRect(), i = +e.dataset.i, k = e.nextElementSibling?.matches('.balok') && e.nextElementSibling, q = k && k.getBoundingClientRect(); return { i, x: b.x + b.width / 2, y: b.bottom, tinggi: b.height, balok: k && { x: q.x, y: q.y, w: q.width, h: q.height, h0: k.offsetHeight, warna: WARNA[i][0], nomor: +e.dataset.n + 1 + '', nama: R.orang[i].nama, petak: k.querySelector('small').textContent, kecil: e.dataset.n === '2' } } }); if (L.length) P().podium(L) }
+function tempatkanPodium() { if (!siap || !G.usai || !G.s?.urutan) return; const L = [...layar.querySelectorAll('.orang')].sort((a, b) => a.dataset.n - b.dataset.n).map(e => { const b = e.getBoundingClientRect(); return { i: +e.dataset.i, x: b.x + b.width / 2, y: b.bottom, tinggi: b.height } }); if (L.length) P().podium(L) }
 
 let html = null
+/** Letak kartu pemain di layar, termasuk yang sedang bergeser, supaya urutan baru melanjutkan gerakannya. */
+const letakPemain = () => new Map([...layar.querySelectorAll('[data-p]')].map(e => [e.dataset.p, e.getBoundingClientRect()]))
+function geserPemain(lama) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  for (const e of layar.querySelectorAll('[data-p]')) {
+    const a = lama.get(e.dataset.p), b = e.getBoundingClientRect(), s = b.width / e.offsetWidth; if (!a || Math.abs(a.top - b.top) < 2 * s) continue
+    const naik = a.top > b.top; e.animate([{ translate: `${(a.left - b.left) / s}px ${(a.top - b.top) / s}px`, zIndex: +naik }, { translate: '0 0', zIndex: +naik }], { duration: 650, easing: 'cubic-bezier(.3, 0, .2, 1)' })
+  }
+}
 /** Selama tombol masih ditekan, tombolnya tidak diganti: peramban membuang klik bila tombolnya berubah di antara menekan dan melepas. */
 let ditekan = null
-layar.addEventListener('pointerdown', () => { ditekan = { status: R?.status } }); for (const e of ['pointerup', 'pointercancel', 'blur']) addEventListener(e, () => { if (ditekan) setTimeout(() => { ditekan = null; tampil() }) })
+layar.addEventListener('pointerdown', () => { ditekan = { status: R?.status } }); for (const e of ['pointerup', 'pointercancel', 'blur']) addEventListener(e, () => { const d = ditekan; if (d) setTimeout(() => { if (ditekan === d) { ditekan = null; tampil() } }) })   // tekanan baru menunda gambar ulang sampai tombol itu dilepas
 function tampil() {
-  const diPapan = R && (R.status === 'main' || (R.status === 'selesai' && !G.usai)), bagian = !R ? kode ? `<div class="panel jeda" role="status"><b>${salah || 'Menyambungkan'}</b>${salah ? '<p><button class="tbl emas" type="button" data-a="menu">Ke menu awal</button></p>' : ''}</div>` : menu() : diPapan ? main() : { lobi, karakter, selesai }[R.status]()
+  const diPapan = R && (R.status === 'main' || (R.status === 'selesai' && !G.usai)), bagian = !R ? kode ? `<div class="panel jeda" role="status"><b>${salah || 'Menyambungkan'}</b>${salah ? '<p><button class="tbl emas" type="button" data-a="menu">Ke menu awal</button></p>' : ''}</div>` : '' : diPapan ? main() : { lobi, karakter, selesai }[R.status]()
   const isi = bagian + (diPapan && siap && G.s && !gagal && !waktu.beku ? '' : pojok(diPapan, false)); musik.suasana(suasana()); if (ditekan && ditekan.status === R?.status) return
+  const diBeranda = !R && !kode; layar.hidden = diBeranda; tampilBeranda(diBeranda); if (diBeranda) { html = null; layar.innerHTML = ''; return }
   layar.className = 'tv' + (diPapan ? ' di-papan' : '') + (!diPapan && R?.status === 'selesai' && G.podium ? ' pentas' : ''); if (isi === html) return; html = isi
-  const f = document.activeElement?.closest?.('[data-a]'), pilih = f && `[data-a="${f.dataset.a}"]${f.dataset.v ? `[data-v="${f.dataset.v}"]` : ''}`; layar.innerHTML = isi; isiSuara(); if (pilih) layar.querySelector(pilih)?.focus(); detak(); if (!diPapan && R?.status === 'selesai') tempatkanPodium()
+  const f = document.activeElement?.closest?.('[data-a]'), pilih = f && `[data-a="${f.dataset.a}"]${f.dataset.v ? `[data-v="${f.dataset.v}"]` : ''}`, letak = letakPemain(); layar.innerHTML = isi; geserPemain(letak); isiSuara(); if (pilih) layar.querySelector(pilih)?.focus(); detak(); if (!diPapan && R?.status === 'selesai') tempatkanPodium()
 }
 function detak() { const w = layar.querySelector('.giliran .waktu-tv'), e = layar.querySelector('.sisa-teks'); if (!G.buka || !w && !e) return; const s = Math.max(0, G.buka - kini()); if (e) { e.textContent = `${Math.ceil(s / 1000)} detik`; return } w.style.setProperty('--sisa', s / G.total * 100 + '%'); w.lastElementChild.textContent = Math.ceil(s / 1000) }
 setInterval(() => { if (waktu.sisa || G.mundur) { if (G.mundur && G.mundur <= kini()) G.mundur = 0; tampil() } detak() }, 100)
@@ -127,7 +138,7 @@ setInterval(() => { if (waktu.sisa || G.mundur) { if (G.mundur && G.mundur <= ki
 layar.addEventListener('click', e => {
   const b = e.target.closest('[data-a]'); if (!e.target.closest('.alat')) tutupKelompok(); if (!b || b.disabled) return; const { a, v } = b.dataset
   if (a === 'medali') bukaMedali(v); else if (a === 'stat') { V.stat = !V.stat; tampil() }
-  else if (a === 'buat') buat(b); else if (a === 'cara') $('cara').showModal(); else if (a === 'lain') $('lain').showModal(); else if (a === 'menu') location.href = '/'; else if (a === 'muatulang') location.reload()
+  else if (a === 'menu') location.href = '/'; else if (a === 'muatulang') location.reload()
   else if (a === 'mode') kon.kirim({ t: 'atur', mode: v }); else if (a === 'detik') kon.kirim({ t: 'atur', detik: +v }); else if (a === 'salin') salinTautan(v, kode); else if (a === 'musik') musik.ganti(); else if (a === 'efek') efek.ganti(); else if (a === 'penuh') { if (layarPenuh()) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => {}) } else if (a === 'hapusBot') kon.kirim({ t: a, nama: v }); else if (a === 'kunci') { V.kunci = v; P().kunci(v); tampil() } else if (a === 'perbesar') P().perbesar(+v); else if (a === 'kelompok') { V.kelompok = V.kelompok === v ? null : v; tampil() } else if (a === 'keluar') tanyaKeluar(); else if (a === 'kamus') { tutupKelompok(); bukaKamus(() => layar.querySelector('[data-a=kamus]')?.focus()) } else if (a === 'bersih') { V.bersih = !V.bersih; tampil() } else if (a === 'lipat') { V[v] = !V[v]; tampil() } else if (a === 'ikuti') kon.kirim({ t: 'atur', ikuti: !R.ikuti }); else kon.kirim({ t: a })
 })
 /** Rincian tombol pojok tertutup bila menekan tempat lain, termasuk papannya, atau Escape. */
@@ -141,10 +152,13 @@ function tanyaKeluar() {
 $('keluar-batal').onclick = () => $('keluar').close()
 $('keluar-ya').onclick = () => { $('keluar').close(); if (R?.tuan) kon.kirim({ t: 'akhiri' }); else location.href = '/' }
 $('lain-batal').onclick = () => $('lain').close()
-$('lain-isi').onsubmit = async e => { e.preventDefault(); const k = $('lain-kode').value.trim().toUpperCase(); try { const r = await (await fetch('/api/ruang/' + k)).json(); if (r.ada) location.href = '/layar/' + k; else $('lain-salah').textContent = `Ruang ${k} tidak ditemukan. Periksa kodenya.` } catch { $('lain-salah').textContent = 'Server tidak bisa dihubungi. Coba lagi.' } }
-async function buat(b) {
-  b.disabled = true; b.textContent = 'Membuat ruang'
-  try { const r = await fetch('/api/ruang', { method: 'POST' }), d = await r.json(); if (!r.ok) throw new Error(d.salah); simpanan.taruh('layar:' + d.kode, d.kunci); kode = d.kode; history.pushState(null, '', '/layar/' + kode); masuk(); bukaTutorial() } catch (e) { salah = aman(e instanceof TypeError ? 'Server tidak bisa dihubungi. Coba lagi.' : e.message); html = null; tampil() }
+$('lain-isi').onsubmit = async e => { e.preventDefault(); const k = $('lain-kode').value.trim().toUpperCase(); try { const g = pilihan().api ? pilihan() : GAME[0], r = await (await fetch(g.api + '/' + k)).json(); if (r.ada) location.href = g.layar + k; else $('lain-salah').textContent = `Ruang ${k} tidak ditemukan. Periksa kodenya.` } catch { $('lain-salah').textContent = 'Server tidak bisa dihubungi. Coba lagi.' } }
+addEventListener('pageshow', e => { if (e.persisted) { html = null; tampil() } })   // kembali dari halaman Adu Candi: layar digambar ulang
+/** Dipanggil beranda setelah hitungan mundur. Gagal dilempar kembali supaya beranda menampilkannya. */
+async function buat(g) {
+  const r = await fetch(g.api, { method: 'POST' }), d = await r.json(); if (!r.ok) throw new Error(d.salah)
+  if (g.id === 'candi') { simpanan.taruh('candi-layar:' + d.kode, d.kunci); location.href = g.layar + d.kode; return }
+  simpanan.taruh('layar:' + d.kode, d.kunci); kode = d.kode; history.pushState(null, '', '/layar/' + kode); masuk(); bukaTutorial()
 }
 addEventListener('popstate', () => location.reload())
 
@@ -178,7 +192,7 @@ addEventListener('message', e => {
   if (e.origin !== location.origin || !e.data?.papan || e.source !== bingkai?.contentWindow) return; const m = e.data.papan
   if (m.muat !== undefined) kon.kirim({ t: 'muat', p: m.muat })
   if (m.gagal) { gagal = true; tampil() }
-  if (m.siap) { siap = true; kon.kirim({ t: 'muat', p: 100 }); P().kunci(V.kunci); P().jeda(waktu.beku); efek.siapkan(); musik.siapkan('menang', 'duel', 'kerbau'); tunda.splice(0).forEach(f => f()); tampil() }
+  if (m.siap) { siap = true; kon.kirim({ t: 'muat', p: 100 }); P().kunci(V.kunci); P().jeda(waktu.beku); efek.siapkan(); musik.siapkan('menang', 'duel', 'kerbau'); tunda.splice(0).forEach(f => f()); tampil(); tempatkanPodium() }   // permainan yang sudah selesai saat layar dimuat ulang
   if (m.kunci) { V.kunci = m.kunci; tampil() }
   if (m.giliran !== undefined && G.s) { G.s = { ...G.s, giliran: m.giliran }; tampil() }   // penanda pindah bersama kameranya, tidak menunggu animasi selesai
   if (m.duel !== undefined) { G.duel = m.duel; V.kelompok = null; tampil() }
@@ -202,7 +216,7 @@ function terapkanBuka() { if (!siap || !bukaan || bukaan.no !== G.tampilNo) retu
 function bekukan(gambarUlang = true) { efek.jeda(waktu.beku); if (siap) P().jeda(waktu.beku); if (gambarUlang) tampil() }
 function pesan(m) {
   if (m.t === 'tutup') { R = null; salah = `Ruang ${kode} tidak ditemukan`; return tampil() }
-  if (m.t === 'ruang') { const lama = R?.status; R = m; waktu.atur(m.jeda, m.hitung, bekukan); bekukan(false); if (m.status === 'lobi' || m.status === 'karakter') tutupPapan(); if (lama !== m.status) { if (lama && (m.status === 'lobi' || m.status === 'karakter')) segarkan(); html = null; V.kelompok = null; $('keluar').close() } return tampil() }
+  if (m.t === 'ruang') { const lama = R?.status; R = m; aturKartu(m.mode); waktu.atur(m.jeda, m.hitung, bekukan); bekukan(false); if (m.status === 'lobi' || m.status === 'karakter') tutupPapan(); if (lama !== m.status) { if (lama && (m.status === 'lobi' || m.status === 'karakter')) segarkan(); html = null; V.kelompok = null; $('keluar').close() } return tampil() }
   if (m.t === 'babak') { if (m.no === 1 || !bingkai) { bukaPapan(); G.s = null } G.no = m.no; G.buka = 0; bukaan = null; babakPutar.set(m.no, m); suruh(() => P().babak(m)); return tampil() }
   if (m.t === 'papan') {   // baru tersambung di tengah permainan
     const sama = bingkai && G.no === m.no; if (!bingkai) bukaPapan(); G.no = m.no
@@ -213,5 +227,5 @@ function pesan(m) {
   if (m.t === 'meter' && siap) P().meter(m.dorong)
 }
 function masuk() { salah = ''; html = null; qr = ''; tampil(); kon = sambung({ kode, jenis: 'layar', kunci: (NONTON ? null : simpanan.ambil('layar:' + kode)) ?? kunciUntuk('layar-tamu'), pesan, sinyal: n => { $('putus').hidden = n > 0 } }); tetapMenyala() }
-musik.saatBerubah(isiSuara); efek.saatBerubah(isiSuara); if (kode) masuk(); else tampil()
+musik.saatBerubah(isiSuara); efek.saatBerubah(isiSuara); pasangBeranda($('beranda'), { buat }); if (kode) masuk(); else tampil()
 window.UJI = { G, musik, efek, waktu, pesan, get R() { return R }, papan: () => bingkai?.contentWindow.PAPAN }

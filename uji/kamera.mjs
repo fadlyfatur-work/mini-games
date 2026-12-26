@@ -1,8 +1,8 @@
 // Sesudah tiap animasi kartu, landmark, dan duel, kamera menempel lagi ke pemain yang sedang bergiliran. node uji/kamera.mjs [gelut|santai] [nama kasus,...]
 import { bukaChrome, tidur } from './peramban.mjs'
 const [mode = 'gelut', pilih] = process.argv.slice(2), ch = await bukaChrome(), salah = [], cek = (b, t) => { console.log(b ? 'lolos ' : 'GAGAL ', t); if (!b) salah.push(t) }
-const { bacaPapan } = await import('../src/ular-tangga/papan.ts'), B = bacaPapan(mode, 1), polos = n => { while (B.tangga.has(n) || B.ular.has(n) || B.kotak.has(n) || B.landmark.has(n)) n++; return n }
-const [a, b, c] = [44, 72, 20].map(polos), s = (p, x = {}) => ({ giliran: 0, terbuka: [], kotakHilang: [], istirahat: [], urutan: null, pemain: p.map((petak, i) => ({ petak, kartu: x.kartu?.[i] ?? 0, tidur: x.tidur?.includes(i) ?? false, lewat: 1, duaDadu: 0 })) }), tanya = { jenis: 'giliran', pemain: [0], detik: 20, kartu: [], dadu: 1 }
+const { bacaPapan } = await import('../src/ular-tangga/papan.ts'), { KERBAU } = await import('../src/ular-tangga/kartu.ts'), B = bacaPapan(mode, 1), polos = n => { while (B.tangga.has(n) || B.ular.has(n) || B.kotak.has(n) || B.landmark.has(n)) n++; return n }
+const [a, b, c] = [44, 72, 20].map(polos), jauh = polos(a + KERBAU[mode].jarak - 3), s = (p, x = {}) => ({ giliran: 0, terbuka: [], kotakHilang: [], istirahat: [], urutan: null, pemain: p.map((petak, i) => ({ petak, kartu: x.kartu?.[i] ?? 0, tidur: x.tidur?.includes(i) ?? false, lewat: 1, duaDadu: 0 })) }), tanya = { jenis: 'giliran', pemain: [0], detik: 20, kartu: [], dadu: 1 }
 const pakai = (kartu, x = {}) => ({ j: 'pakai', p: 0, kartu, langsung: false, ...x }), awal = [a, b, c], K1 = { kartu: [1, 0, 0] }, kaki = [...B.tangga].map(([n]) => n).filter(n => n > a).sort((x, y) => x - y)[0], L = k => [...B.landmark].find(([, v]) => v === k)[0]
 // nama: [keadaan awal, kejadian, keadaan akhir]
 const KASUS = {
@@ -19,7 +19,7 @@ const KASUS = {
   , pulang: [s(awal, K1), [pakai('pulang', { q: 1 }), { j: 'pulang', p: 1, dari: b }], s([a, 1, c])]
   , payung: [s(awal, { kartu: [1, 1, 0] }), [pakai('pulang', { q: 1 }), { j: 'tahan', p: 0, q: 1, dengan: 'payung', kartu: 'pulang' }], s(awal)]
   , cermin: [s(awal, { kartu: [1, 1, 0] }), [pakai('ketiduran', { q: 1 }), { j: 'tahan', p: 0, q: 1, dengan: 'cermin', kartu: 'ketiduran' }, { j: 'tidur', p: 0 }], s(awal, { tidur: [0] })]
-  , kerbau: [s(awal, K1), [pakai('kerbau'), { j: 'kerbau', p: 0, dari: a, jarak: 30, kena: [{ p: 1, dari: b, ke: polos(b - 6) }] }], s([a, polos(b - 6), c])]
+  , kerbau: [s([a, jauh, c], K1), [pakai('kerbau'), { j: 'kerbau', p: 0, dari: a, jarak: KERBAU[mode].jarak, kena: [{ p: 1, dari: jauh, ke: polos(jauh - KERBAU[mode].mundur[1]) }] }], s([a, polos(jauh - KERBAU[mode].mundur[1]), c])]
   , pintas: [s(awal, K1), [pakai('pintas'), { j: 'pintas', p: 0, dari: a, bawah: kaki, atas: B.tangga.get(kaki) }], s([B.tangga.get(kaki), b, c])]
   , beliung: [s(awal), [{ j: 'bencana', p: 0, kartu: 'beliung', kena: [{ p: 1, dari: b, ke: polos(b - 14) }], tidur: [] }], s([a, polos(b - 14), c])]
   , pandemi: [s(awal), [{ j: 'bencana', p: 0, kartu: 'pandemi', kena: [], tidur: [2] }], s(awal, { tidur: [2] })]

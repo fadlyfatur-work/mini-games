@@ -1,0 +1,615 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup Adu Candi</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=VT323&family=Press+Start+2P&display=swap">
+<style>
+/* Mockup awal. Alasan pilihan:
+   warna ungu malam, garis kotak, dan jingga: mengikuti gambar acuan layar mulai retro dari pengguna;
+   Press Start 2P: huruf balok arkade seperti acuan, hanya untuk judul dan angka;
+   VT323: huruf layar tabung yang angkanya jelas di ukuran kecil;
+   sudut kaku tanpa bayangan lembut: sesuai pixel art. */
+:root{--malam:#271a44;--panel:#3a2860;--garis:#4d3a7c;--gading:#ffe6ae;--redup:#d5c5f0;--jingga:#ffa31a;--tinta:#1a1026;--judul:'Press Start 2P',monospace}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#191029;color:var(--gading);font:21px/1.3 'VT323',monospace}
+header{padding:16px 20px 8px}
+h1{font:16px/1.6 var(--judul);color:var(--jingga)}
+h2{font:14px/1.6 var(--judul);font-weight:400}
+h3{font-size:21px}
+header p{color:var(--redup)}
+nav,.alat{display:flex;flex-wrap:wrap;gap:8px;padding:8px 20px}
+button,select,input{font:inherit;color:var(--gading);background:var(--panel);border:3px solid var(--tinta);min-height:44px;padding:6px 14px}
+button,select,input[type=range]{cursor:pointer}
+button:hover{background:var(--garis)}
+button:active{transform:translateY(2px)}
+button:disabled{cursor:not-allowed;background:#2b2140;color:#a99cc4;border-style:dashed;transform:none}
+button[aria-pressed=true],button.utama{background:var(--jingga);color:var(--tinta)}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}
+label.pilih{display:flex;align-items:center;gap:8px}
+main{padding:8px 20px 16px}
+footer{padding:0 20px 24px;color:var(--redup)}
+#wadah{position:relative;margin:0 auto;overflow:hidden}
+.layar{position:absolute;top:0;left:0;transform-origin:0 0;display:none;overflow:hidden;background-color:var(--malam);background-image:linear-gradient(var(--garis) 1px,transparent 1px),linear-gradient(90deg,var(--garis) 1px,transparent 1px);background-size:48px 48px}
+.layar.tampil{display:block}
+.tv{width:960px;height:540px;border:10px solid var(--tinta)}
+.hp{width:360px;height:760px;border:8px solid var(--tinta);border-radius:24px}
+canvas{image-rendering:pixelated;display:block}
+.kotak{background:var(--panel);border:3px solid var(--tinta)}
+.layar .a{position:absolute}
+.judul-besar{position:absolute;left:0;right:0;top:54px;text-align:center;font:400 68px/1 var(--judul);color:var(--jingga);text-shadow:4px 4px 0 #e2621b,8px 8px 0 var(--tinta)}
+.tengah{position:absolute;left:0;right:0;text-align:center}
+.pilihan{display:flex;justify-content:center;gap:40px}
+.pilihan button{font:20px var(--judul);background:transparent;border-color:transparent;padding:8px 6px 8px 30px;position:relative}
+.pilihan button.kursor::before{content:'';position:absolute;left:4px;top:50%;margin-top:-9px;border:9px solid transparent;border-left:14px solid var(--jingga);border-right:0}
+.tanah{position:absolute;left:0;right:0;bottom:0;height:74px;background:#6b4330;border-top:12px solid #59a83f}
+.kode{font:40px var(--judul);color:var(--jingga)}
+.qr{width:190px;height:190px;display:grid;place-content:center;text-align:center;border:3px dashed var(--gading);color:var(--redup)}
+.daftar{list-style:none;display:grid;gap:8px}
+.daftar li{display:flex;align-items:center;gap:12px;padding:6px 12px;min-height:58px}
+.tokoh{background:transparent;border:3px solid transparent;padding:4px;display:grid;justify-items:center;gap:2px;font-size:18px;line-height:1.1}
+.tokoh[aria-pressed=true]{background:rgba(255,163,26,.18);border-color:var(--jingga);color:var(--gading)}
+.papan-pemain{position:absolute;display:grid;justify-items:center;gap:6px}
+.nama{display:flex;align-items:center;gap:8px;width:100%;padding:2px 8px;height:48px;font-size:19px;line-height:1.1;white-space:nowrap;overflow:hidden}
+.isi{display:flex;align-items:flex-end;gap:4px}
+.lapis{position:relative;border:3px solid var(--tinta);background:#140d25}
+.lapis.mahkota{border-color:var(--jingga)}
+#arena.beku #langit,#arena.beku .papan-pemain:not(.pemilik){filter:grayscale(.9) brightness(.75)}
+#arena.beku .arwah{animation-play-state:paused}
+.kala{position:absolute;inset:0;z-index:20;background:rgba(10,5,20,.92);display:grid;place-content:center;justify-items:center;gap:8px}
+.kala img{image-rendering:pixelated}
+.lapis.gugur canvas{filter:grayscale(1) brightness(.45)}
+.lapis span{position:absolute;left:4px;right:4px;text-align:center;background:var(--tinta);font-size:18px;padding:3px}
+.cakra{width:100%;height:22px;border:3px solid var(--tinta);background:#140d25;position:relative}
+.cakra i{display:block;height:100%;background:#4fc3d9}
+.cakra.penuh i{background:var(--jingga)}
+.cakra b{position:absolute;inset:0;margin:auto;width:max-content;height:16px;padding:0 6px;background:var(--tinta);font-size:15px;line-height:16px;font-weight:400}
+.spanduk{position:absolute;left:50%;top:210px;transform:translateX(-50%);white-space:nowrap;font:24px var(--judul);background:#a82d1f;border:4px solid var(--tinta);padding:18px 24px;z-index:5;animation:hentak .4s steps(4)}
+@keyframes hentak{from{transform:translateX(-50%) scale(1.5)}}
+.arwah{position:absolute;z-index:4;opacity:.85;animation:layang 8s steps(48) infinite alternate}
+@keyframes layang{from{translate:0 0}50%{translate:150px 6px}to{translate:300px 0}}
+.diam .arwah{animation-play-state:paused}
+.balon{position:absolute;z-index:4;background:var(--gading);color:var(--tinta);border:3px solid var(--tinta);padding:2px 6px}
+.tuts{display:grid;gap:8px}
+.tuts button{min-height:56px;font-size:20px;padding:4px;display:grid;place-items:center}
+.tri{width:0;height:0;border:11px solid transparent}
+.kiri{border-right:16px solid currentColor;border-left:0}
+.kanan{border-left:16px solid currentColor;border-right:0}
+.bawah{border-top:16px solid currentColor;border-bottom:0}
+.petak{display:grid;grid-template-columns:repeat(10,1fr);grid-template-rows:repeat(8,1fr)}
+.petak button{min-height:0;padding:0;border:0;background:transparent}
+.petak button:hover{background:rgba(255,230,174,.2)}
+.petak button:active{transform:none}
+.tiga{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.tiga button{height:128px;display:grid;place-items:center;padding:0;touch-action:none}
+.tiga button[aria-pressed=true]{background:var(--garis);border-color:var(--jingga)}
+.tiga button:disabled{background:#2b2140}
+#sasaran button{line-height:1;padding:2px 6px;min-height:48px}
+#sasaran p{font-size:18px;color:var(--jingga);text-align:center}
+#sasaran div{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px}
+.pesan{min-height:28px;color:var(--redup);text-align:center}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+.lembar{height:auto;min-height:540px;padding:18px}
+.lembar h2{color:var(--jingga);margin-bottom:12px}
+.lembar h3{margin:10px 0 6px}
+.grid-tokoh{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.kartu-tokoh{display:grid;grid-template-columns:118px 1fr;gap:10px;padding:10px;align-items:center}
+.kartu-tokoh p{font-size:18px;line-height:1.25}
+.deret{display:flex;gap:10px;flex-wrap:wrap}
+.benda{display:grid;justify-items:center;align-content:start;gap:4px;padding:8px 4px;min-width:92px;max-width:150px;font-size:17px;line-height:1.15;text-align:center}
+.polos{background:var(--tinta)}
+.polos header,.polos nav,.polos .alat,.polos footer{display:none}
+.polos main{padding:0}
+.polos #wadah{margin:0}
+</style>
+</head>
+<body>
+<header>
+  <h1>Mockup Adu Candi</h1>
+  <p>Rancangan tampilan awal. Nama pemain, kode ruang, angka, dan gambar tokoh masih contoh.</p>
+</header>
+<nav aria-label="Pilih layar" id="menu"></nav>
+<div class="alat" id="alat"></div>
+<main>
+<div id="wadah">
+
+<section class="layar tv" id="mulai" aria-label="TV: layar mulai">
+  <p class="judul-besar">ADU CANDI</p>
+  <p class="tengah" style="top:160px;font-size:26px">Susun candimu sebelum ayam berkokok</p>
+  <p class="tengah" style="top:232px;font:18px var(--judul)">SUDAH SIAP?</p>
+  <div class="tengah pilihan" style="top:272px">
+    <button id="ya" class="kursor">YA</button><button id="tidak">TIDAK</button>
+  </div>
+  <p class="tengah pesan" id="belum" style="top:330px" role="status"></p>
+  <div class="tanah"></div>
+  <div class="a" id="barisan" style="left:60px;right:60px;bottom:58px;display:flex;justify-content:space-between;align-items:flex-end"></div>
+</section>
+
+<section class="layar tv" id="lobi" aria-label="TV: ruang tunggu">
+  <h2 class="a" style="left:40px;top:30px">Ruang tunggu</h2>
+  <div class="a" style="left:40px;top:84px;display:grid;justify-items:center;gap:14px">
+    <p class="qr">[QR ruang]<br>pindai dari HP</p>
+    <p>Kode ruang</p><p class="kode">K7MP</p>
+  </div>
+  <ul class="a daftar" id="pemain" style="left:310px;right:40px;top:84px"></ul>
+  <div class="a" id="mode" style="right:40px;bottom:88px;display:flex;gap:12px;align-items:center" role="group" aria-label="Mode permainan">
+    <span>Mode</span><button type="button" data-mode="santai" aria-pressed="false">Santai, candi 30</button><button type="button" data-mode="gelut" aria-pressed="true">Gelut, candi 60</button>
+  </div>
+  <div class="a" style="right:40px;bottom:30px;display:flex;gap:12px">
+    <button id="tambah">Tambah pemain contoh</button>
+    <button id="kosongkan">Kosongkan</button>
+    <button id="mulai-main" class="utama">Pilih karakter</button>
+  </div>
+</section>
+
+<section class="layar tv" id="karakter" aria-label="TV: pilih karakter">
+  <h2 class="tengah" style="top:24px">Pilih ksatriamu</h2>
+  <div class="a kotak" style="left:40px;right:40px;top:70px;height:230px;display:flex;gap:30px;padding:20px 30px">
+    <div id="besar"></div>
+    <div style="display:grid;gap:10px;align-content:center">
+      <h3 id="t-nama" style="font:20px var(--judul);color:var(--jingga)"></h3>
+      <p id="t-ciri" style="color:var(--redup)"></p>
+      <p style="font-size:26px" id="t-skill"></p>
+      <p id="t-efek"></p>
+    </div>
+  </div>
+  <div class="a" id="pilih-tokoh" style="left:40px;right:40px;bottom:24px;display:grid;grid-template-columns:repeat(6,1fr);gap:8px"></div>
+</section>
+
+<section class="layar tv" id="arena" aria-label="TV: arena">
+  <canvas class="a" id="langit" width="240" height="135" style="width:100%;height:100%" aria-hidden="true"></canvas>
+  <p class="a kotak" style="left:50%;top:10px;transform:translateX(-50%);padding:8px 16px;font:22px var(--judul);color:var(--jingga)" id="waktu" role="timer"></p>
+  <div id="papan-papan"></div>
+  <div id="hias"></div>
+</section>
+
+<section class="layar tv" id="hasil" aria-label="TV: hasil ronde">
+  <h2 class="tengah" style="top:28px;color:var(--jingga);font-size:28px">Ayam berkokok!</h2>
+  <p class="tengah" style="top:80px;font-size:26px">Candi Gajah Mada paling tinggi. Dimas menang.</p>
+  <div class="a" style="left:110px;top:130px;display:grid;justify-items:center"><div id="juara"></div><canvas id="candi-juara" width="34" height="62" style="width:128px" aria-label="Candi pemenang"></canvas></div>
+  <ol class="a daftar" id="peringkat" style="left:360px;right:40px;top:130px"></ol>
+  <button class="a utama" style="right:40px;bottom:30px" data-ke="lobi">Main lagi</button>
+</section>
+
+<section class="layar hp" id="hp-gabung" aria-label="HP: gabung">
+  <p class="tengah" style="top:44px;font:30px var(--judul);color:var(--jingga)">ADU<br>CANDI</p>
+  <form class="a" id="form" novalidate style="left:28px;right:28px;top:200px;display:grid;gap:10px">
+    <label for="nama">Namamu</label><input id="nama" autocomplete="off" maxlength="10" placeholder="Tulis nama">
+    <label for="kode">Kode ruang</label><input id="kode" autocomplete="off" maxlength="4" placeholder="4 huruf">
+    <button class="utama" id="masuk">Masuk ruang</button>
+    <p class="pesan" id="status" role="status">Contoh kode yang benar: K7MP</p>
+  </form>
+</section>
+
+<section class="layar hp" id="hp-karakter" aria-label="HP: pilih karakter">
+  <h2 class="tengah" style="top:26px">Pilih ksatria</h2>
+  <div class="a" id="hp-tokoh" style="left:14px;right:14px;top:74px;display:grid;grid-template-columns:repeat(3,1fr);gap:8px"></div>
+  <div class="a kotak" style="left:18px;right:18px;top:410px;padding:14px;display:grid;gap:8px" role="status">
+    <h3 id="h-skill" style="color:var(--jingga)"></h3><p id="h-efek"></p>
+  </div>
+  <button class="a utama" style="left:18px;right:18px;bottom:24px" data-ke="hp-main">Siap bertanding</button>
+</section>
+
+<section class="layar hp" id="hp-main" aria-label="HP: bermain">
+  <div class="a nama kotak" style="left:8px;top:8px;width:328px"><span id="m-wajah"></span><span style="flex:1"><b id="m-nama"></b><br><span id="m-candi" style="color:var(--redup)"></span></span><canvas id="m-gambar-candi" width="34" height="62" style="width:22px" aria-label="Gambar candimu"></canvas></div>
+  <div class="a cakra" style="left:8px;top:62px;width:328px;height:18px" role="img" aria-label="Sisa waktu menaruh balok: 7 dari 10 detik"><i style="width:70%;background:var(--gading)"></i><b>Taruh dalam 7 detik</b></div>
+  <div class="a lapis" style="left:8px;top:86px;width:328px;height:262px"><canvas id="m-papan" width="80" height="64" style="width:322px" aria-hidden="true"></canvas><div class="a petak" id="m-petak" style="inset:0"></div></div>
+  <div class="a tiga" id="m-tiga" style="left:8px;top:360px;width:328px"></div>
+  <p class="a pesan" id="m-info" role="status" style="left:8px;right:8px;top:498px;font-size:18px">Seret atau ketuk balok, lalu petak</p>
+  <div class="a cakra" id="m-cakra" style="left:8px;width:328px;top:534px"><i></i><b></b></div>
+  <div class="a" style="left:8px;width:328px;top:566px;display:grid;grid-template-columns:1fr 64px 56px;gap:8px">
+    <button id="skill" style="min-height:64px;display:flex;align-items:center;gap:8px;padding:4px 8px;text-align:left;line-height:1.15"></button><button id="kartu" type="button" style="min-height:64px;display:grid;place-items:center;padding:0"></button><button id="chat" style="min-height:64px;display:flex;align-items:center;justify-content:center;gap:4px;padding:0" aria-label="Chat" aria-expanded="false"></button>
+  </div>
+  <div class="a" id="sasaran" style="left:8px;width:328px;top:640px;display:none;gap:4px" role="group" aria-label="Pilih lawan"></div>
+  <div class="a kotak" id="pilih-chat" style="left:8px;width:328px;top:322px;display:none;padding:8px;gap:6px;grid-template-columns:repeat(4,1fr)" role="group" aria-label="Chat"></div>
+</section>
+
+<section class="layar hp" id="hp-arwah" aria-label="HP: arwah">
+  <h2 class="tengah" style="top:40px">Kamu gugur</h2>
+  <p class="tengah pesan" style="top:90px;padding:0 30px">Arwahmu gentayangan di TV. Gerakkan sesukamu.</p>
+  <div class="a kotak" id="kuburan" style="left:20px;top:180px;width:304px;height:320px;overflow:hidden"><canvas class="a" id="roh" width="26" height="30" style="width:104px;left:96px;top:100px" aria-label="Arwahmu"></canvas></div>
+  <div class="a tuts" style="left:20px;width:304px;top:530px;grid-template-columns:repeat(3,1fr)">
+    <span></span><button data-roh="0,-24">Naik</button><span></span>
+    <button data-roh="-24,0" aria-label="Arwah ke kiri"><span class="tri kiri"></span></button>
+    <button data-roh="0,24">Turun</button>
+    <button data-roh="24,0" aria-label="Arwah ke kanan"><span class="tri kanan"></span></button>
+  </div>
+</section>
+
+
+<section class="layar tv lembar" id="lembar-tokoh" aria-label="Lembar konsep karakter">
+  <h2>Konsep karakter</h2>
+  <div class="grid-tokoh" id="kartu-tokoh"></div>
+</section>
+
+<section class="layar tv lembar" id="lembar-item" aria-label="Lembar item permainan">
+  <h2>Item dalam permainan</h2>
+  <h3>Balok batu candi</h3><div class="deret" id="i-balok"></div>
+  <h3>Kartu serangan</h3><div class="deret" id="i-serangan"></div>
+  <h3>Mode gelut dan penanda</h3><div class="deret" id="i-penanda"></div>
+  <h3>Tingkat candi</h3><div class="deret" id="i-candi"></div>
+  <h3>Chat: teks cepat</h3><div class="deret" id="i-chat"></div>
+  <h3>Chat: emot</h3><div class="deret" id="i-emot"></div>
+</section>
+
+</div>
+</main>
+<footer><p>Ini gambaran rancangan, belum permainan yang bisa dimainkan bersama.</p></footer>
+<script>
+const $ = q => document.querySelector(q), el = (tag, isi = {}) => Object.assign(document.createElement(tag), isi)
+const TINTA = '#1a1026'
+
+// ---------- tokoh pixel ----------
+const TOKOH = [
+  { id: 'bandung', nama: 'Bandung Bondowoso', ciri: 'Ikat kepala merah, dikelilingi aura jin', skill: 'Pasukan Jin', efek: 'Dua baris terbawah hilang.', baju: '#8a4b2a', kain: '#5b3a8e' },
+  { id: 'jonggrang', nama: 'Roro Jonggrang', ciri: 'Selendang kuning dan alu penumbuk', skill: 'Kokok Palsu', efek: 'Cakra semua lawan kembali ke nol.', baju: '#2f8f6a', kain: '#f2c230' },
+  { id: 'gajahmada', nama: 'Gajah Mada', ciri: 'Badan besar, zirah perunggu, gada', skill: 'Sumpah Palapa', efek: 'Kebal semua serangan selama 10 detik.', baju: '#b5782f', kain: '#7a2e22' },
+  { id: 'shima', nama: 'Ratu Shima', ciri: 'Mahkota tinggi dan tongkat hukum', skill: 'Hukum Kalingga', efek: 'Puing berikutnya dipantulkan ke pengirimnya.', baju: '#3f63c9', kain: '#e9e3d2' },
+  { id: 'arok', nama: 'Ken Arok', ciri: 'Kumis tebal dan keris menyala', skill: 'Keris Gandring', efek: 'Enam batu puing ke lawan pilihanmu, dua ke diri sendiri.', baju: '#a82d3c', kain: '#33294a' },
+  { id: 'gunadharma', nama: 'Gunadharma', ciri: 'Perancang candi berjanggut putih', skill: 'Cetak Biru', efek: 'Tiga balok berikutnya kamu pilih sendiri.', baju: '#e08a1e', kain: '#c9561b' },
+]
+const cari = id => TOKOH.find(t => t.id === id)
+
+function garisTepi(x, w, h) {
+  const d = x.getImageData(0, 0, w, h).data, ada = (i, j) => i >= 0 && j >= 0 && i < w && j < h && d[(j * w + i) * 4 + 3] > 100
+  x.fillStyle = TINTA
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) if (!ada(i, j) && (ada(i - 1, j) || ada(i + 1, j) || ada(i, j - 1) || ada(i, j + 1))) x.fillRect(i, j, 1, 1)
+}
+function gambarTokoh(c, id) {
+  const x = c.getContext('2d'), t = cari(id), r = (warna, i, j, w = 1, h = 1) => { x.fillStyle = warna; x.fillRect(i, j, w, h) }
+  const kulit = id === 'gunadharma' ? '#c98d63' : '#e3a878', hitam = '#2b1c17', emas = '#f6c445', besar = id === 'gajahmada' ? 1 : 0
+  x.clearRect(0, 0, c.width, c.height)
+  r(kulit, 9, 25, 3, 3); r(kulit, 15, 25, 3, 3)                                   // kaki
+  r(t.kain, 8 - besar, 21, 11 + 2 * besar, 5); r(emas, 13, 21, 1, 5)              // kain
+  r(t.baju, 9 - besar, 16, 9 + 2 * besar, 6); r(emas, 9 - besar, 20, 9 + 2 * besar, 1)
+  r(t.baju, 6 - besar, 17, 3, 4); r(t.baju, 18 + besar, 17, 3, 4)
+  r(kulit, 5 - besar, 20, 3, 3); r(kulit, 19 + besar, 20, 3, 3)                   // tangan bulat
+  r(kulit, 7, 6, 13, 9); r(kulit, 8, 15, 11, 1)                                   // kepala besar
+  r(hitam, 10, 10, 2, 3); r(hitam, 16, 10, 2, 3); r('#fff', 10, 10); r('#fff', 16, 10)
+  r('#8c4a35', 12, 14, 3, 1)
+  const rambut = id === 'gunadharma' ? '#e8e4ee' : hitam
+  r(rambut, 7, 5, 13, 3); r(rambut, 6, 6, 2, 6); r(rambut, 19, 6, 2, 6)
+  if (id === 'bandung') { r('#d23b2f', 6, 7, 15, 2); r(emas, 12, 6, 3, 3); r(hitam, 9, 3, 9, 2); r('#b58cff', 2, 8, 2, 2); r('#b58cff', 23, 12, 2, 3); r('#b58cff', 3, 15); r('#b58cff', 22, 6) ; r(emas, 10, 16, 7, 2) }
+  if (id === 'jonggrang') { r(hitam, 5, 8, 2, 11); r(hitam, 20, 8, 2, 11); r(hitam, 10, 1, 7, 4); r(emas, 9, 5, 9, 1); r(emas, 13, 3, 1, 2); r('#f2c230', 8, 16, 2, 9); r('#f2c230', 17, 16, 2, 5); r('#8a5a33', 23, 8, 2, 16); r('#b98050', 22, 6, 4, 3) }
+  if (id === 'gajahmada') { r(hitam, 11, 1, 5, 4); r(emas, 10, 4, 7, 1); r('#d9a55a', 6, 16, 4, 2); r('#d9a55a', 17, 16, 4, 2); r(hitam, 11, 13, 5, 1); r('#6b6b7c', 22, 6, 5, 6); r('#9a9aab', 23, 7, 2, 2); r('#8a5a33', 23, 12, 2, 10) }
+  if (id === 'shima') { r(emas, 9, 2, 9, 4); r(emas, 11, 0, 5, 2); r('#d23b2f', 13, 2, 1, 3); r(emas, 7, 4, 2, 2); r(emas, 18, 4, 2, 2); r(emas, 10, 16, 7, 1); r('#8a5a33', 23, 7, 1, 19); r(emas, 22, 4, 3, 3) }
+  if (id === 'arok') { r('#a82d3c', 6, 6, 15, 2); r(hitam, 10, 3, 8, 2); r(hitam, 9, 13, 3, 1); r(hitam, 15, 13, 3, 1); r('#ffd86b', 23, 9, 1, 3); r('#dfe8f5', 24, 12, 1, 3); r('#dfe8f5', 23, 15, 1, 3); r('#dfe8f5', 24, 18, 1, 2); r(emas, 22, 20, 4, 1); r('#8a5a33', 23, 21, 1, 3); r('#ff7a2b', 25, 10); r('#ff7a2b', 22, 13); r('#ff7a2b', 25, 16) }
+  if (id === 'gunadharma') { r(kulit, 9, 4, 9, 3); r('#e8e4ee', 10, 13, 7, 4); r('#e8e4ee', 12, 17, 3, 2); r('#8c4a35', 12, 14, 3, 1); r('#f1e3b5', 0, 18, 7, 5); r('#8a5a33', 0, 17, 1, 7); r('#8a5a33', 7, 17, 1, 7); r('#7a6a50', 2, 20, 3, 1) }
+  garisTepi(x, c.width, c.height)
+}
+function tokoh(id, lebar) { const c = el('canvas', { width: 27, height: 29 }); c.style.width = lebar + 'px'; c.setAttribute('role', 'img'); c.setAttribute('aria-label', cari(id).nama); gambarTokoh(c, id); return c }
+function gambarArwah(c, id) {
+  c.width = 27; c.height = 29; gambarTokoh(c, id)
+  const x = c.getContext('2d'); x.globalCompositeOperation = 'source-atop'; x.fillStyle = 'rgba(190,225,255,.72)'; x.fillRect(0, 0, 27, 29)
+  x.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 27; i += 4) x.fillRect(i, 25 + (i % 8 ? 0 : 1), 2, 5); x.globalCompositeOperation = 'source-over'
+}
+
+// ikon 16x16: tiap baris = [warna, x, y, lebar, tinggi]
+const WAJAH = w => [[w,4,1,8,14],[w,2,3,12,10],[w,1,5,14,6]]
+const CHAT = ['Ampun!', 'Mantap!', 'Awas candimu!', 'Cepat dikit!', 'Sabar ya', 'Main lagi yuk!']
+const EMOT = [['ketawa', 'Ketawa'], ['nangis', 'Nangis'], ['marah', 'Marah'], ['santai', 'Santai']]
+const IKON = {
+  kala: [['#f6c445',1,1,2,4],['#f6c445',13,1,2,4],['#a82d3c',3,3,10,10],['#a82d3c',2,5,12,6],['#2b1c17',3,2,10,2],['#ffd86b',4,6,3,2],['#ffd86b',9,6,3,2],['#1a1026',5,6,1,2],['#1a1026',10,6,1,2],['#1a1026',4,10,8,3],['#fff',4,10,2,3],['#fff',10,10,2,3],['#ff7a2b',7,0,2,3],['#ff7a2b',5,13,6,2]],
+  chat: [['#ffe6ae',2,2,12,9],['#ffe6ae',1,3,14,7],['#ffe6ae',4,11,3,2],['#ffe6ae',4,13,2,1],['#1a1026',4,6,2,2],['#1a1026',7,6,2,2],['#1a1026',10,6,2,2]],
+  genderang: [['#8a4b2a',3,5,10,8],['#f1e3b5',3,3,10,3],['#f6c445',3,8,10,1],['#d5c5f0',1,1,2,2],['#d5c5f0',13,1,2,2],['#8a5a33',3,2,2,1],['#8a5a33',11,2,2,1]],
+  gunung: [['#6f6478',2,11,12,4],['#6f6478',4,8,8,3],['#6f6478',5,6,6,2],['#ff7a2b',6,6,4,2],['#ff7a2b',7,8,1,3],['#9a94a4',4,1,4,3],['#9a94a4',8,2,4,3]],
+  gempa: [['#8a5a33',1,9,6,6],['#8a5a33',9,9,6,6],['#59a83f',1,8,6,2],['#59a83f',9,8,6,2],['#f6c445',7,9,1,2],['#f6c445',8,11,1,2],['#f6c445',7,13,1,2],['#8fa3b8',3,3,4,4],['#c4553d',10,2,4,4]],
+  banjir: [['#3f8fd0',1,7,14,8],['#8fd0f0',1,7,3,2],['#8fd0f0',7,7,3,2],['#8fd0f0',12,7,3,2],['#8fd0f0',4,11,4,1],['#cfc2a0',6,3,4,4]],
+  buto: [['#4f9a46',3,4,10,10],['#2b1c17',3,2,10,3],['#2b1c17',2,4,2,5],['#2b1c17',12,4,2,5],['#fff',5,7,2,2],['#fff',9,7,2,2],['#d23b2f',5,11,6,2],['#fff',5,11,1,2],['#fff',10,11,1,2],['#f6c445',3,14,10,1]],
+  santet: [['#a25a9e',4,3,8,7],['#a25a9e',2,6,2,6],['#a25a9e',12,5,2,7],['#d9b8ff',6,5,2,2],['#d9b8ff',9,5,2,2],['#1a1026',7,9,3,1],['#a25a9e',5,10,2,4],['#a25a9e',9,10,2,3]],
+  cakra: [['#ffa31a',5,1,6,2],['#ffa31a',5,13,6,2],['#ffa31a',1,5,2,6],['#ffa31a',13,5,2,6],['#ffa31a',3,3,2,2],['#ffa31a',11,3,2,2],['#ffa31a',3,11,2,2],['#ffa31a',11,11,2,2],['#4fc3d9',7,3,2,10],['#4fc3d9',3,7,10,2],['#fff',7,7,2,2]],
+  tameng: [['#8fa3b8',3,2,10,7],['#8fa3b8',4,9,8,3],['#8fa3b8',6,12,4,2],['#f6c445',7,3,2,9],['#f6c445',4,6,8,2]],
+  puing: [['#6b6478',1,9,6,5],['#6b6478',9,9,6,5],['#8d869a',1,9,6,1],['#8d869a',9,9,6,1],['#ff7a2b',7,1,2,5],['#ff7a2b',5,4,6,1],['#ff7a2b',6,5,4,1]],
+  mahkota: [['#f6c445',2,7,12,6],['#f6c445',2,3,2,4],['#f6c445',7,2,2,5],['#f6c445',12,3,2,4],['#d23b2f',7,9,2,2],['#4fc3d9',4,9,1,2],['#4fc3d9',11,9,1,2]],
+  ketawa: [...WAJAH('#f6c445'),['#1a1026',4,5,3,1],['#1a1026',9,5,3,1],['#1a1026',4,9,8,3],['#d23b2f',6,11,4,1]],
+  nangis: [...WAJAH('#f6c445'),['#1a1026',4,5,2,2],['#1a1026',10,5,2,2],['#4fc3d9',4,7,2,6],['#4fc3d9',10,7,2,6],['#1a1026',6,11,4,1],['#1a1026',5,12,1,1],['#1a1026',10,12,1,1]],
+  marah: [...WAJAH('#e2621b'),['#1a1026',3,4,2,1],['#1a1026',5,5,2,1],['#1a1026',11,4,2,1],['#1a1026',9,5,2,1],['#1a1026',5,6,1,2],['#1a1026',10,6,1,2],['#1a1026',5,11,6,1]],
+  santai: [...WAJAH('#f6c445'),['#1a1026',2,5,5,3],['#1a1026',9,5,5,3],['#1a1026',7,5,2,1],['#fff',3,6,1,1],['#fff',10,6,1,1],['#1a1026',5,11,6,1],['#1a1026',4,10,1,1],['#1a1026',11,10,1,1]],
+}
+function ikon(nama) { const c = el('canvas', { width: 18, height: 18 }), x = c.getContext('2d'); for (const [w, i, j, a, b] of IKON[nama]) { x.fillStyle = w; x.fillRect(i + 1, j + 1, a, b) } garisTepi(x, 18, 18); c.style.width = '54px'; return c }
+
+// ---------- candi: satu baris selesai = satu baris pixel ----------
+function gambarCandi(c, tinggi) {
+  const x = c.getContext('2d'), penuh = el('canvas', { width: 34, height: 62 }), p = penuh.getContext('2d')
+  const r = (warna, lebar, y, h = 1, i = 17 - lebar / 2) => { p.fillStyle = warna; p.fillRect(Math.round(i), 61 - y - h, lebar, h) }
+  for (let y = 0; y < 15; y++) r(y % 4 === 3 ? '#8b7f8f' : '#6f6478', y < 5 ? 32 : y < 10 ? 28 : 24, y)
+  for (let y = 15; y < 30; y++) r(y % 5 === 4 ? '#8b7f8f' : '#7b7084', 20, y)
+  r('#2b2038', 6, 15, 10); r('#f6c445', 8, 25)
+  for (const [lebar, y] of [[24, 30], [18, 35], [12, 40]]) { r('#a2948f', lebar, y, 2); r('#7b7084', lebar - 6, y + 2, 3); for (const i of [17 - lebar / 2, 14 + lebar / 2]) r('#a2948f', 3, y + 2, 3, i) }
+  r('#a2948f', 10, 45, 2); r('#8b7f8f', 8, 47, 6); r('#a2948f', 6, 53, 2); r('#f6c445', 4, 55, 2); r('#f6c445', 2, 57, 3)
+  garisTepi(p, 34, 62)
+  x.clearRect(0, 0, 34, 62)
+  x.globalAlpha = .2; x.drawImage(penuh, 0, 0); x.globalAlpha = 1
+  const batas = 61 - Math.min(tinggi, 60); if (tinggi > 0) x.drawImage(penuh, 0, batas, 34, 62 - batas, 0, batas, 34, 62 - batas)
+}
+
+// ---------- balok ----------
+const WARNA = { a: '#8fa3b8', b: '#c4553d', c: '#6a9c4e', d: '#d9a227', e: '#5a6fc0', f: '#a25a9e', g: '#cfc2a0', p: '#6b6478', s: '#ffe27a' }
+const BENTUK = { a: [[0,0],[1,0],[2,0],[3,0]], b: [[0,0],[1,0],[0,1],[1,1]], c: [[0,0],[1,0],[2,0],[1,1]], d: [[0,0],[0,1],[1,1]], e: [[0,0],[0,1],[0,2],[1,2],[2,2]], f: [[0,0],[0,1]], g: [[0,0],[1,0],[2,0],[0,1],[1,1],[2,1],[0,2],[1,2],[2,2]] }
+function batu(x, i, j, k) {
+  const X = i * 8, Y = j * 8, r = (w, a, b, c, d) => { x.fillStyle = w; x.fillRect(X + a, Y + b, c, d) }
+  r(TINTA, 0, 0, 8, 8); r(WARNA[k], 0, 0, 7, 7); r('rgba(255,255,255,.45)', 0, 0, 7, 1); r('rgba(255,255,255,.3)', 0, 0, 1, 7); r('rgba(0,0,0,.3)', 1, 6, 6, 1); r('rgba(0,0,0,.3)', 6, 1, 1, 6)
+  if (k === 's') { r('#fff', 3, 1, 1, 5); r('#fff', 1, 3, 5, 1) } else if (k !== 'p') { r('rgba(0,0,0,.28)', 2, 2, 3, 1); r('rgba(0,0,0,.28)', 2, 4, 1, 1); r('rgba(0,0,0,.28)', 4, 4, 1, 1) }
+}
+// tiap baris dan kolom selalu punya petak kosong, jadi tidak ada garis yang sudah penuh
+function susunan(biji, padat) {
+  let n = biji; const acak = () => (n = (n * 16807) % 2147483647) / 2147483647
+  const g = Array.from({ length: 8 }, () => Array.from({ length: 10 }, () => acak() < padat ? 'abcdefg'[acak() * 7 | 0] : ''))
+  g.forEach((baris, j) => baris[(j * 3 + biji) % 10] = '')
+  for (let i = 0; i < 10; i++) g[(i * 3 + biji) % 8][i] = ''
+  return g
+}
+function gambarPapan(c, g) {
+  const x = c.getContext('2d'); x.clearRect(0, 0, 80, 64)
+  for (let i = 0; i < 10; i++) for (let j = 0; j < 8; j++) { x.fillStyle = (i + j) % 2 ? '#1b1230' : '#221839'; x.fillRect(i * 8, j * 8, 8, 8) }
+  g.forEach((baris, j) => baris.forEach((k, i) => k && batu(x, i, j, k)))
+}
+function gambarBalok(c, k, sel = BENTUK[k]) {
+  const x = c.getContext('2d'); c.width = (Math.max(...sel.map(p => p[0])) + 1) * 8; c.height = (Math.max(...sel.map(p => p[1])) + 1) * 8
+  for (const [i, j] of sel) batu(x, i, j, k); return c
+}
+
+// ---------- TV: mulai, lobi, karakter, hasil ----------
+TOKOH.forEach(t => $('#barisan').append(tokoh(t.id, 108)))
+const pilihKursor = b => { $('#ya').classList.toggle('kursor', b === $('#ya')); $('#tidak').classList.toggle('kursor', b === $('#tidak')) }
+for (const b of [$('#ya'), $('#tidak')]) { b.onfocus = b.onmouseenter = () => pilihKursor(b) }
+$('#ya').onclick = () => ke('lobi'); $('#tidak').onclick = () => $('#belum').textContent = 'Santai dulu. Pilih YA kalau sudah siap.'
+
+const MAIN = [{ nama: 'Rani', id: 'jonggrang' }, { nama: 'Dimas', id: 'gajahmada' }, { nama: 'Ayah', id: 'arok' }, { nama: 'Sari', id: 'shima' }, { nama: 'Bot Jaka', id: 'gunadharma' }]
+let terisi = 3
+function lobi() {
+  const ul = $('#pemain'); ul.replaceChildren()
+  if (!terisi) ul.append(el('li', { className: 'kotak', textContent: 'Belum ada pemain. Pindai QR atau buka alamat ruang di HP.' }))
+  MAIN.slice(0, terisi).forEach((p, i) => { const li = el('li', { className: 'kotak' }); li.append(tokoh(p.id, 44), el('span', { textContent: p.nama + (i ? '' : ' (ketua)') })); ul.append(li) })
+  $('#tambah').disabled = terisi === 5; $('#mulai-main').disabled = terisi < 2
+}
+$('#tambah').onclick = () => { terisi++; lobi() }; $('#kosongkan').onclick = () => { terisi = 0; lobi() }; $('#mulai-main').onclick = () => ke('karakter')
+
+let dipilih = 'gajahmada'
+function pilih(id) {
+  dipilih = id; const t = cari(id)
+  $('#besar').replaceChildren(tokoh(id, 190))
+  $('#t-nama').textContent = t.nama; $('#t-ciri').textContent = t.ciri; $('#t-skill').textContent = 'Skill: ' + t.skill; $('#t-efek').textContent = t.efek
+  $('#h-skill').textContent = t.skill; $('#h-efek').textContent = t.efek
+  document.querySelectorAll('[data-tokoh]').forEach(b => b.setAttribute('aria-pressed', b.dataset.tokoh === id))
+  hpUlang()
+}
+for (const [wadah, lebar] of [['#pilih-tokoh', 72], ['#hp-tokoh', 84]]) TOKOH.forEach(t => {
+  const b = el('button', { className: 'tokoh', type: 'button' }); b.dataset.tokoh = t.id; b.onclick = () => pilih(t.id)
+  b.append(tokoh(t.id, lebar), el('span', { textContent: t.nama })); $(wadah).append(b)
+})
+
+let MODE = 'gelut'
+const target = () => MODE === 'santai' ? 30 : 60, keTarget = n => Math.round(n * target() / 60)
+$('#juara').append(tokoh('gajahmada', 100)); gambarCandi($('#candi-juara'), 52)
+function peringkat() {
+$('#peringkat').replaceChildren()
+for (const [urut, p, baris, gelar] of [[1, MAIN[1], 52, 'Tukang Candi'], [2, MAIN[0], 44, 'Ratu Kombo'], [3, MAIN[3], 31, 'Korban Santet'], [4, MAIN[2], 18, 'Arwah Paling Rajin']]) {
+  const li = el('li', { className: 'kotak' }), candi = el('canvas', { width: 34, height: 62 }); candi.style.width = '28px'; candi.setAttribute('aria-hidden', 'true'); gambarCandi(candi, baris)
+  li.append(el('b', { textContent: urut }), tokoh(p.id, 48), el('span', { textContent: p.nama, style: 'min-width:80px' }), candi, el('span', { textContent: `candi ${keTarget(baris)}/${target()}` }), el('span', { textContent: gelar, style: 'margin-left:auto;color:var(--jingga)' })); $('#peringkat').append(li)
+}
+}
+
+// ---------- TV: arena ----------
+const A = { jumlah: 4, sisa: 372, kejadian: '', diam: false }
+function langit() {
+  const x = $('#langit').getContext('2d'), maju = 1 - A.sisa / 600, campur = (a, b) => `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * maju))})`
+  const pita = [[[24, 16, 48], [83, 70, 140]], [[33, 22, 62], [140, 80, 140]], [[43, 29, 77], [214, 105, 105]], [[53, 37, 92], [255, 157, 72]]]
+  pita.forEach(([a, b], i) => { x.fillStyle = campur(a, b); x.fillRect(0, i * 30, 240, 45) })
+  x.fillStyle = `rgba(255,240,200,${1 - maju})`; for (let i = 0; i < 40; i++) x.fillRect((i * 53) % 240, (i * 29) % 70, 1, 1)
+  x.fillStyle = '#2c4a38'; for (let i = 0; i < 240; i++) { const h = 14 + Math.round(8 * Math.sin(i / 23) + 4 * Math.sin(i / 7)); x.fillRect(i, 121 - h, 1, h) }
+  x.fillStyle = '#59a83f'; x.fillRect(0, 118, 240, 4); x.fillStyle = '#6b4330'; x.fillRect(0, 122, 240, 13)
+}
+const ROBOH = [7, 0, 5, 9, 6]
+const DATA = [{ biji: 11, padat: .4, candi: 33, cakra: 100, tiga: ['c', 'f', 'b'] }, { biji: 29, padat: .3, candi: 41, cakra: 60, tiga: ['d', 'a'] }, { biji: 47, padat: .65, candi: 18, cakra: 30, tiga: ['g', 'e', 'f'] }, { biji: 83, padat: .9, candi: 12, cakra: 0, gugur: true, tiga: [] }, { biji: 5, padat: .45, candi: 27, cakra: 80, tiga: ['b'] }]
+// di permainan asli, TV dan semua HP memutar animasi ini bersamaan
+function putarKala(wadah, berkas, lebar, tinggi, isi) {
+  $(wadah + ' .kala')?.remove()
+  const lapis = el('div', { className: 'kala' }), diam = matchMedia('(prefers-reduced-motion: reduce)').matches
+  lapis.append(diam ? el('p', { textContent: isi, style: 'font-size:24px;text-align:center;padding:0 16px' }) : el('img', { src: `gambar-mockup/animasi/${berkas}.gif?${Date.now()}`, width: lebar, height: tinggi, alt: isi }), el('button', { type: 'button', textContent: 'Tutup', onclick: () => lapis.remove() }))
+  $(wadah).append(lapis); setTimeout(() => lapis.remove(), 6400)
+}
+const kalaHp = korban => putarKala('#hp-main', korban ? 'hp-kala-korban' : 'hp-kala-pemilik', 340, 612, korban ? 'Amuk Batara Kala. Waktu berhenti, candimu roboh 7.' : 'Amuk Batara Kala. Waktu berhenti, candimu aman.')
+function arena() {
+  $('#arena .kala')?.remove()
+  if (MODE === 'santai' && A.kejadian === 'genderang') A.kejadian = ''
+  langit(); $('#waktu').textContent = `${Math.floor(A.sisa / 60)}:${String(A.sisa % 60).padStart(2, '0')}`
+  const wadah = $('#papan-papan'), hias = $('#hias'); wadah.replaceChildren(); hias.replaceChildren()
+  const n = A.jumlah, perBaris = n > 4 ? 3 : 2, kolom = (916 - 12 * (perBaris - 1)) / perBaris, sel = 19
+  const puncak = Math.max(...DATA.slice(0, n).filter(d => !d.gugur).map(d => d.candi))
+  DATA.slice(0, n).forEach((d, i) => {
+    const p = MAIN[i], kiri = 12 + (i % perBaris) * (kolom + 12), atas = (n > 2 ? 60 : 170) + Math.floor(i / perBaris) * 228
+    const kol = el('div', { className: 'papan-pemain' }); kol.style.cssText = `left:${kiri}px;top:${atas}px;width:${kolom}px;justify-items:stretch;gap:4px`
+    const nama = el('div', { className: 'nama kotak', style: 'height:36px' }), candiTeks = el('span', { textContent: `candi ${keTarget(d.candi - (A.kejadian === 'kala' && !d.gugur ? ROBOH[i] : 0))}/${target()}`, style: 'margin-left:auto' }); nama.append(tokoh(p.id, 24), el('b', { textContent: p.nama }), candiTeks)
+    const lapis = el('div', { className: 'lapis' + (d.gugur ? ' gugur' : d.candi === puncak ? ' mahkota' : '') }), c = el('canvas', { width: 80, height: 64 }); c.style.width = sel * 10 + 'px'; c.setAttribute('aria-label', 'Papan ' + p.nama)
+    const g = susunan(d.biji, d.padat); if (i === 0) g[6][2] = 's'
+    if (A.kejadian === 'banjir' && i === 1) for (const [j, k] of [[6, 1], [6, 6], [7, 3], [7, 8]]) g[j][k] = 'p'
+    gambarPapan(c, g)
+    const x = c.getContext('2d')
+    if (A.kejadian === 'abu' && i === 1) for (let j = 32; j < 64; j++) for (let k = j % 2; k < 80; k += 2) { x.fillStyle = k % 6 ? '#59545f' : '#7d7884'; x.fillRect(k, j, 1, 1) }
+    lapis.append(c)
+    if (d.gugur) lapis.append(el('span', { textContent: 'Gugur', style: 'top:40%' }))
+    if (A.kejadian === 'santet' && i === 1) { x.fillStyle = 'rgba(120,40,160,.5)'; x.fillRect(0, 0, 80, 64); lapis.append(el('span', { textContent: 'Kena santet 3 detik', style: 'top:42%' })) }
+    const cakra = el('div', { className: 'cakra' + (d.cakra === 100 ? ' penuh' : '') }); cakra.append(el('i', { style: `width:${d.cakra}%` }), el('b', { textContent: d.cakra === 100 ? 'Cakra penuh' : `Cakra ${d.cakra}` }))
+    const candi = el('canvas', { width: 34, height: 62 }); candi.style.width = (perBaris === 3 ? 40 : 76) + 'px'; candi.setAttribute('aria-label', 'Candi ' + p.nama); gambarCandi(candi, d.candi - (A.kejadian === 'kala' && !d.gugur ? ROBOH[i] : 0))
+    const tiga = el('div', { style: 'flex:1;display:grid;justify-items:center;align-content:space-evenly;height:100%' })
+    for (const k of d.tiga) { const b = gambarBalok(el('canvas'), k), u = perBaris === 3 ? 9 : 14; b.style.width = b.width / 8 * u + 'px'; b.setAttribute('aria-label', 'Balok tersisa'); tiga.append(b) }
+    const isi = el('div', { style: 'display:flex;gap:8px;align-items:center' }); lapis.style.flex = 'none'; isi.style.height = sel * 8 + 6 + 'px'; isi.append(lapis, candi, tiga)
+    if (i === 1) kol.classList.add('pemilik')
+    if (A.kejadian === 'kala' && !d.gugur && i !== 1) lapis.append(el('span', { textContent: `Candi roboh ${ROBOH[i]}`, style: 'top:40%' }))
+    kol.append(nama, isi, cakra); wadah.append(kol)
+    if (d.gugur) { const roh = el('canvas', { className: 'arwah' }); gambarArwah(roh, p.id); roh.style.cssText = 'width:44px;left:30px;top:8px'; hias.append(roh) }
+    if (i === 1) hias.append(el('div', { className: 'balon', textContent: 'Awas candimu!', style: `left:${kiri + 104}px;top:${atas + 2}px` }))
+    if (i === 2) { const balon = el('div', { className: 'balon', style: `left:${kiri + 116}px;top:${atas - 4}px` }), wajah = ikon('ketawa'); wajah.style.width = '34px'; wajah.setAttribute('aria-label', p.nama + ' mengirim emot ketawa'); balon.append(wajah); hias.append(balon) }
+  })
+  const SPANDUK = { genderang: 'GENDERANG PERANG!', abu: 'GUNUNG MELETUS KE DIMAS!', banjir: 'BANJIR KE DIMAS!', santet: 'SANTET KE DIMAS!', kala: 'WAKTU BERHENTI' }
+  if (SPANDUK[A.kejadian]) { const s = el('p', { className: 'spanduk', textContent: SPANDUK[A.kejadian] }); s.setAttribute('role', 'status'); hias.append(s); setTimeout(() => s.remove(), 1600) }
+  $('#arena').classList.toggle('diam', A.diam)
+  $('#arena').classList.toggle('beku', A.kejadian === 'kala')
+  if (A.kejadian === 'kala') putarKala('#arena', 'kartu-amuk-batara-kala', 690, 460, 'Amuk Batara Kala. Waktu berhenti, candi semua lawan Dimas roboh.')
+}
+
+// ---------- HP: bermain ----------
+const H = { grid: susunan(61, .42), tiga: ['c', 'd', 'a'], putaran: 0, pilih: 0, candi: 33, cakra: 60, puing: 4, roboh: false, bidik: '', kartu: 'gempa' }
+const KARTU = { gunung: 'Gunung Meletus', gempa: 'Gempa', banjir: 'Banjir', buto: 'Buto Ijo', santet: 'Santet', kala: 'Amuk Batara Kala' }
+const muat = (k, x, y) => BENTUK[k].every(([i, j]) => x + i < 10 && y + j < 8 && !H.grid[y + j][x + i])
+const adaTempat = k => H.grid.some((baris, y) => baris.some((_, x) => muat(k, x, y)))
+function hpGambar() {
+  gambarPapan($('#m-papan'), H.grid); gambarCandi($('#m-gambar-candi'), H.candi * 60 / target())
+  const tiga = $('#m-tiga'); tiga.replaceChildren()
+  H.tiga.forEach((k, n) => {
+    const b = el('button', { type: 'button', disabled: !k, ariaLabel: k ? `Balok ${n + 1}, ${BENTUK[k].length} petak` : 'Sudah ditaruh' })
+    if (k) { const c = gambarBalok(el('canvas'), k); c.style.width = c.width / 8 * 24 + 'px'; b.append(c); b.setAttribute('aria-pressed', H.pilih === n); b.onclick = b.onpointerdown = () => { H.pilih = n; document.querySelectorAll('#m-tiga button').forEach((t, i) => t.setAttribute('aria-pressed', i === n)) } }
+    tiga.append(b)
+  })
+  $('#m-candi').textContent = `candi ${H.candi}/${target()}`
+  const penuh = H.cakra >= 100; $('#m-cakra').classList.toggle('penuh', penuh); $('#m-cakra i').style.width = Math.min(H.cakra, 100) + '%'; $('#m-cakra b').textContent = penuh ? 'Cakra penuh' : `Cakra ${H.cakra}`
+  $('#skill').disabled = !penuh; $('#skill').className = penuh ? 'utama' : ''
+  { const i = ikon('cakra'), teks = el('span', { style: 'font-size:17px' }); i.style.width = '28px'; i.setAttribute('aria-hidden', 'true'); teks.append(el('b', { textContent: 'Gunakan power up' }), el('br'), el('small', { textContent: penuh ? cari(dipilih).skill : `${cari(dipilih).skill} (${H.cakra}/100)` })); $('#skill').replaceChildren(i, teks) }
+  sasaranGambar()
+}
+// tugas sistem: balok yang tidak muat diganti; gugur hanya bila tidak ada bentuk apa pun yang muat
+function periksaBalok() {
+  if (H.tiga.some(t => t && adaTempat(t))) return
+  const bisa = [...'abcdefg'].filter(adaTempat)
+  if (!bisa.length) { H.grid = susunan(61, .42); return ke('hp-arwah') }
+  let n = 0; H.tiga = H.tiga.map(t => t && bisa[(n++ + H.putaran) % bisa.length]); H.pilih = H.tiga.findIndex(Boolean)
+  $('#m-info').textContent = 'Balok tidak muat, sistem menggantinya.'
+}
+function taruh(x, y) {
+  const k = H.tiga[H.pilih]
+  if (!k || !muat(k, x, y)) return $('#m-info').textContent = 'Balok tidak muat di petak itu.'
+  BENTUK[k].forEach(([i, j]) => H.grid[y + j][x + i] = k)
+  const baris = [...Array(8).keys()].filter(j => H.grid[j].every(Boolean)), lajur = [...Array(10).keys()].filter(i => H.grid.every(r => r[i])), garis = baris.length + lajur.length
+  baris.forEach(j => H.grid[j].fill('')); lajur.forEach(i => H.grid.forEach(r => r[i] = ''))
+  if (garis) { H.candi = Math.min(target(), H.candi + garis); H.cakra = Math.min(100, H.cakra + Math.min(garis, 4) * 10); H.puing = Math.min(8, H.puing + [0, 1, 2, 4, 8][Math.min(garis, 4)]); H.roboh ||= garis >= 4 }
+  $('#m-info').textContent = garis ? `${garis} garis selesai. Candi bertambah.` : 'Balok ditaruh.'
+  H.tiga[H.pilih] = ''
+  if (!H.tiga.some(Boolean)) { H.putaran++; H.tiga = [0, 2, 5].map(n => 'abcdefg'[(n + H.putaran * 3) % 7]) }
+  H.pilih = H.tiga.findIndex(Boolean)
+  periksaBalok()
+  hpGambar()
+}
+for (let y = 0; y < 8; y++) for (let x = 0; x < 10; x++) { const p = el('button', { type: 'button', ariaLabel: `Petak baris ${y + 1} kolom ${x + 1}`, onclick: () => taruh(x, y) }); p.dataset.petak = x + ',' + y; $('#m-petak').append(p) }
+// seret: lepas jari di atas petak sama dengan mengetuk petak itu
+let seret = false
+$('#m-tiga').addEventListener('pointerdown', e => { seret = !!e.target.closest('button'); e.target.releasePointerCapture?.(e.pointerId) })
+addEventListener('pointerup', e => { const p = seret && document.elementFromPoint(e.clientX, e.clientY)?.dataset.petak; seret = false; if (p) taruh(...p.split(',').map(Number)) })
+function sasaranGambar() {
+  const s = $('#sasaran'); if (H.bidik === 'keris' && H.cakra < 100) H.bidik = ''
+  const tombol = $('#kartu'), gambar = H.kartu ? ikon(H.kartu) : el('span', { textContent: 'Kartu' })
+  if (H.kartu) { gambar.style.width = '44px'; gambar.setAttribute('aria-hidden', 'true') }
+  tombol.disabled = !H.kartu; tombol.replaceChildren(gambar); tombol.setAttribute('aria-label', H.kartu ? `Kartu ${KARTU[H.kartu]}` : 'Belum punya kartu serangan'); tombol.setAttribute('aria-pressed', H.bidik === 'kartu'); tombol.style.borderColor = H.kartu === 'kala' ? 'var(--jingga)' : ''
+  const judul = H.bidik === 'keris' ? 'Keris Gandring ke:' : H.bidik === 'kartu' ? `Kartu ${KARTU[H.kartu]} ke:` : H.puing ? `Kirim ${H.puing} puing${H.roboh ? ' dan robohkan candi' : ''} ke:` : ''
+  s.style.display = judul ? 'grid' : 'none'; s.replaceChildren()
+  if (!judul) return
+  const deret = el('div')
+  if (H.bidik === 'kartu' && H.kartu === 'kala') {
+    deret.append(el('button', { type: 'button', className: 'utama', textContent: 'Lepaskan', onclick: () => { H.kartu = ''; H.bidik = ''; $('#m-info').textContent = 'Waktu berhenti, semua lawan dihantam.'; hpGambar(); kalaHp(false) } }))
+    return s.append(el('p', { textContent: 'Kena semua lawan' }), deret)
+  }
+  for (const p of MAIN.slice(0, 3).filter(p => p.id !== dipilih)) deret.append(el('button', { type: 'button', textContent: p.nama, onclick: () => kirimSerangan(p.nama) }))
+  s.append(el('p', { textContent: judul }), deret)
+}
+function kirimSerangan(nama) {
+  if (H.bidik === 'keris') { H.cakra = 0; H.bidik = ''; $('#m-info').textContent = `Keris Gandring mengenai ${nama}.` }
+  else if (H.bidik === 'kartu') { $('#m-info').textContent = `${KARTU[H.kartu]} mengenai ${nama}.`; H.kartu = ''; H.bidik = '' }
+  else { $('#m-info').textContent = `${H.puing} puing dikirim ke ${nama}.`; H.puing = 0; H.roboh = false }
+  hpGambar()
+}
+function hpUlang() {
+  $('#m-nama').textContent = cari(dipilih).nama; $('#m-wajah').replaceChildren(tokoh(dipilih, 36))
+  hpGambar()
+}
+$('#skill').onclick = () => {
+  if (dipilih === 'arok') { H.bidik = H.bidik === 'keris' ? '' : 'keris'; $('#m-info').textContent = H.bidik ? 'Pilih lawan di bawah.' : 'Power up dibatalkan.' }
+  else { H.cakra = 0; $('#m-info').textContent = cari(dipilih).skill + ' dipakai.' }
+  hpGambar()
+}
+function pilihMode(m) {
+  MODE = m; H.candi = m === 'santai' ? 16 : 33
+  document.querySelectorAll('[data-mode]').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === m))
+  if (m === 'santai' && A.kejadian === 'genderang') A.kejadian = ''
+  peringkat(); arena(); hpGambar()
+}
+document.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => pilihMode(b.dataset.mode))
+$('#kartu').onclick = () => { H.bidik = H.bidik === 'kartu' ? '' : 'kartu'; $('#m-info').textContent = !H.bidik ? 'Kartu batal dipakai.' : H.kartu === 'kala' ? 'Tekan Lepaskan di bawah.' : 'Pilih lawan di bawah.'; hpGambar() }
+const tombolChat = sisa => { const b = $('#chat'), i = ikon('chat'); i.style.width = sisa ? '32px' : '44px'; i.setAttribute('aria-hidden', 'true'); b.replaceChildren(i, ...(sisa ? [el('b', { textContent: sisa })] : [])); b.setAttribute('aria-label', sisa ? `Chat, tunggu ${sisa} detik` : 'Chat') }
+const tutupChat = () => { $('#pilih-chat').style.display = 'none'; $('#chat').setAttribute('aria-expanded', false) }
+const kirimChat = pesan => { tutupChat(); $('#m-info').textContent = pesan; let jeda = 5; const b = $('#chat'); b.disabled = true; tombolChat(jeda); const w = setInterval(() => { tombolChat(--jeda); if (!jeda) { clearInterval(w); b.disabled = false } }, 1000) }
+$('#chat').onclick = () => { const buka = $('#pilih-chat').style.display === 'none'; $('#pilih-chat').style.display = buka ? 'grid' : 'none'; $('#chat').setAttribute('aria-expanded', buka) }
+for (const [k, nama] of EMOT) { const t = el('button', { type: 'button', ariaLabel: nama, onclick: () => kirimChat(`Emot ${nama.toLowerCase()} muncul di TV.`) }); t.style.cssText = 'display:grid;place-items:center;padding:4px'; const i = ikon(k); i.style.width = '44px'; t.append(i); $('#pilih-chat').append(t) }
+for (const teks of CHAT) $('#pilih-chat').append(el('button', { type: 'button', textContent: teks, style: 'grid-column:span 2;padding:6px;min-height:44px', onclick: () => kirimChat(`"${teks}" muncul di TV.`) }))
+tombolChat(0)
+
+// ---------- HP: gabung dan arwah ----------
+$('#form').onsubmit = e => {
+  e.preventDefault(); const s = $('#status'), nama = $('#nama').value.trim(), kode = $('#kode').value.trim().toUpperCase()
+  if (!nama || kode.length !== 4) return s.textContent = 'Isi nama dan 4 huruf kode ruang.'
+  s.textContent = 'Menghubungi ruang...'; $('#masuk').disabled = true
+  setTimeout(() => { $('#masuk').disabled = false; if (kode === 'K7MP') { s.textContent = 'Contoh kode yang benar: K7MP'; ke('hp-karakter') } else s.textContent = 'Ruang tidak ditemukan. Cek kode di layar TV.' }, 700)
+}
+gambarArwah($('#roh'), 'shima')
+document.querySelectorAll('[data-roh]').forEach(b => b.onclick = () => {
+  const c = $('#roh'), [dx, dy] = b.dataset.roh.split(',').map(Number), batas = (v, maks) => Math.max(0, Math.min(maks, v))
+  c.style.left = batas(parseInt(c.style.left) + dx, 194) + 'px'; c.style.top = batas(parseInt(c.style.top) + dy, 200) + 'px'
+})
+
+// ---------- lembar konsep ----------
+for (const t of TOKOH) {
+  const k = el('div', { className: 'kotak kartu-tokoh' }), kiri = el('div', { style: 'position:relative' }), roh = el('canvas'), teks = el('div')
+  gambarArwah(roh, t.id); roh.style.cssText = 'width:40px;position:absolute;right:-6px;bottom:-4px'
+  kiri.append(tokoh(t.id, 108), roh)
+  teks.append(el('h3', { textContent: t.nama, style: 'margin:0;color:var(--jingga)' }), el('p', { textContent: t.ciri, style: 'color:var(--redup)' }), el('p', { textContent: 'Skill ' + t.skill + ': ' + t.efek }))
+  k.append(kiri, teks); $('#kartu-tokoh').append(k)
+}
+function benda(wadah, gambar, teks) { const d = el('div', { className: 'kotak benda' }); d.append(gambar, el('span', { textContent: teks })); $(wadah).append(d) }
+const balokBenda = (k, sel) => { const c = gambarBalok(el('canvas'), k, sel); c.style.width = c.width / 8 * 18 + 'px'; return c }
+for (const [k, nama] of [['a', 'Andesit'], ['b', 'Bata merah'], ['c', 'Lumut'], ['d', 'Emas'], ['e', 'Nila'], ['f', 'Manggis'], ['g', 'Gading']]) benda('#i-balok', balokBenda(k), nama)
+benda('#i-balok', balokBenda('p', [[0,0],[2,0]]), 'Puing')
+{ const c = balokBenda('c'); batu(c.getContext('2d'), 1, 0, 's'); benda('#i-balok', c, 'Pusaka') }
+for (const [k, nama] of [['gunung', 'Gunung Meletus'], ['gempa', 'Gempa'], ['banjir', 'Banjir'], ['buto', 'Buto Ijo'], ['santet', 'Santet'], ['kala', 'Amuk Batara Kala (ultimate)']]) benda('#i-serangan', ikon(k), nama)
+for (const [k, nama] of [['genderang', 'Genderang Perang'], ['puing', 'Kirim puing'], ['mahkota', 'Mahkota raja']]) benda('#i-penanda', ikon(k), nama)
+for (const [n, nama] of [[15, 'Pondasi'], [30, 'Badan'], [45, 'Atap'], [60, 'Stupa puncak']]) { const c = el('canvas', { width: 34, height: 62 }); gambarCandi(c, n); c.style.width = '46px'; benda('#i-candi', c, nama) }
+for (const teks of CHAT) $('#i-chat').append(el('p', { textContent: teks, className: 'kotak', style: 'margin:0;padding:10px 14px' }))
+for (const [k, nama] of EMOT) benda('#i-emot', ikon(k), nama)
+
+// ---------- penampil ----------
+const LAYAR = [['mulai', 'TV mulai'], ['lobi', 'TV ruang tunggu'], ['karakter', 'TV karakter'], ['arena', 'TV arena'], ['hasil', 'TV hasil'], ['hp-gabung', 'HP gabung'], ['hp-karakter', 'HP karakter'], ['hp-main', 'HP bermain'], ['hp-arwah', 'HP arwah'], ['lembar-tokoh', 'Lembar karakter'], ['lembar-item', 'Lembar item']]
+let kini = 'mulai'
+function ukur() {
+  const s = $('#' + kini), w = s.offsetWidth, h = s.offsetHeight, ruang = $('main').clientWidth - 40, skala = awal.get('polos') ? 1 : Math.min(ruang / w, s.classList.contains('hp') ? 1 : 1.4)
+  s.style.transform = `scale(${skala})`; $('#wadah').style.cssText = `width:${w * skala}px;height:${h * skala}px`
+}
+function alat() {
+  const a = $('#alat'); a.replaceChildren()
+  if (kini === 'arena') {
+    const l = el('label', { className: 'pilih', textContent: 'Sisa waktu' }), r = el('input', { type: 'range', min: 0, max: 600, value: A.sisa }); r.oninput = () => { A.sisa = +r.value; A.kejadian = ''; arena() }; l.append(r); a.append(l)
+    for (const [k, teks] of [['genderang', 'Genderang Perang'], ['abu', 'Gunung Meletus'], ['banjir', 'Banjir'], ['santet', 'Santet'], ['kala', 'Amuk Batara Kala'], ['', 'Tenang']]) a.append(el('button', { textContent: teks, onclick: () => { A.kejadian = k; arena() } }))
+    const j = el('select', { ariaLabel: 'Jumlah pemain' }); for (const n of [2, 3, 4, 5]) j.append(el('option', { value: n, textContent: n + ' pemain' })); j.value = A.jumlah; j.onchange = () => { A.jumlah = +j.value; arena() }
+    const d = el('button', { textContent: A.diam ? 'Gerakkan arwah' : 'Jeda arwah', onclick: () => { A.diam = !A.diam; arena(); alat() } }); a.append(j, d)
+  }
+  if (kini === 'hp-main') {
+    a.append(el('button', { textContent: 'Isi Cakra penuh', onclick: () => { H.cakra = 100; hpGambar() } }), el('button', { textContent: 'Kena ultimate (HP korban)', onclick: () => kalaHp(true) }), el('button', { textContent: 'Beri kartu ultimate', onclick: () => { H.kartu = 'kala'; H.bidik = ''; hpGambar() } }), el('button', { textContent: 'Coba sebagai Ken Arok', onclick: () => pilih('arok') }))
+  }
+}
+function ke(id) {
+  kini = LAYAR.some(l => l[0] === id) ? id : 'mulai'
+  document.querySelectorAll('.layar').forEach(s => s.classList.toggle('tampil', s.id === kini))
+  document.querySelectorAll('#menu button').forEach(b => b.setAttribute('aria-pressed', b.dataset.id === kini))
+  history.replaceState(null, '', '?layar=' + kini); alat(); ukur()
+}
+for (const [id, teks] of LAYAR) { const b = el('button', { textContent: teks, onclick: () => ke(id) }); b.dataset.id = id; $('#menu').append(b) }
+document.querySelectorAll('[data-ke]').forEach(b => b.onclick = () => ke(b.dataset.ke))
+addEventListener('resize', ukur)
+document.fonts.ready.then(ukur)
+addEventListener('keydown', e => { if (e.key === 'Escape') tutupChat() })
+const awal = new URLSearchParams(location.search)
+if (awal.get('polos')) document.body.classList.add('polos')
+if (awal.get('kejadian')) A.kejadian = awal.get('kejadian')
+lobi(); pilih('gajahmada'); peringkat(); arena(); ke(awal.get('layar'))
+</script>
+</body>
+</html>

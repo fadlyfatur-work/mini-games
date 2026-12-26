@@ -80,6 +80,14 @@ const semua = [
     L[1].dengar = m => { for (const n of kabar(m)) L[1].kirim({ t: 'terbuka', no: m.no, n }); tamu(m) }; L[0].dengar = m => { for (const n of kabar(m)) { ada++; L[0].kirim({ t: 'terbuka', no: m.no, n }) } if (m.t === 'babak' && !m.s.terbuka.includes(77)) { palsu++; L[0].kirim({ t: 'terbuka', no: m.no, n: 77 }) } asli(m) }
     await sampai(() => ada > 3 || H[0].ruang.status === 'selesai', 20000); await tunggu(200); const T = H[0].pesan.filter(m => m.t === 'terbuka'); assert.ok(ada > 0 && palsu > 0); assert.equal(T.length, ada, 'jumlah kabar'); assert.ok(T.every(m => m.n !== 77)); [...L, ...H].forEach(x => x.putus())
   }),
+  uji('hasil duel: diteruskan ke HP sebelum babaknya berakhir', async () => {
+    let ada = 0; await Promise.all(Array.from({ length: 6 }, async () => {
+      const { L, H } = await mulai(4, { mode: 'gelut' }), asli = L[0].dengar; L[0].dengar = m => { if (m.t === 'babak') { const i = m.kejadian.findIndex(k => k.j === 'duelSelesai'); if (i >= 0) { ada++; L[0].kirim({ t: 'sorot', no: m.no, i }) } } asli(m) }
+      const usai = Date.now() + 15000; await sampai(() => Date.now() > usai || H[0].ruang.status === 'selesai', 17000); await tunggu(200)
+      for (const h of H) { const S = [...h.pesan.entries()].filter(([, m]) => m.t === 'sorot' && m.k.j === 'duelSelesai'); for (const [n, m] of S) assert.deepEqual(h.pesan.slice(n).find(x => x.t === 'keadaan')?.kejadian.find(k => k.j === 'duelSelesai') ?? m.k, m.k); assert.equal(S.length, L[0].pesan.filter(m => m.t === 'babak' && m.kejadian.some(k => k.j === 'duelSelesai')).length, 'jumlah kabar') }
+      ;[...L, ...H].forEach(x => x.putus())
+    })); console.log('       duel:', ada); assert.ok(ada > 0, 'tidak ada duel selama uji')
+  }),
   uji('bot: satu orang melawan 4 bot, orang baru menggantikan bot, penonton tidak bisa mengatur dan tidak menahan permainan', async () => {
     const { kode, kunci } = await buatRuang(), L = layar(kode, kunci), X = sambung(kode, 'layar', 'penonton'); await Promise.all([L.siap, X.siap])
     for (let i = 0; i < 6; i++) L.kirim({ t: 'tambahBot' }); await sampai(() => L.ruang?.orang.length === 4); X.kirim({ t: 'hapusBot', nama: L.ruang.orang[0].nama }); L.kirim({ t: 'mulai' }); await tunggu(150); assert.equal(L.ruang.orang.length, 4); assert.equal(L.ruang.status, 'lobi'); assert.equal(L.ruang.ketua, -1); assert.equal(X.ruang.tuan, false)
