@@ -28,7 +28,7 @@ function tangan(robot, g) { const s = robot.userData.sendi.sikuKa; robot.updateM
 /** Posisi tangan pada detik lain, untuk titik lepas lemparan. */
 function tanganPada(robot, g, id, nama, ta, t) { pose(robot, id, nama, ta); const p = tangan(robot, g); pose(robot, id, nama, t); return p }
 
-function pisang(g) {
+export function pisang(g) {
   const p = kelompok(g)
   for (let i = 0; i < 3; i++) { const s = i * T / 3; lepas(kotak(p, 0.09, 0.04, 0.24, '#FFD93D', { x: sin(s) * 0.1, y: 0.04, z: cos(s) * 0.1, ry: s, rx: 0.12, r: 0.015 })) }
   lepas(kotak(p, 0.07, 0.09, 0.07, '#E8B923', { y: 0.08, r: 0.02 })); lepas(kotak(p, 0.035, 0.05, 0.035, '#6B4A1E', { y: 0.15 }))

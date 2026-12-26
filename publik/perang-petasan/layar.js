@@ -1,11 +1,11 @@
 // Layar TV: membuat ruang, menampilkan kode dan daftar pemain, lalu menggambar posisi yang dikirim server.
 import qrcode from '/vendor/qrcode.js'
 import { sambung, simpanan, tetapMenyala } from '/sambungan.js'
-import { buatJam, buatJejak } from './sinkron.js'
+import { buatJam } from './sinkron.js'
 import { buatAdegan } from './gambar.js'
 
 const $ = s => document.querySelector(s)
-const adegan = buatAdegan($('#c')), jam = buatJam(), J = []
+const adegan = buatAdegan($('#c')), jam = buatJam()
 let orang = []
 const UKUR = new URLSearchParams(location.search).has('ukur')   // diteruskan ke HP lewat QR, untuk uji jeda
 
@@ -14,7 +14,7 @@ const sekarang = () => performance.now() / 1000
 
 function daftar() {
   $('#nama').replaceChildren(...orang.map((o, i) => {
-    const li = document.createElement('li'); li.style.setProperty('--warna', adegan.warna(i)); li.textContent = o.nama
+    const li = document.createElement('li'); li.style.setProperty('--warna', adegan.warna(o.robot)); li.textContent = o.nama
     if (!o.ada) { const s = document.createElement('small'); s.textContent = 'terputus'; li.append(s) }
     return li
   }))
@@ -23,7 +23,11 @@ function daftar() {
 
 function pesan(m) {
   if (m.t === 'ruang') { orang = m.orang; daftar() }
-  else if (m.t === 'keadaan') { jam.terima(m.w, sekarang()); m.R.forEach(([x, z, hadap], i) => (J[i] ??= buatJejak()).tambah(m.w, { x, z, hadap })) }
+  else if (m.t === 'keadaan') {
+    jam.terima(m.w, sekarang()); adegan.terima(m.S, m.kejadian, m.w)
+    // untuk uji: yang digambar harus sama dengan potretnya
+    if (UKUR) document.body.dataset.gambar = JSON.stringify({ gambar: adegan.jumlah(), potret: { tumpuk: m.S.tumpuk.filter(Boolean).length, item: m.S.item.length, bom: m.S.bom.length, robot: m.S.R.length }, beban: adegan.beban(), memori: adegan.memori() })
+  }
   else if (m.t === 'tutup' && m.sebab === 'tidakAda') location.replace(location.pathname)
 }
 
@@ -48,9 +52,7 @@ async function mulai() {
 }
 
 function putar() {
-  const t = jam.kini(sekarang())
-  J.forEach((j, i) => adegan.robot(i, orang[i] ? j.di(t) : null))
-  adegan.gambar(); requestAnimationFrame(putar)
+  adegan.gambar(jam.kini(sekarang())); requestAnimationFrame(putar)
 }
 
 $('#ulang').onclick = mulai

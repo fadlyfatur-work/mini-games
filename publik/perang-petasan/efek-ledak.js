@@ -23,18 +23,19 @@ export function pecahan(g, { x = 0, y = 0.35, z = 0, warna, jumlah = 16, ukuran 
 }
 
 /** Ledakan pada kotak hasil `ledakan()`: kilat, api merambat dari tengah, gelombang kejut, kertas, asap, dan bekas gosong. */
-export function buatLedakan(petak, biji = 1) {
+/** lampu: matikan bila pemanggil memakai lampu tetapnya sendiri. ringan: serpihan dan asap lebih sedikit. */
+export function buatLedakan(petak, biji = 1, { lampu: berlampu = true, ringan = false } = {}) {
   const g = kelompok(null), a = pengacak(biji), [pusat] = petak, jauh = max(...petak.map(p => p.jarak))
   const api = petak.map((p, i) => {
     const f = buatApi({ pusat: !i, arah: p.arah, biji: biji + i, lampu: false }); f.position.set(p.kx, 0, p.kz); g.add(f)
     return { f, tunda: p.jarak * 0.055, balok: f.children.filter(m => m.isMesh && m.geometry.type !== 'PlaneGeometry').map(m => ({ m, y: m.position.y, r: m.rotation.y })) }
   })
   const hangus = petak.map(p => ({ m: bercak(g, '#24140C', 1.25, 1.25, { x: p.kx, z: p.kz, y: 0.014, kuat: 0.6 }), tunda: p.jarak * 0.055 + 0.15 }))
-  const kertas = petak.map((p, i) => ({ atur: pecahan(g, { x: p.kx, z: p.kz, y: 0.3, warna: ['#E02F34', '#FF5A4F', '#B81F2B', '#FFC93D'], jumlah: 8, ukuran: [0.1, 0.012, 0.065], laju: 0.7, tinggi: 3.2, biji: biji * 7 + i }), tunda: p.jarak * 0.055 }))
-  const asap = petak.flatMap(p => [0, 1, 2].map(i => ({ m: lepas(kotak(g, 0.26, 0.24, 0.26, ['#8D8A93', '#B4B1BA', '#6F6C76'][i], { kasar: 1 })), x: p.kx + (a() - 0.5) * 0.7, z: p.kz + (a() - 0.5) * 0.7, mulai: p.jarak * 0.055 + 0.22 + a() * 0.25, lama: 0.8 + a() * 0.6 })))
+  const kertas = petak.map((p, i) => ({ atur: pecahan(g, { x: p.kx, z: p.kz, y: 0.3, warna: ['#E02F34', '#FF5A4F', '#B81F2B', '#FFC93D'], jumlah: ringan ? 3 : 8, ukuran: [0.1, 0.012, 0.065], laju: 0.7, tinggi: 3.2, biji: biji * 7 + i }), tunda: p.jarak * 0.055 }))
+  const asap = petak.flatMap(p => (ringan ? [1] : [0, 1, 2]).map(i => ({ m: lepas(kotak(g, 0.26, 0.24, 0.26, ['#8D8A93', '#B4B1BA', '#6F6C76'][i], { kasar: 1 })), x: p.kx + (a() - 0.5) * 0.7, z: p.kz + (a() - 0.5) * 0.7, mulai: p.jarak * 0.055 + 0.22 + a() * 0.25, lama: 0.8 + a() * 0.6 })))
   const kilat = pendar(g, '#FFF3C4', 3.4, { x: pusat.kx, y: 0.6, z: pusat.kz, kuat: 1 })
   const kejut = lepas(cincin(g, 1, 0.035, '#FFF0B8', { x: pusat.kx, y: 0.1, z: pusat.kz, rx: PI / 2, nyala: 1.4 }))
-  const lampu = new THREE.PointLight('#FF9A3C', 0, 9, 1.6); lampu.position.set(pusat.kx, 1.2, pusat.kz); g.add(lampu)   // selalu ada: menambah lampu saat main membuat shader disusun ulang
+  const lampu = berlampu ? new THREE.PointLight('#FF9A3C', 0, 9, 1.6) : null; if (lampu) { lampu.position.set(pusat.kx, 1.2, pusat.kz); g.add(lampu) }   // selalu ada selama objeknya ada: menambah lampu saat main membuat shader disusun ulang
   return {
     objek: g,
     atur(u) {
@@ -48,7 +49,7 @@ export function buatLedakan(petak, biji = 1) {
       asap.forEach((s, i) => { const v = (u - s.mulai) / s.lama; s.m.visible = v > 0 && v < 1; s.m.position.set(s.x, 0.2 + v * 1.3, s.z); s.m.scale.setScalar(sin(PI * max(0, min(1, v))) * 1.1); s.m.rotation.set(v * 2 + i, v * 3, 0) })
       kilat.visible = u > 0 && u < 0.16; kilat.material.opacity = 1 - u / 0.16; kilat.scale.setScalar(2 + 14 * max(0, u))
       const k = u / 0.34; kejut.visible = u > 0 && k < 1; kejut.scale.setScalar(0.3 + (jauh + 0.4) * min(1, max(0, k))); kejut.scale.z = 1 - k * 0.8
-      lampu.intensity = u > 0 ? 16 * Math.exp(-u * 6) : 0
+      if (lampu) lampu.intensity = u > 0 ? 16 * Math.exp(-u * 6) : 0
     },
     guncang(u) { const k = u > 0 && u < 0.45 ? 0.17 * (1 - u / 0.45) : 0; return [k * sin(u * 71), k * sin(u * 53 + 1)] },
   }
