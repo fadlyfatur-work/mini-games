@@ -3,6 +3,7 @@ import * as THREE from 'three'
 import { RoomEnvironment } from '/ular-tangga/vendor/RoomEnvironment.js'
 import qrcode from '/vendor/qrcode.js'
 import { ARENA, buatArena } from './arena.js'
+import { susunTumpukan } from './ronde.js'
 import { ROBOT, buatRobot, penanda } from './robot.js'
 import { LEBAR, TINGGI, ledakan, muncul, pagar } from './aturan.js'
 import { pasangCahaya, STUDIO } from './cahaya.js'
@@ -46,7 +47,8 @@ const wajah = (id, kelas = '') => `<img class="wajah ${kelas}" src="${WAJAH[id]}
 let dunia = null, arenaPilih = q.get('arena') ?? 'gudang'
 function susun(genting) {
   const BAHAYA = ledakan(8, 4, 2, () => null, arenaPilih).petak.map(p => [p.kx, p.kz])   // jangkauan contoh petasan di (8, 4)
-  const a = buatArena(arenaPilih, 7, BAHAYA), s = new THREE.Scene(); s.environment = lingkungan
+  const tumpuk = susunTumpukan(arenaPilih, 7); for (const [x, z] of BAHAYA) tumpuk[z * LEBAR + x] = 0
+  const a = buatArena(arenaPilih, 7, { tumpuk }), s = new THREE.Scene(); s.environment = lingkungan
   pasangCahaya(s, a.cahaya, { tengah: new THREE.Vector3(LEBAR / 2, 0, TINGGI / 2), luas: 13, kabut: true, bayang: 2048 }); s.add(a.adegan)
   const robot = PESERTA.map(([, id], i) => { const o = buatRobot(id), m = muncul([4, 1, 2, 3, 0][i]); o.position.set(m.x, 0, m.z); penanda(o, info(id).warna); s.add(o); return o })
   const bom = buatPetasan(info('paket').warna, genting ? 2 : 1); bom.position.set(8.5, 0, 4.5); s.add(bom)

@@ -1,4 +1,4 @@
-// Adegan 3D yang dipakai TV dan HP: arena gudang tanpa tumpukan (uji jeda), lima robot, dan dua cara melihat.
+// Adegan 3D yang dipakai TV dan HP: arena gudang, lima robot, dan dua cara melihat.
 import * as THREE from 'three'
 import { RoomEnvironment } from '/ular-tangga/vendor/RoomEnvironment.js'
 import { LEBAR, muncul, TINGGI } from './aturan.js'
@@ -6,16 +6,13 @@ import { ARENA, buatArena } from './arena.js'
 import { pasangCahaya } from './cahaya.js'
 import { buatRobot, penanda, ROBOT } from './robot.js'
 
-// robot di uji jeda hanya tertahan pagar, jadi tumpukan yang bisa dihancurkan tidak digambar
-const KOSONG = Array.from({ length: LEBAR * TINGGI }, (_, i) => [i % LEBAR, Math.floor(i / LEBAR)])
-
 /** ringan: untuk HP, piksel dan bayangan lebih hemat. */
 export function buatAdegan(canvas, { ringan = false } = {}) {
   const r = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' })
   r.setPixelRatio(Math.min(ringan ? 1.5 : 2, devicePixelRatio)); r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.08
   // arena tidak bergerak: bayangannya cukup dihitung sekali; robot memakai bayangan bulat di kakinya
   r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; r.shadowMap.autoUpdate = false; r.shadowMap.needsUpdate = true
-  const s = new THREE.Scene(), a = buatArena(ARENA[0].id, 7, KOSONG)
+  const s = new THREE.Scene(), a = buatArena(ARENA[0].id)
   s.environment = new THREE.PMREMGenerator(r).fromScene(new RoomEnvironment(), 0.04).texture
   pasangCahaya(s, a.cahaya, { tengah: new THREE.Vector3(LEBAR / 2, 0, TINGGI / 2), luas: 13, kabut: true, bayang: ringan ? 1024 : 2048 }); s.add(a.adegan)
   const kam = new THREE.PerspectiveCamera(32, 1, 0.1, 80), R = []
@@ -38,7 +35,9 @@ export function buatAdegan(canvas, { ringan = false } = {}) {
     },
     kameraAtas() { ikut = null },
     kameraIkut(i) { ikut = i },
-    gambar() { arahkan(); r.render(s, kam) },
+    gambar() { arahkan(); if (a.segarkan()) r.shadowMap.needsUpdate = true; r.render(s, kam) },
+    /** Untuk mengukur beban: jumlah panggilan gambar pada bingkai terakhir. */
+    beban: () => r.info.render.calls,
     ukur() { const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h) return; r.setSize(w, h, false); kam.aspect = w / h },
     /** Warna robot ke-i, untuk daftar nama. */
     warna: i => ROBOT[i].warna,

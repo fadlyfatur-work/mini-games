@@ -74,11 +74,11 @@ export function bersihkan(m) {
   return { x: x / p, z: z / p }
 }
 
-/** Keluarkan lingkaran robot dari pagar, hanya sepanjang sumbu yang baru saja digeser ke arah `arah`. */
-function dorong(p, sumbu, arah, arena) {
+/** Keluarkan lingkaran robot dari benda padat, hanya sepanjang sumbu yang baru saja digeser ke arah `arah`. */
+function dorong(p, sumbu, arah, padat) {
   if (!arah) return
   for (let kx = Math.floor(p.x - RADIUS); kx <= Math.floor(p.x + RADIUS); kx++) for (let kz = Math.floor(p.z - RADIUS); kz <= Math.floor(p.z + RADIUS); kz++) {
-    if (!pagar(kx, kz, arena)) continue
+    if (!padat(kx, kz)) continue
     const dx = p.x - jepit(p.x, kx, kx + 1), dz = p.z - jepit(p.z, kz, kz + 1)
     if (dx * dx + dz * dz >= RADIUS * RADIUS - 1e-12) continue
     const beda = sumbu === 'x' ? dz : dx, butuh = Math.sqrt(RADIUS * RADIUS - beda * beda), tepi = sumbu === 'x' ? kx : kz
@@ -87,25 +87,26 @@ function dorong(p, sumbu, arah, arena) {
 }
 
 /** Terhalang di sudut tiang: geser ke tengah lorong yang sebagian sudah dimasuki badan robot, supaya pemain tidak harus pas. */
-function bantuBelok(p, sumbu, arah, dt, arena) {
+function bantuBelok(p, sumbu, arah, dt, padat, laju) {
   const lain = sumbu === 'x' ? 'z' : 'x', depan = Math.floor(p[sumbu]) + arah
   const tengah = [p[lain] - RADIUS, p[lain], p[lain] + RADIUS].map(Math.floor)
-    .filter(k => !(sumbu === 'x' ? pagar(depan, k, arena) : pagar(k, depan, arena))).map(k => k + 0.5)
+    .filter(k => !(sumbu === 'x' ? padat(depan, k) : padat(k, depan))).map(k => k + 0.5)
     .sort((a, b) => Math.abs(a - p[lain]) - Math.abs(b - p[lain]))[0]
   if (tengah === undefined) return
-  const geser = jepit(tengah - p[lain], -LAJU * dt, LAJU * dt)
-  p[lain] += geser; dorong(p, lain, Math.sign(geser), arena)
+  const geser = jepit(tengah - p[lain], -laju * dt, laju * dt)
+  p[lain] += geser; dorong(p, lain, Math.sign(geser), padat)
 }
 
-/** Posisi robot setelah `dt` detik dengan masukan `m`. Tidak mengubah `r`. */
-export function gerak(r, m, dt, arena) {
+/** Posisi robot setelah `dt` detik dengan masukan `m`. Tidak mengubah `r`.
+ * padat: kotak yang menahan (bawaan pagar saja). laju: kotak per detik. */
+export function gerak(r, m, dt, arena, { padat = (kx, kz) => pagar(kx, kz, arena), laju = LAJU } = {}) {
   const { x: mx, z: mz } = bersihkan(m), p = { x: r.x, z: r.z, hadap: mx || mz ? Math.atan2(mx, mz) : r.hadap }
   const n = Math.max(1, Math.ceil(dt / LANGKAH - 1e-9)), h = dt / n, utama = Math.abs(mx) >= Math.abs(mz) ? 'x' : 'z', arah = Math.sign(utama === 'x' ? mx : mz)
   for (let i = 0; i < n; i++) {
-    const tuju = p[utama] + (utama === 'x' ? mx : mz) * LAJU * h
-    p.x += mx * LAJU * h; dorong(p, 'x', Math.sign(mx), arena)
-    p.z += mz * LAJU * h; dorong(p, 'z', Math.sign(mz), arena)
-    if (arah && Math.abs(p[utama] - tuju) > 1e-9) bantuBelok(p, utama, arah, h, arena)
+    const tuju = p[utama] + (utama === 'x' ? mx : mz) * laju * h
+    p.x += mx * laju * h; dorong(p, 'x', Math.sign(mx), padat)
+    p.z += mz * laju * h; dorong(p, 'z', Math.sign(mz), padat)
+    if (arah && Math.abs(p[utama] - tuju) > 1e-9) bantuBelok(p, utama, arah, h, padat, laju)
   }
   return p
 }

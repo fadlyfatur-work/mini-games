@@ -1,10 +1,12 @@
 // Empat arena. Aturannya sama; denah pagar tiap arena ada di aturan.js, yang di sini lantai, rupa pagar, tumpukan, hiasan, dan kendaraan lewat.
 // Semua bersudut tegas, supaya robot yang sudutnya tumpul terlihat menonjol.
-import { kosongAwal, LEBAR, pagar, TINGGI } from './aturan.js'
+import { LEBAR, pagar, TINGGI } from './aturan.js'
+import { susunTumpukan } from './ronde.js'
 import { bayang, bercak, bola, cincin, kelompok, kotak, pendar, silinder, tulisan } from './bentuk.js'
 import { pengacak } from './acak.js'
 import { tekstur } from './tekstur.js'
 import { pasangTribun } from './penonton.js'
+import { satukan } from './gabung.js'
 import * as THREE from 'three'
 
 const GELAP = '#2B2E37', PUTIH = '#F3F0E8', ABU = '#8C94A3', KAYU = '#A9713F'
@@ -95,18 +97,39 @@ function gedung(g, a, x, z) { const h = 1.4 + a() * 2.2, w = pilih(a, ['#E8C9A0'
 function warung(g, x, z, teks, w) { const s = kelompok(g, x, 0, z); for (const dx of [-1.1, 1.1]) kotak(s, 0.1, 1.7, 0.1, KAYU, { x: dx, y: 0.85 }); kotak(s, 2.3, 0.7, 0.6, KAYU, { y: 0.35 }); kotak(s, 2.4, 0.08, 0.7, PUTIH, { y: 0.74 }); for (let i = 0; i < 6; i++) kotak(s, 0.42, 0.1, 1.2, i % 2 ? PUTIH : w, { x: -1.05 + i * 0.42, y: 1.74, rx: 0.2 }); tulisan(s, teks, 1.8, 0.4, { latar: w, warna: PUTIH, y: 1.4, z: 0.3 }); orang(s, 0, -0.5, w) }
 function gerobak(g, x, z, ry) { const r = kelompok(g, x, 0, z); r.rotation.y = ry; for (const s of [-1, 1]) roda(r, s * 0.62, 0.3, 0.15, 0.3); kotak(r, 1.1, 0.6, 1.3, '#2F72BF', { y: 0.65 }); kotak(r, 1.2, 0.08, 1.4, PUTIH, { y: 0.99 }); kotak(r, 0.9, 0.4, 1, '#BEE3EE', { y: 1.23, kasar: 0.1 }); kotak(r, 1.4, 0.1, 1.6, '#E5433D', { y: 1.95 }); for (const dx of [-0.58, 0.58]) for (const dz of [-0.66, 0.66]) kotak(r, 0.06, 0.95, 0.06, ABU, { x: dx, y: 1.47, z: dz }); tulisan(r, 'BAKSO VIRAL', 1, 0.24, { latar: '#FFD23F', x: -0.556, y: 0.65, ry: -Math.PI / 2 }); kotak(r, 0.7, 0.06, 0.06, GELAP, { y: 0.8, z: -0.95 }); orang(r, 0, -1.25, '#3F9E58') }
 
-/** Susunan arena untuk satu ronde. biji: angka acak yang sama menghasilkan tumpukan yang sama. */
-export function buatArena(id, biji = 7, kosong = []) {
-  const t = TEMA[id], a = pengacak(biji), g = kelompok(null), petak = new Map(), aman = kosongAwal(id)   // petak: 'x,z' -> 'pagar' | 'tumpuk'
+/** Susunan arena untuk satu ronde. tumpuk: kotak yang berisi tumpukan (bawaan: susunTumpukan dari biji yang sama). */
+export function buatArena(id, biji = 7, { tumpuk = susunTumpukan(id, biji) } = {}) {
+  const t = TEMA[id], a = pengacak(biji), g = kelompok(null), petak = new Map()   // petak: 'x,z' -> 'pagar' | 'tumpuk'
+  // tumpukan disusun di luar adegan lalu disatukan; disatukan ulang hanya bila ada yang berubah
+  const bongkah = kelompok(null), isi = new Map()
+  let gabungan = null, berubah = false
+  function segarkan() {
+    if (!berubah) return false
+    if (gabungan) { g.remove(gabungan); gabungan.children.forEach(m => m.geometry.dispose()) }
+    gabungan = satukan(bongkah); g.add(gabungan); berubah = false
+    return true
+  }
+  /** Tampilkan atau sembunyikan tumpukan di satu kotak; dibuat saat pertama kali ditampilkan. */
+  function tumpukan(kx, kz, ada) {
+    const k = `${kx},${kz}`
+    let p = isi.get(k)
+    if (ada && !p) { p = kelompok(bongkah, kx + 0.5, 0, kz + 0.5); p.visible = false; bayang(p, 1.45, 1.45, { x: 0.07, z: 0.07 }); t.tumpukan(p, pengacak(biji + kz * LEBAR + kx)); isi.set(k, p) }
+    if (p && p.visible !== ada) { p.visible = ada; berubah = true }
+    if (ada) petak.set(k, 'tumpuk'); else if (petak.get(k) === 'tumpuk') petak.delete(k)
+  }
   const luar = new THREE.Mesh(new THREE.PlaneGeometry(90, 90), new THREE.MeshStandardMaterial({ color: t.tanah, roughness: 0.95, map: tekstur('tanah').warna.clone() })); luar.material.map.wrapS = luar.material.map.wrapT = THREE.RepeatWrapping; luar.material.map.repeat.set(14, 14); luar.rotation.x = -Math.PI / 2; luar.position.set(LEBAR / 2, -0.12, TINGGI / 2); luar.receiveShadow = true; g.add(luar)
   for (let kz = -1; kz <= TINGGI; kz++) for (let kx = -1; kx <= LEBAR; kx++) {
     const k = kelompok(g, kx + 0.5, 0, kz + 0.5)
     if (kx < 0 || kz < 0 || kx >= LEBAR || kz >= TINGGI) { t.tepi(k, a, kx, kz); continue }
     kotak(k, 1, 0.12, 1, t.lantai[(kx + kz) % 2], { y: -0.06, kasar: t.kasarLantai, tekstur: t.alas, ry: Math.floor(a() * 4) * Math.PI / 2 })
     if (pagar(kx, kz, id)) { petak.set(`${kx},${kz}`, 'pagar'); bayang(k, 1.6, 1.6, { z: 0.08, x: 0.08 }); t.pagar(k, a) }
-    else if (!aman.has(`${kx},${kz}`) && a() < 0.62 && !kosong.some(([x, z]) => x === kx && z === kz)) { petak.set(`${kx},${kz}`, 'tumpuk'); bayang(k, 1.45, 1.45, { x: 0.07, z: 0.07 }); t.tumpukan(k, a) }
+    else if (tumpuk[kz * LEBAR + kx]) tumpukan(kx, kz, true)
   }
   t.lantaiHias(g, a); t.hiasan(g)
+  // lantai, pagar, dan hiasan tidak pernah berubah
+  const diam = satukan(g), asli = []
+  g.traverse(o => { if (o.isMesh) asli.push(o) }); asli.forEach(o => o.removeFromParent()); g.add(diam)
   const penonton = pasangTribun(g, t.tribun, a)
-  return { adegan: g, cahaya: t.cahaya, petak, penonton }
+  segarkan()
+  return { adegan: g, cahaya: t.cahaya, petak, tumpukan, segarkan, penonton }
 }
