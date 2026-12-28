@@ -10,6 +10,7 @@
 <link rel="stylesheet" href="/ular-tangga/kartu.css">
 <link rel="stylesheet" href="/perang-petasan/hp.css">
 <link rel="stylesheet" href="/perang-petasan/muat.css">
+<link rel="stylesheet" href="/ganti-game.css">
 <script type="importmap">{ "imports": { "three": "/ular-tangga/vendor/three.module.js" } }</script>
 <script type="module" src="/perang-petasan/hp.js"></script>
 </head>
@@ -29,11 +30,10 @@
   </form>
 
   <section id="pilih" aria-labelledby="pilih-judul" hidden>
-    <header><h1 id="pilih-judul">Pilih robotmu</h1><div class="aksi"><button id="keluar-lobi" class="tbl polos" type="button">Keluar dari ruang</button><button id="siap" class="tbl" type="button">Siap</button><button id="ketua-mulai" class="tbl" type="button" hidden>Mulai ronde</button></div></header>
+    <header><h1 id="pilih-judul">Pilih robotmu</h1><div class="aksi"><button id="ketua-game" class="tbl polos" type="button" data-ganti-game aria-label="Ganti game" hidden></button><button id="keluar-lobi" class="tbl polos" type="button">Keluar dari ruang</button><button id="siap" class="tbl" type="button">Siap</button><button id="ketua-mulai" class="tbl" type="button" hidden>Mulai ronde</button></div></header>
     <div id="ketua" class="plat" role="group" aria-label="Kamu ketua ruang" hidden>
       <b>Ketua ruang</b>
-      <span class="pasang"><label for="ketua-game">Game</label><select id="ketua-game"><option value="petasan">Perang Petasan</option><option value="ular">Ular Tangga Nusantara</option><option value="candi">Adu Candi</option></select></span>
-      <span class="pasang"><label for="ketua-arena">Arena</label><select id="ketua-arena"></select></span>
+      <label for="ketua-arena">Arena</label><select id="ketua-arena"></select>
       <button id="ketua-bot" class="tbl polos" type="button">Tambah bot</button><button id="ketua-hapus" class="tbl polos" type="button">Hapus bot</button>
       <p id="ketua-syarat" role="status"></p>
     </div>

@@ -1,5 +1,6 @@
 // Halaman HP: bergabung, memilih robot, mengendalikan robot sendiri (dengan prediksi), dan menonton hasil.
 import { kunciUntuk, sambung, simpanan, tetapMenyala, pindahHp, namaPindahan } from '/sambungan.js'
+import { IKON_GAME, bukaPilihGame } from '/ganti-game.js'
 import { pasangLayarPenuh } from './alat.js'
 import { arahLempar, keHalaman, pasangAnalog } from './analog.js'
 import { buatSimak } from './simak.js'
@@ -170,9 +171,9 @@ function perbaruiDaftar() {
 }
 function perbaruiKetua() {
   const saya = aku === ketua && fase === 'lobi', { boleh, teks } = syaratMulai(orang)
-  $('#ketua').hidden = !saya; $('#ketua-mulai').hidden = !(saya && boleh)
+  $('#ketua').hidden = !saya; $('#ketua-game').hidden = !saya; $('#ketua-mulai').hidden = !(saya && boleh)
   if (!saya) return
-  $('#ketua-arena').value = arena; $('#ketua-game').value = 'petasan'
+  $('#ketua-arena').value = arena
   const bot = orang.filter(o => o.bot).length
   $('#ketua-bot').disabled = orang.length >= 5; $('#ketua-hapus').disabled = !bot
   tulis($('#ketua-syarat'), `${orang.length} peserta, ${bot} bot. ${teks}.`)
@@ -303,7 +304,8 @@ $('#lanjut').onclick = () => koneksi.kirim({ t: 'jeda', nyala: false })
 // layar penuh sejak ketukan pertama, sekalian mengunci arah mendatar bila perangkat mengizinkan
 pasangLayarPenuh($('#penuh'), () => screen.orientation?.lock?.('landscape').catch(() => {}), { bawaan: true })
 $('#siap').onclick = () => koneksi.kirim({ t: 'siap' })
-$('#ketua-game').onchange = e => koneksi.kirim({ t: 'game', id: e.target.value })
+$('#ketua-game').innerHTML = IKON_GAME
+$('#ketua-game').onclick = () => bukaPilihGame('petasan', id => koneksi.kirim({ t: 'game', id }), 'tbl polos')
 $('#ketua-arena').onchange = e => koneksi.kirim({ t: 'arena', id: e.target.value })
 $('#ketua-mulai').onclick = () => koneksi.kirim({ t: 'mulai' })
 $('#ketua-bot').onclick = () => koneksi.kirim({ t: 'bot', tambah: true })

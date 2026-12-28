@@ -1,5 +1,6 @@
 // HP pemain Adu Candi. Papan dihitung di sini lalu dilaporkan ke server; ?latihan menjalankan papan tanpa server.
-import { sambung, simpanan, kunciUntuk, tetapMenyala, GAME_PINDAH, pindahHp, namaPindahan } from '/sambungan.js'
+import { sambung, simpanan, kunciUntuk, tetapMenyala, pindahHp, namaPindahan } from '/sambungan.js'
+import { IKON_GAME, bukaPilihGame } from '/ganti-game.js'
 import { hentikan, putar, KARTU_ADEGAN, SKILL_ADEGAN } from './adegan.js'
 import { suara } from './suara.js'
 import { BENTUK, bisaDi, muat, tempel, batasBalok } from './papan.js'
@@ -276,6 +277,7 @@ $('#paham').onclick = () => kon.kirim({ t: 'paham' })
 for (const e of document.querySelectorAll('#panduan [data-ikon]')) e.prepend(e.dataset.ikon === 'balok' ? gambarBentuk(13, warnaBalok(13)) : gambarIkon(e.dataset.ikon))
 function tampilTunggu() {
   $('#judul-tunggu').textContent = `Ruang ${kode}`
+  $('#ganti').hidden = !ketua()
   bangun($('#daftar-orang'), JSON.stringify([R.orang, R.ketua, ketua()]), () => R.orang.map((o, i) => el('li', {},
     el('span', { textContent: `${o.nama}${i === aku() ? ' (kamu)' : ''}${o.bot ? ' (bot)' : ''}${i === R.ketua ? ', ketua' : ''}${o.ada ? '' : ', terputus'}` }),
     ...(o.bot && ketua() ? [tombol('Hapus', () => kon.kirim({ t: 'hapusBot', nama: o.nama }), { ariaLabel: `Hapus ${o.nama}` })] : []))))
@@ -285,8 +287,7 @@ function tampilTunggu() {
     const bot = tombol('Tambah bot', () => kon.kirim({ t: 'tambahBot' }), { disabled: R.orang.length >= 5 || R.orang.filter(o => o.bot).length >= 4 }), mulai = tombol('Mulai', () => kon.kirim({ t: 'mulai' }), { disabled: R.orang.length < 2, className: 'mulai' })
     bot.dataset.id = 'bot'; mulai.dataset.id = 'mulai'; bot.prepend(gambarIkon('robot'))
     const ket = el('p', { textContent: `Candi ${TARGET[R.mode]}, ${batasMs() / 1000} detik per balok, ${NYAWA[R.mode]} nyawa, ${R.mode === 'gelut' ? 'balok diganti tiap tiga.' : 'balok langsung diganti.'}` })
-    const lain = Object.entries(GAME_PINDAH).filter(([id]) => id !== 'candi').map(([id, x]) => { const b = tombol(`Ganti ke ${x.nama}`, () => kon.kirim({ t: 'game', id })); b.dataset.game = b.dataset.id = id; return b })
-    return [mode('santai', 'Mode Santai'), mode('gelut', 'Mode Gelut'), ket, bot, mulai, ...lain]
+    return [mode('santai', 'Mode Santai'), mode('gelut', 'Mode Gelut'), ket, bot, mulai]
   })
   $('#ket-tunggu').textContent = ketua() ? (R.orang.length < 2 ? 'Butuh paling sedikit 2 pemain. Ajak keluarga atau tambah bot.' : 'Tekan Mulai bila semua sudah masuk.') : `Mode ${R.mode === 'gelut' ? 'Gelut' : 'Santai'}. Tunggu ${namaPemain(R.ketua)} memulai.`
 }
@@ -414,6 +415,8 @@ function hantu({ p, x, y }) {
   h.style.left = x * 100 + '%'; h.style.top = y * 100 + '%'; h.hidden = false
   clearTimeout(tutupHantu); tutupHantu = setTimeout(() => { h.hidden = true }, 4000)
 }
+$('#ganti').innerHTML = IKON_GAME
+$('#ganti').onclick = () => bukaPilihGame('candi', id => kon.kirim({ t: 'game', id }))
 $('#keluar-lobi').onclick = () => { kon.kirim({ t: 'keluar' }); kon.tutup(); kon = null; R = null; simpanan.taruh('candi-kode', ''); tampil() }
 
 // ---------- kabar dari server ----------

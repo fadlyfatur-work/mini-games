@@ -173,3 +173,4 @@ header .suara canvas{width:26px}
 #roh{width:96px;margin:12px}
 .arah{display:grid;grid-template-columns:repeat(3,88px);gap:8px;grid-template-areas:'. atas .' 'kiri bawah kanan'}
 .arah [data-arah=atas]{grid-area:atas}.arah [data-arah=kiri]{grid-area:kiri}.arah [data-arah=bawah]{grid-area:bawah}.arah [data-arah=kanan]{grid-area:kanan}
+.judul-ruang{display:flex;align-items:center;justify-content:space-between;gap:8px}

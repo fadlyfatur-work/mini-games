@@ -36,7 +36,6 @@ button:not(:disabled):hover { filter: brightness(1.06) } button:not(:disabled):a
 #pilih header .aksi { display: flex; gap: 12px }
 #ketua { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 8px 12px 12px; font-size: 14px }
 #ketua select { min-height: 44px; flex: 1 1 130px; max-width: 220px; padding: 0 8px; font: 800 15px Nunito, sans-serif; color: var(--tinta); background: #FFFDF5; border: 2px solid var(--garis-tinta); border-radius: 10px; cursor: pointer }
-#ketua .pasang { display: flex; align-items: center; gap: 8px; flex: 1 1 210px; max-width: 290px } #ketua .pasang select { flex: 1; min-width: 0 }
 #ketua .tbl { min-height: 44px; padding: 0 14px; font-size: 16px; touch-action: manipulation } #ketua p { flex: 1 1 140px; font-size: 13px; color: var(--tinta-2) }
 @media (max-height: 420px) { #pilih { gap: 8px; padding-top: max(8px, env(safe-area-inset-top)) } #pilih .tbl { min-height: 44px } .robot-daftar { gap: 10px } .robot-daftar button { min-height: 80px; padding-block: 6px 10px } .robot-daftar .wajah { width: 54px; height: 60px } }
 
