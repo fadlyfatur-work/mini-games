@@ -101,13 +101,17 @@ async function muat() {
   }))
   tampil()
 }
-function putar() {
-  const kini = sekarang(), dt = Math.min(DT_MAKS, kini - lalu); lalu = kini
+// jam bingkai layar (ts), bukan jam saat kode sempat jalan: langkah tiap bingkai jadi sama walau halaman sibuk
+function putar(ts) {
+  const kini = ts / 1000, dt = Math.min(DT_MAKS, Math.max(0, kini - lalu)); lalu = Math.max(lalu, kini)
   if (layar === 'main' || layar === 'hasil') {
     kirim()
     if (layar === 'main' && fase === 'main' && !jeda && (mau.x || mau.z) && S?.R[aku]?.hidup && kini - langkahTerakhir >= JEDA_LANGKAH) { langkahTerakhir = kini; suara.bunyi('langkah') }
-    if (P) adegan.robot(aku, fase === 'main' ? P.maju(dt) : P.robot())
-    adegan.kameraIkut(aku); adegan.gambar(beku ?? jam.kini(kini))
+    if (P) {
+      const dulu = P.robot(), k = fase === 'main' && !jeda ? P.maju(dt) : dulu
+      adegan.robot(aku, { ...k, jalan: Math.hypot(k.x - dulu.x, k.z - dulu.z) > 0.001 })
+    }
+    adegan.kameraIkut(seluruh ? null : aku); adegan.gambar(beku ?? jam.kini(kini), jam.tunda(kini))
     const { x, z } = adegan.terintip(), geser = `${Math.round(x * 100) / 100},${Math.round(z * 100) / 100}`
     if ($('#c').dataset.geser !== geser) $('#c').dataset.geser = geser   // dibaca uji peramban
   }
@@ -284,6 +288,11 @@ function masuk() {
 function tinggalkan() {
   berhenti(); koneksi.kirim({ t: 'keluar' }); pergi = true; namaKu = ''; tampil()
 }
+// pilihan kamera disimpan di HP ini: mengikuti robot, atau seluruh arena seperti di TV
+let seluruh = localStorage.getItem('petasan-kamera') === 'seluruh'
+const tandaiKamera = () => $('#kamera').setAttribute('aria-pressed', seluruh)
+$('#kamera').onclick = () => { seluruh = !seluruh; localStorage.setItem('petasan-kamera', seluruh ? 'seluruh' : 'ikut'); lepasIntip(); tandaiKamera() }
+tandaiKamera()
 $('#jeda').onclick = () => koneksi.kirim({ t: 'jeda', nyala: !jeda })
 $('#lanjut').onclick = () => koneksi.kirim({ t: 'jeda', nyala: false })
 // layar penuh sejak ketukan pertama, sekalian mengunci arah mendatar bila perangkat mengizinkan

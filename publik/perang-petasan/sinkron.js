@@ -2,6 +2,7 @@
 import { gerak } from './aturan.js'
 
 const LOMPAT = 1, HALUS = 0.1   // kotak; detik sampai sisa selisih tampilan tinggal sepertiga
+const TUNDA_MIN = 0.1, TUNDA_MAKS = 0.3, PUTAR = 0.05   // detik
 const salin = r => ({ x: r.x, z: r.z, hadap: r.hadap })
 
 /** jalankan(posisi, masukan, detik): satu langkah gerak. HP memberi yang memakai benda padat dan laju dari potret terakhir. */
@@ -38,9 +39,9 @@ export function buatJejak(tunda = 0.1) {
   const titik = []
   return {
     tambah(w, r) { titik.push({ w, ...salin(r) }); if (titik.length > 40) titik.shift() },
-    di(w) {
+    di(w, lama = tunda) {
       if (!titik.length) return null
-      const t = w - tunda, i = titik.findIndex(p => p.w > t)
+      const t = w - lama, i = titik.findIndex(p => p.w > t)
       if (i < 0) return salin(titik.at(-1))
       if (i === 0) return salin(titik[0])
       const a = titik[i - 1], b = titik[i], f = (t - a.w) / (b.w - a.w), putar = Math.atan2(Math.sin(b.hadap - a.hadap), Math.cos(b.hadap - a.hadap))
@@ -51,9 +52,28 @@ export function buatJejak(tunda = 0.1) {
 
 /** Perkiraan jam server dari jam setempat (detik). Pesan yang paling cepat sampai paling mendekati; turun pelan supaya bisa mengikuti bila sambungan berubah. */
 export function buatJam() {
-  let selisih = null
+  let selisih = null, tunda = TUNDA_MIN, diukur = null
+  const telat = []   // detik tiap pesan tiba di belakang yang paling cepat
   return {
-    terima(w, kini) { selisih = selisih === null ? w - kini : Math.max(selisih - 0.001, w - kini) },
+    terima(w, kini) {
+      selisih = selisih === null ? w - kini : Math.max(selisih - 0.001, w - kini)
+      telat.push(kini + selisih - w); if (telat.length > 400) telat.shift()
+    },
     kini: kini => kini + (selisih ?? 0),
+    /** Seberapa jauh di belakang robot lain ditampilkan: mengikuti ketidakrataan sambungan, berubah pelan supaya tidak meloncat. */
+    tunda(kini) {
+      if (telat.length) {
+        const urut = [...telat].sort((a, b) => a - b), mau = Math.min(TUNDA_MAKS, Math.max(TUNDA_MIN, urut[Math.floor(0.98 * (urut.length - 1))] + 0.08))
+        const dt = diukur === null ? 0 : Math.max(0, kini - diukur)
+        tunda += Math.max(-dt * 0.01, Math.min(dt * 0.25, mau - tunda))   // cepat menambah, lambat mengurangi
+      }
+      diukur = kini
+      return tunda
+    },
   }
+}
+
+/** Arah hadap yang ditampilkan mendekati arah sebenarnya dalam kira-kira sepersepuluh detik. */
+export function putarHalus(tampil, tujuan, dt) {
+  return tampil + Math.atan2(Math.sin(tujuan - tampil), Math.cos(tujuan - tampil)) * (1 - Math.exp(-dt / PUTAR))
 }

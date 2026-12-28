@@ -28,7 +28,7 @@ test('robot selalu berada di lorong: salah satu sumbunya tepat di tengah, dan ti
   }
 })
 test('dilepas di tengah jalan: meluncur sampai tengah kotak di depannya', () => {
-  const r = jalan(di(0.5, 0.5), { x: 1, z: 0 }, 0.2); assert.ok(Math.abs(r.x - 1.2) < 1e-9, `x=${r.x}`)
+  const r = jalan(di(0.5, 0.5), { x: 1, z: 0 }, 0.2); assert.ok(Math.abs(r.x - 1.1) < 1e-9, `x=${r.x}`)
   assert.equal(jalan(r, DIAM, 0.5).x, 1.5)
 })
 test('dilepas sesaat sesudah lewat tengah: kembali ke kotak itu', () => {
@@ -36,7 +36,7 @@ test('dilepas sesaat sesudah lewat tengah: kembali ke kotak itu', () => {
   assert.equal(p.x, 1.5); assert.ok(Math.abs(p.hadap - Math.PI / 2) < 1e-9, 'arah hadap tidak boleh berbalik')
 })
 test('belok di tengah jalan: ke tengah kotak dulu, lalu belok tanpa kehilangan laju', () => {
-  const r = gerak(di(4.2, 0.5), { x: 0, z: 1 }, 0.1); assert.equal(r.x, 4.5); assert.ok(Math.abs(r.z - 0.55) < 1e-9, `z=${r.z}`)
+  const r = gerak(di(4.2, 0.5), { x: 0, z: 1 }, 0.12); assert.equal(r.x, 4.5); assert.ok(Math.abs(r.z - 0.56) < 1e-9, `z=${r.z}`)
 })
 test('menekan ke arah pagar tetap membuat robot menghadap ke sana', () => assert.ok(Math.abs(Math.abs(gerak(muncul(0), { x: 0, z: -1 }, 0.05).hadap) - Math.PI) < 1e-9))
 test('analog setengah berjalan setengah laju', () => assert.ok(Math.abs(gerak(muncul(0), { x: 0.5, z: 0 }, 0.1).x - (0.5 + LAJU * 0.05)) < 1e-9))

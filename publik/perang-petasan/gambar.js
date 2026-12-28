@@ -1,6 +1,6 @@
 // Adegan 3D yang dipakai TV dan HP. Benda di lantai selalu disamakan dengan potret dari server;
 // kejadian hanya memicu yang sesaat: ledakan, gerakan, tulisan, motor lewat, dan reaksi penonton.
-import { batasGeser, IKUT, intip } from './kamera.js'
+import { batasGeser, IKUT, intip, penuh } from './kamera.js'
 import * as THREE from 'three'
 import { RoomEnvironment } from '/ular-tangga/vendor/RoomEnvironment.js'
 import { bahayaSempit, tertutup } from './akhir.js'
@@ -15,7 +15,7 @@ import { pasangCahaya } from './cahaya.js'
 import { satukan } from './gabung.js'
 import { buatItem } from './item.js'
 import { buatRobot, penanda, ROBOT } from './robot.js'
-import { buatJejak } from './sinkron.js'
+import { buatJejak, putarHalus } from './sinkron.js'
 import { LAMA_GUGUR, pilihGerak } from './tampil.js'
 
 const PETAK = LEBAR * TINGGI
@@ -195,13 +195,14 @@ export function buatAdegan(canvas, { ringan = false, arena = ARENA[0].id } = {})
     if (P.selesai) for (const u of P.selesai.urutan) if (u.peringkat === 1) K[u.i].baru.menang ??= w
   }
 
-  function gambarRobot(c, i, w) {
+  function gambarRobot(c, i, w, tunda, dt) {
     const R = P.R[i]
-    let k = paksa[i] ?? c.jejak.di(w) ?? R
+    let k = paksa[i] ?? c.jejak.di(w, tunda) ?? R
     const rebah = !R.hidup && c.mati && w - (c.baru.gugur ?? -Infinity) < LAMA_GUGUR
     if (rebah) k = { x: c.mati.x, z: c.mati.z, hadap: R.hadap }
-    c.objek.position.set(k.x, 0, k.z); c.robot.rotation.y = k.hadap
-    const g = pilihGerak(R, c.baru, w)
+    c.objek.position.set(k.x, 0, k.z); c.robot.rotation.y = c.hadap = c.hadap === undefined || tenang ? k.hadap : putarHalus(c.hadap, k.hadap, dt)
+    // robot sendiri di HP: jalan atau diam mengikuti prediksi, tidak menunggu potret server
+    const g = pilihGerak(R, paksa[i]?.jalan === undefined ? c.baru : { ...c.baru, jalan: paksa[i].jalan }, w)
     pose(c.robot, c.id, g.nama, tenang && g.nama === 'menang' ? 0 : g.t); mukaSedih(c.robot, !R.hidup)
     for (const nama of Object.keys(c.efek)) if (nama !== g.nama) c.efek[nama].objek.visible = false
     if (EFEK.includes(g.nama)) {
@@ -267,7 +268,10 @@ export function buatAdegan(canvas, { ringan = false, arena = ARENA[0].id } = {})
   }
 
   function arahkan([gx, gy]) {
-    if (ikut === null) {
+    if (ikut === null && ringan) {   // HP yang memilih melihat seluruh arena
+      const k = penuh(kam.aspect); kam.fov = k.fov
+      kam.position.set(k.x + gx, k.jauh * Math.cos(k.miring), k.z + k.jauh * Math.sin(k.miring) + gy); kam.lookAt(k.x + gx, 0, k.z + gy)
+    } else if (ikut === null) {
       kam.fov = 32; const miring = 0.28, t = Math.tan(kam.fov * Math.PI / 360), jauh = Math.max((TINGGI + 7.6) / 2 / t, (LEBAR + 6.6) / 2 / t / kam.aspect), z = TINGGI / 2 - 0.9   // digeser ke bawah: papan nama ada di atas
       kam.position.set(LEBAR / 2 + gx, jauh * Math.cos(miring), z + jauh * Math.sin(miring) + gy); kam.lookAt(LEBAR / 2 + gx, 0, z + gy)
     } else {
@@ -283,7 +287,7 @@ export function buatAdegan(canvas, { ringan = false, arena = ARENA[0].id } = {})
     kam.updateProjectionMatrix()
   }
 
-  let bingkai = 0, mengintip = { x: 0, z: 0 }, terintip = { x: 0, z: 0 }
+  let lukisTerakhir = 0, bingkai = 0, mengintip = { x: 0, z: 0 }, terintip = { x: 0, z: 0 }
   return {
     terima,
     /** Ganti rupa arena (lobi TV). Saat ronde berjalan arena mengikuti potret. */
@@ -297,9 +301,11 @@ export function buatAdegan(canvas, { ringan = false, arena = ARENA[0].id } = {})
     /** Geseran pandangan yang sedang terpakai, dalam kotak. */
     terintip: () => terintip,
     /** w: waktu server sekarang (detik). */
-    gambar(w = 0) {
+    /** tunda: seberapa jauh di belakang robot lain ditampilkan (detik), lihat buatJam().tunda. */
+    gambar(w = 0, tunda) {
       let guncang = [0, 0]
-      if (P) { K.forEach((c, i) => c && gambarRobot(c, i, w)); gambarBenda(w); guncang = gambarSesaat(w) }
+      const kini = performance.now(), dt = Math.min(0.1, (kini - lukisTerakhir) / 1000); lukisTerakhir = kini
+      if (P) { K.forEach((c, i) => c && gambarRobot(c, i, w, tunda, dt)); gambarBenda(w); guncang = gambarSesaat(w) }
       // penonton adalah yang paling mahal digerakkan: di HP cukup sepertiga bingkai
       if (!tenang && (!ringan || bingkai++ % 3 === 0)) a.penonton(w, suasana[0], suasana[1])
       arahkan(tenang ? [0, 0] : guncang)

@@ -164,6 +164,6 @@ $('#lanjut').onclick = () => koneksi.kirim({ t: 'jeda', nyala: false })
 addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#dijeda').hidden) $('#lanjut').click() })
 pasangLayarPenuh($('#penuh'))
 
-function putar() { adegan.gambar(beku ?? jam.kini(sekarang())); requestAnimationFrame(putar) }
+function putar(ts) { adegan.gambar(beku ?? jam.kini(ts / 1000), jam.tunda(ts / 1000)); requestAnimationFrame(putar) }
 addEventListener('resize', adegan.ukur)
 tetapMenyala(); adegan.ukur(); lobi(); requestAnimationFrame(putar); mulai()

@@ -49,7 +49,7 @@ button:not(:disabled):hover { filter: brightness(1.06) } button:not(:disabled):a
 .atas-tengah { position: fixed; left: 50%; top: max(10px, var(--atas)); transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none }
 .waktu { font: 400 22px/1 'Lilita One', sans-serif; padding: 5px 12px 8px; font-variant-numeric: tabular-nums } .waktu:empty { display: none } .waktu.genting { background: var(--serang-tua); color: #FFF }
 .awas { padding: 4px 10px 7px; font-size: 13px; background: var(--emas); white-space: nowrap }
-.alat { position: fixed; right: max(12px, var(--kanan)); top: max(10px, var(--atas)); display: flex; gap: 8px } .alat button { width: 44px; height: 44px; display: grid; place-items: center; border: 0; padding: 0; touch-action: manipulation } .alat svg { width: 20px; height: 20px }
+.alat { position: fixed; right: max(12px, var(--kanan)); top: max(10px, var(--atas)); display: flex; gap: 8px } .alat button { width: 44px; height: 44px; display: grid; place-items: center; border: 0; padding: 0; touch-action: manipulation } .alat svg { width: 20px; height: 20px } .alat button[aria-pressed="true"] { background: #FFE9A8 }
 .peta { position: fixed; right: max(12px, var(--kanan)); top: calc(max(10px, var(--atas)) + 54px); width: 104px; height: 76px; border-radius: 6px; box-shadow: 0 0 0 2px var(--garis-tinta); background: #F4EEE3; opacity: .85 }
 .analog { position: fixed; bottom: max(18px, var(--bawah)); border-radius: 50%; touch-action: none; display: grid; place-items: center; padding: 0; border: 0 }
 .analog.gerak { left: max(24px, var(--kiri)); width: 112px; height: 112px; background: #15171F40; box-shadow: inset 0 0 0 2px #FFF6E099; cursor: grab }
