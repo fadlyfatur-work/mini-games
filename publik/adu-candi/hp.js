@@ -1,5 +1,5 @@
 // HP pemain Adu Candi. Papan dihitung di sini lalu dilaporkan ke server; ?latihan menjalankan papan tanpa server.
-import { sambung, simpanan, kunciUntuk, tetapMenyala } from '/sambungan.js'
+import { sambung, simpanan, kunciUntuk, tetapMenyala, GAME_PINDAH, pindahHp, namaPindahan } from '/sambungan.js'
 import { hentikan, putar, KARTU_ADEGAN, SKILL_ADEGAN } from './adegan.js'
 import { suara } from './suara.js'
 import { BENTUK, bisaDi, muat, tempel, batasBalok } from './papan.js'
@@ -285,7 +285,8 @@ function tampilTunggu() {
     const bot = tombol('Tambah bot', () => kon.kirim({ t: 'tambahBot' }), { disabled: R.orang.length >= 5 || R.orang.filter(o => o.bot).length >= 4 }), mulai = tombol('Mulai', () => kon.kirim({ t: 'mulai' }), { disabled: R.orang.length < 2, className: 'mulai' })
     bot.dataset.id = 'bot'; mulai.dataset.id = 'mulai'; bot.prepend(gambarIkon('robot'))
     const ket = el('p', { textContent: `Candi ${TARGET[R.mode]}, ${batasMs() / 1000} detik per balok, ${NYAWA[R.mode]} nyawa, ${R.mode === 'gelut' ? 'balok diganti tiap tiga.' : 'balok langsung diganti.'}` })
-    return [mode('santai', 'Mode Santai'), mode('gelut', 'Mode Gelut'), ket, bot, mulai]
+    const lain = Object.entries(GAME_PINDAH).filter(([id]) => id !== 'candi').map(([id, x]) => { const b = tombol(`Ganti ke ${x.nama}`, () => kon.kirim({ t: 'game', id })); b.dataset.game = b.dataset.id = id; return b })
+    return [mode('santai', 'Mode Santai'), mode('gelut', 'Mode Gelut'), ket, bot, mulai, ...lain]
   })
   $('#ket-tunggu').textContent = ketua() ? (R.orang.length < 2 ? 'Butuh paling sedikit 2 pemain. Ajak keluarga atau tambah bot.' : 'Tekan Mulai bila semua sudah masuk.') : `Mode ${R.mode === 'gelut' ? 'Gelut' : 'Santai'}. Tunggu ${namaPemain(R.ketua)} memulai.`
 }
@@ -473,6 +474,7 @@ function kabar(m) {
 }
 
 function pesan(m) {
+  if (m.t === 'pindah') { const n = R && aku() >= 0 ? R.orang[aku()].nama : ''; simpanan.taruh('candi-kode', ''); kon.tutup(); return pindahHp(m.ke, kode, n) }
   if (m.t === 'tolak') { $('#ket-gabung').textContent = m.sebab; if (aku() < 0) { kon.tutup(); kon = null; R = null; tampil() } return }
   if (m.t === 'tutup') { kon.tutup(); kon = null; R = null; simpanan.taruh('candi-kode', ''); $('#ket-gabung').textContent = m.sebab === 'pindah' ? 'Ruang ini dibuka di tab lain.' : 'Ruang tidak ditemukan. Cek kode di layar TV.'; return tampil() }
   if (m.t === 'ruang') {
@@ -558,6 +560,8 @@ if (LATIHAN) mejaBerubah()
 else {
   nama = simpanan.ambil('nama') ?? ''; $('#nama').value = nama; $('#kode').value = kodePath
   // halaman dimuat ulang di tengah permainan: langsung masuk lagi
-  if (kodePath && nama && simpanan.ambil('candi-kode') === kodePath) { kode = kodePath; sambungkan() }
+  const pindahan = kodePath ? namaPindahan(kodePath) : ''   // datang dari game lain: bergabung lagi sendiri
+if (pindahan) nama = pindahan
+if (kodePath && (pindahan || (nama && simpanan.ambil('candi-kode') === kodePath))) { kode = kodePath; sambungkan() }
   tampil()
 }

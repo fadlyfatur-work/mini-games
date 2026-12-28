@@ -1,5 +1,5 @@
 // Halaman HP: bergabung, memilih robot, mengendalikan robot sendiri (dengan prediksi), dan menonton hasil.
-import { kunciUntuk, sambung, simpanan, tetapMenyala } from '/sambungan.js'
+import { kunciUntuk, sambung, simpanan, tetapMenyala, pindahHp, namaPindahan } from '/sambungan.js'
 import { pasangLayarPenuh } from './alat.js'
 import { arahLempar, keHalaman, pasangAnalog } from './analog.js'
 import { buatSimak } from './simak.js'
@@ -172,7 +172,7 @@ function perbaruiKetua() {
   const saya = aku === ketua && fase === 'lobi', { boleh, teks } = syaratMulai(orang)
   $('#ketua').hidden = !saya; $('#ketua-mulai').hidden = !(saya && boleh)
   if (!saya) return
-  $('#ketua-arena').value = arena
+  $('#ketua-arena').value = arena; $('#ketua-game').value = 'petasan'
   const bot = orang.filter(o => o.bot).length
   $('#ketua-bot').disabled = orang.length >= 5; $('#ketua-hapus').disabled = !bot
   tulis($('#ketua-syarat'), `${orang.length} peserta, ${bot} bot. ${teks}.`)
@@ -268,7 +268,8 @@ function pesan(m) {
     }
     $('#dijeda').hidden = !(jeda && layar === 'main')
     if (layar === 'main') perbaruiHud(); else tampil()
-  } else if (m.t === 'tolak') { if (layar === 'gabung') status(m.sebab); else tulis($('#pilih-pesan'), m.sebab) }
+  } else if (m.t === 'pindah') { const n = aku >= 0 ? orang[aku].nama : ''; koneksi.tutup(); pindahHp(m.ke, kodeRuang, n) }
+  else if (m.t === 'tolak') { if (layar === 'gabung') status(m.sebab); else tulis($('#pilih-pesan'), m.sebab) }
   else if (m.t === 'tutup') {
     tirai()
     if (m.sebab === 'pindah') putus('Permainan ini dibuka di tab lain.', 'Pakai di sini')
@@ -302,6 +303,7 @@ $('#lanjut').onclick = () => koneksi.kirim({ t: 'jeda', nyala: false })
 // layar penuh sejak ketukan pertama, sekalian mengunci arah mendatar bila perangkat mengizinkan
 pasangLayarPenuh($('#penuh'), () => screen.orientation?.lock?.('landscape').catch(() => {}), { bawaan: true })
 $('#siap').onclick = () => koneksi.kirim({ t: 'siap' })
+$('#ketua-game').onchange = e => koneksi.kirim({ t: 'game', id: e.target.value })
 $('#ketua-arena').onchange = e => koneksi.kirim({ t: 'arena', id: e.target.value })
 $('#ketua-mulai').onclick = () => koneksi.kirim({ t: 'mulai' })
 $('#ketua-bot').onclick = () => koneksi.kirim({ t: 'bot', tambah: true })
@@ -316,7 +318,7 @@ $('#sambung').onclick = () => { putus(''); masuk() }
 
 const dariAlamat = location.pathname.match(/\/gabung\/([A-Za-z]{4})\/?$/)?.[1]?.toUpperCase()
 $('#nama').value = simpanan.ambil('petasan-nama') ?? ''
-if (dariAlamat) { kodeRuang = dariAlamat; status('Menyambung...'); masuk() }
+if (dariAlamat) { kodeRuang = dariAlamat; namaKu = namaPindahan(dariAlamat); status('Menyambung...'); masuk() }   // namaKu terisi bila datang dari game lain
 else { $('#kode').hidden = $('#label-kode').hidden = $('#petunjuk').hidden = false; status(''); tirai() }
 
 $('#gabung').onsubmit = e => {

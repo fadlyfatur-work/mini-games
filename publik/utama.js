@@ -1,6 +1,6 @@
 // Layar utama: menu, lobi, pilih karakter, papan 3D (di dalam iframe), dan podium. Semua keadaan datang dari server.
 import qrcode from '/vendor/qrcode.js'
-import { sambung, simpanan, kunciUntuk, salinTautan, tetapMenyala, penjagaVersi } from '/sambungan.js'
+import { sambung, simpanan, kunciUntuk, salinTautan, tetapMenyala, penjagaVersi, pindahLayar } from '/sambungan.js'
 import { KARAKTER, WARNA, DETIK, LANDMARK, aturKartu, aman, badan, belumSiap, cerita, gambar, inisial, muka, posisi, punggung, sinyal } from '/ular-tangga/data.js'
 import { gambarKoin } from '/ular-tangga/koin.js'
 import { MEDALI, gambarMedali, statistik } from '/medali.js'
@@ -227,6 +227,7 @@ function terapkanBuka() { if (!siap || !bukaan || bukaan.no !== G.tampilNo) retu
 function bekukan(gambarUlang = true) { efek.jeda(waktu.beku); if (siap) P().jeda(waktu.beku); if (gambarUlang) tampil() }
 function pesan(m) {
   if (m.t === 'tutup') { R = null; salah = `Ruang ${kode} tidak ditemukan`; return tampil() }
+  if (m.t === 'pindah') { kon.tutup(); return pindahLayar('ular', m.ke, kode) }
   if (m.t === 'ruang') { const lama = R?.status; R = m; aturKartu(m.mode); waktu.atur(m.jeda, m.hitung, bekukan); bekukan(false); if (m.status === 'lobi' || m.status === 'karakter') tutupPapan(); if (lama !== m.status) { if (lama && (m.status === 'lobi' || m.status === 'karakter')) segarkan(); html = null; V.kelompok = null; $('keluar').close() } return tampil() }
   if (m.t === 'babak') { if (m.no === 1 || !bingkai) { bukaPapan(); G.s = null } G.no = m.no; G.buka = 0; bukaan = null; babakPutar.set(m.no, m); suruh(() => P().babak(m)); return tampil() }
   if (m.t === 'papan') {   // baru tersambung di tengah permainan

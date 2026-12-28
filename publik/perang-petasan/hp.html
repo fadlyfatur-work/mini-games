@@ -32,7 +32,8 @@
     <header><h1 id="pilih-judul">Pilih robotmu</h1><div class="aksi"><button id="keluar-lobi" class="tbl polos" type="button">Keluar dari ruang</button><button id="siap" class="tbl" type="button">Siap</button><button id="ketua-mulai" class="tbl" type="button" hidden>Mulai ronde</button></div></header>
     <div id="ketua" class="plat" role="group" aria-label="Kamu ketua ruang" hidden>
       <b>Ketua ruang</b>
-      <label for="ketua-arena">Arena</label><select id="ketua-arena"></select>
+      <span class="pasang"><label for="ketua-game">Game</label><select id="ketua-game"><option value="petasan">Perang Petasan</option><option value="ular">Ular Tangga Nusantara</option><option value="candi">Adu Candi</option></select></span>
+      <span class="pasang"><label for="ketua-arena">Arena</label><select id="ketua-arena"></select></span>
       <button id="ketua-bot" class="tbl polos" type="button">Tambah bot</button><button id="ketua-hapus" class="tbl polos" type="button">Hapus bot</button>
       <p id="ketua-syarat" role="status"></p>
     </div>

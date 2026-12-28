@@ -1,6 +1,6 @@
 // Layar TV: membuat ruang, lobi (pemain dan bot), papan nama selama ronde, dan hasil.
 import qrcode from '/vendor/qrcode.js'
-import { sambung, simpanan, tetapMenyala } from '/sambungan.js'
+import { sambung, simpanan, tetapMenyala, pindahLayar } from '/sambungan.js'
 import { bahayaSempit } from './akhir.js'
 import { ARENA } from './arena.js'
 import { LEBAR, pagar, TINGGI } from './aturan.js'
@@ -130,6 +130,7 @@ function pesan(m) {
     // untuk uji: yang digambar harus sama dengan potretnya
     if (UKUR) document.body.dataset.gambar = JSON.stringify({ gambar: adegan.jumlah(), potret: { tumpuk: S.tumpuk.filter(Boolean).length, item: S.item.length, bom: S.bom.length, robot: S.R.length }, beban: adegan.beban(), memori: adegan.memori() })
   } else if (m.t === 'tolak') tulis($('#syarat'), m.sebab)
+  else if (m.t === 'pindah') { koneksi.tutup(); pindahLayar('petasan', m.ke, new URLSearchParams(location.search).get('kode')) }
   else if (m.t === 'tutup' && m.sebab === 'tidakAda') location.replace(location.pathname)
 }
 function sambungan(teks) { $('#sambungan').hidden = !teks; tulis($('#sambungan'), teks) }
