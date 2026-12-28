@@ -5,10 +5,10 @@ export const TINTA = '#1a1026'
 const kanvas = (width, height) => Object.assign(document.createElement('canvas'), { width, height })
 
 export const TOKOH = [
-  { id: 'bondowoso', nama: 'Bandung Bondowoso', ciri: 'Ikat kepala merah, dikelilingi aura jin', skill: 'Pasukan Jin', efek: 'Dua baris terbawah hilang.', baju: '#8a4b2a', kain: '#5b3a8e' },
-  { id: 'jonggrang', nama: 'Roro Jonggrang', ciri: 'Selendang kuning dan alu penumbuk', skill: 'Kokok Palsu', efek: 'Cakra semua lawan kembali ke nol.', baju: '#2f8f6a', kain: '#f2c230' },
-  { id: 'gajahmada', nama: 'Gajah Mada', ciri: 'Badan besar, zirah perunggu, gada', skill: 'Sumpah Palapa', efek: 'Kebal semua serangan selama 10 detik.', baju: '#b5782f', kain: '#7a2e22' },
-  { id: 'shima', nama: 'Ratu Shima', ciri: 'Mahkota tinggi dan tongkat hukum', skill: 'Hukum Kalingga', efek: 'Puing berikutnya dipantulkan ke pengirimnya.', baju: '#3f63c9', kain: '#e9e3d2' },
+  { id: 'bondowoso', nama: 'Bandung Bondowoso', ciri: 'Ikat kepala merah, dikelilingi aura jin', skill: 'Pasukan Jin', efek: 'Dua baris terbawah hilang, candi naik 1 tingkat.', baju: '#8a4b2a', kain: '#5b3a8e' },
+  { id: 'jonggrang', nama: 'Roro Jonggrang', ciri: 'Selendang kuning dan alu penumbuk', skill: 'Kokok Palsu', efek: 'Cakra semua lawan tinggal seperempat.', baju: '#2f8f6a', kain: '#f2c230' },
+  { id: 'gajahmada', nama: 'Gajah Mada', ciri: 'Badan besar, zirah perunggu, gada', skill: 'Sumpah Palapa', efek: 'Candi naik 1 tingkat dan kebal semua serangan selama 10 detik.', baju: '#b5782f', kain: '#7a2e22' },
+  { id: 'shima', nama: 'Ratu Shima', ciri: 'Mahkota tinggi dan tongkat hukum', skill: 'Hukum Kalingga', efek: 'Candi naik 1 tingkat, puing berikutnya dipantulkan ke pengirimnya.', baju: '#3f63c9', kain: '#e9e3d2' },
   { id: 'arok', nama: 'Ken Arok', ciri: 'Kumis tebal dan keris menyala', skill: 'Keris Gandring', efek: 'Enam batu puing ke lawan pilihanmu, dua ke diri sendiri.', baju: '#a82d3c', kain: '#33294a' },
   { id: 'gunadharma', nama: 'Gunadharma', ciri: 'Perancang candi berjanggut putih', skill: 'Cetak Biru', efek: 'Tiga balok berikutnya kamu pilih sendiri.', baju: '#e08a1e', kain: '#c9561b' },
 ]

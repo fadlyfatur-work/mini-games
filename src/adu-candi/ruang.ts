@@ -99,7 +99,7 @@ export class RuangCandi extends DurableObject<Env> {
   /** Keadaan ronde yang boleh dilihat semua orang: isi kartu tidak ikut. */
   private keadaan() {
     const r = this.r!
-    return { t: 'ronde', tinggalBot: this.tinggalBot(), main: this.d!.main, mode: r.mode, jam: r.jam, sisa: RONDE - r.jam, beku: r.beku, genderang: r.genderang, target: r.target, mahkota: r.mahkota(), pemain: r.pemain.map(o => ({ tanya: o.sukma > 0, candi: o.candi, cakra: o.cakra, simpanan: o.simpanan, roboh: o.roboh, jeda: o.jeda, papan: o.meja.papan, nyawa: o.meja.nyawa, gugur: o.meja.gugur, perisai: o.perisai, kebal: o.kebal, adaKartu: !!o.kartu, antre: o.antre.map(({ sisa, dari, jenis, n, roboh }) => ({ sisa, dari, jenis, n, roboh })) })) }
+    return { t: 'ronde', tinggalBot: this.tinggalBot(), main: this.d!.main, mode: r.mode, jam: r.jam, sisa: RONDE - r.jam, beku: r.beku, genderang: r.genderang, target: r.target, mahkota: r.mahkota(), pemain: r.pemain.map((o, i) => ({ aman: r.sisaAman(i), tanya: o.sukma > 0, candi: o.candi, cakra: o.cakra, simpanan: o.simpanan, roboh: o.roboh, jeda: o.jeda, papan: o.meja.papan, nyawa: o.meja.nyawa, gugur: o.meja.gugur, perisai: o.perisai, kebal: o.kebal, adaKartu: !!o.kartu, antre: o.antre.map(({ sisa, dari, jenis, n, roboh }) => ({ sisa, dari, jenis, n, roboh })) })) }
   }
   /** Semua orang sudah gugur atau keluar, jadi yang masih bermain hanya bot. */
   private tinggalBot() {

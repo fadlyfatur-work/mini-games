@@ -114,7 +114,9 @@ Setelah semua memilih tokoh, tiap HP menampilkan panduan singkat fungsi tombolny
 
 ## Saling serang
 
-Pemain menentukan kapan menyerang, sistem menentukan sasarannya (satu tombol **Serang**). Urutannya: lawan yang lebih dari 20 detik tidak diserang siapa pun, lalu candi terbanyak, lalu petak terisi paling sedikit, lalu acak. Lawan yang kebal atau berperisai dilewati selagi ada pilihan lain.
+Pemain menentukan kapan menyerang, sistem menentukan sasarannya (satu tombol **Serang**). Urutannya: candi terbanyak, lalu petak terisi paling sedikit, lalu acak. Lawan yang kebal atau berperisai dilewati selagi ada pilihan lain.
+
+Sesudah diserang, seorang pemain aman 30 detik: puing, kartu, Keris Gandring, dan Amuk Batara Kala dari siapa pun tidak mengenainya (Kokok Palsu tetap kena karena hanya menguras cakra), jadi ia diserang paling banyak 2 kali per menit. Bila semua lawan sedang aman, simpanan, kartu, dan cakra penyerang tetap utuh, dan tombol Serang menampilkan sisa waktu tunggu.
 
 | Garis dihapus sekaligus | Batu puing yang didapat **(usulan untuk 3 dan 4 garis)** |
 |---|---|
@@ -173,6 +175,8 @@ Tiap pemain punya bar Cakra dari 0 sampai 100. Cakra hanya didapat dari balok ya
 | Hapus 3 garis sekaligus | +30 |
 | Hapus 4 garis atau lebih sekaligus | +40 |
 
+Angka di atas dikalikan 0,55 untuk Gajah Mada, 0,65 untuk Ratu Shima, dan 0,8 untuk Gunadharma.
+
 - Saat penuh, bar menyala, tombol skill di HP aktif, dan bunyi penanda terdengar. Bar semua pemain terlihat di TV.
 - Garis yang hilang karena skill tidak dihitung dan tidak mengisi Cakra.
 
@@ -180,14 +184,29 @@ Tiap pemain punya bar Cakra dari 0 sampai 100. Cakra hanya didapat dari balok ya
 
 | Karakter | Ciri pixel | Skill | Efek |
 |---|---|---|---|
-| Bandung Bondowoso | ikat kepala, aura jin | Pasukan Jin | 2 baris terbawah dikosongkan. |
-| Roro Jonggrang | selendang, lesung | Kokok Palsu | Cakra semua lawan kembali ke 0. |
-| Gajah Mada | badan besar, gada | Sumpah Palapa | 10 detik kebal terhadap puing, kartu serangan, dan Genderang Perang. |
-| Ratu Shima | mahkota, tongkat | Hukum Kalingga | Perisai dipasang sendiri lewat tombol power up. Puing berikutnya dari lawan dipantulkan ke pengirimnya. Bertahan sampai terpakai. Boleh dipasang saat aba-aba 2 detik "puing datang", dan puing yang sedang diaba-abakan ikut dipantulkan. |
+| Bandung Bondowoso | ikat kepala, aura jin | Pasukan Jin | 2 baris terbawah dikosongkan, candi naik 1 tingkat. |
+| Roro Jonggrang | selendang, lesung | Kokok Palsu | Cakra semua lawan tinggal seperempat. |
+| Gajah Mada | badan besar, gada | Sumpah Palapa | Candi naik 1 tingkat, lalu 10 detik kebal terhadap puing, kartu serangan, dan Genderang Perang. |
+| Ratu Shima | mahkota, tongkat | Hukum Kalingga | Candi naik 1 tingkat dan perisai dipasang sendiri lewat tombol power up. Puing berikutnya dari lawan dipantulkan ke pengirimnya. Bertahan sampai terpakai. Boleh dipasang saat aba-aba 2 detik "puing datang", dan puing yang sedang diaba-abakan ikut dipantulkan. |
 | Ken Arok | keris menyala | Keris Gandring | 6 batu puing ke lawan pilihan, 2 ke diri sendiri. |
 | Gunadharma | gulungan rancangan | Cetak Biru | 3 balok berikutnya dipilih sendiri dari semua bentuk. |
 
-Puing pantulan tidak bisa dipantulkan lagi. Angka skill disetel setelah uji main.
+Puing pantulan tidak bisa dipantulkan lagi.
+
+### Kekuatan karakter
+
+Peluang menang dari simulasi 4 bot dengan karakter diacak (25% berarti seimbang). Nilai 3 kuat, 2 sedang, 1 lemah.
+
+| Karakter | Sebelum | Sesudah |
+|---|---|---|
+| Gunadharma | 36% (3) | 26% (2) |
+| Ken Arok | 31% (3) | 22% (2) |
+| Roro Jonggrang | 30% (3) | 23% (2) |
+| Gajah Mada | 25% (2) | 27% (2) |
+| Ratu Shima | 18% (2) | 27% (2) |
+| Bandung Bondowoso | 10% (1) | 25% (2) |
+
+Bot tidak memakai skill sepintar orang, jadi angka ini perlu dicek lagi lewat uji main.
 
 ## Twist
 

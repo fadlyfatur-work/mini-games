@@ -3,6 +3,7 @@ import { sambung, simpanan, kunciUntuk, tetapMenyala, pindahHp, namaPindahan } f
 import { IKON_GAME, bukaPilihGame } from '/ganti-game.js'
 import { hentikan, putar, KARTU_ADEGAN, SKILL_ADEGAN } from './adegan.js'
 import { suara } from './suara.js'
+import { jamHp } from './jam.js'
 import { BENTUK, bisaDi, muat, tempel, batasBalok } from './papan.js'
 import { kenai, main, mejaBaru, periksa, pilihBalok, taruhAcak, warnaBalok, NYAWA, NYAWA_MAKS, PULIH } from './meja.js'
 import { CHAT, EMOT, NAMA_KARTU, TOKOH, deretCandi, gambarArwah, gambarBentuk, gambarCandi, gambarIkon, gambarPapan, gambarTokoh, petakBentuk } from './gambar.js'
@@ -129,6 +130,7 @@ function mejaBerubah() {
   tampil()
   if (seret?.aktif) geser()
   if (nyawaTadi !== null && gugurTadi && !meja.gugur) sukmaKembali(); else if (nyawaTadi !== null && meja.nyawa < nyawaTadi && !meja.gugur) nyawaBerkurang(); else if (nyawaTadi !== null && meja.nyawa > nyawaTadi) nyawaBertambah()
+  if (nyawaTadi !== null && !gugurTadi && meja.gugur) { suara.bunyi('gugur'); guncang([400, 120, 400]) }
   nyawaTadi = meja.nyawa; gugurTadi = meja.gugur
 }
 // hidup lagi lewat Tukar Sukmo
@@ -324,14 +326,20 @@ function tampilSerang() {
   const k = R.orang[aku()].karakter; if (k === null) return
   const t = TOKOH[k], penuh = s.cakra >= 100, kartu = A?.kartu ?? null, jeda = Math.ceil((s.jeda ?? 0) / 1000)
   $('.cakra').classList.toggle('penuh', penuh && !jeda); $('.cakra i').style.width = s.cakra + '%'; $('.cakra b').textContent = penuh ? 'Cakra penuh' : `Cakra ${s.cakra}`
-  const skill = $('#skill'); skill.disabled = !penuh || !!jeda || !!santet || !!beku; skill.classList.toggle('utama', !skill.disabled)
-  bangun(skill.firstElementChild, 'ikon', () => [gambarIkon('cakra')]); skill.querySelector('small').textContent = s.perisai ? `${t.skill} terpasang` : jeda ? `Tunggu ${jeda} detik` : penuh ? t.skill : `${t.skill} (${s.cakra}/100)`
+  const aman = tungguAman(), terhalang = t.id === 'arok' && aman > 0   // Keris Gandring perlu sasaran
+  const skill = $('#skill'); skill.disabled = !penuh || !!jeda || !!santet || !!beku || terhalang; skill.classList.toggle('utama', !skill.disabled)
+  bangun(skill.firstElementChild, 'ikon', () => [gambarIkon('cakra')]); skill.querySelector('small').textContent = s.perisai ? `${t.skill} terpasang` : jeda ? `Tunggu ${jeda} detik` : terhalang ? `Lawan aman ${aman} detik` : penuh ? t.skill : `${t.skill} (${s.cakra}/100)`
   const bk = $('#kartu')
-  bk.disabled = !kartu || !!beku; bk.setAttribute('aria-label', kartu ? `Kartu ${NAMA_KARTU[kartu]}` : 'Belum punya kartu serangan'); bk.style.borderColor = kartu === 'kala' ? 'var(--jingga)' : ''
-  bangun(bk, String(kartu), () => kartu ? [gambarIkon(kartu)] : [el('span', { textContent: 'Kartu' })])
+  bk.disabled = !kartu || !!beku || aman > 0; bk.setAttribute('aria-label', kartu ? `Kartu ${NAMA_KARTU[kartu]}${aman ? `, lawan aman ${aman} detik` : ''}` : 'Belum punya kartu serangan'); bk.style.borderColor = kartu === 'kala' ? 'var(--jingga)' : ''
+  bangun(bk, kartu ? `${kartu}${aman}` : '', () => !kartu ? [el('span', { textContent: 'Kartu' })] : [gambarIkon(kartu), ...(aman ? [el('b', { textContent: aman })] : [])])
   const bc = $('#chat'), tunggu = Math.ceil(jedaChat / 1000); bc.disabled = tunggu > 0; bc.setAttribute('aria-label', tunggu ? `Chat, tunggu ${tunggu} detik` : 'Chat')
   bangun(bc, String(tunggu), () => tunggu ? [el('b', { textContent: tunggu })] : [gambarIkon('chat')])
   tampilSasaran(s)
+}
+/** Detik sampai ada lawan yang boleh diserang lagi; 0 berarti sekarang juga bisa. */
+function tungguAman() {
+  const L = [...S.pemain.keys()].filter(i => i !== aku() && !S.pemain[i].gugur)
+  return L.length ? Math.ceil(Math.min(...L.map(i => S.pemain[i].aman ?? 0)) / 1000) : 0
 }
 // tombol Serang hanya untuk mengirim puing
 function tampilSasaran(s) {
@@ -339,8 +347,9 @@ function tampilSasaran(s) {
   const judul = s.simpanan ? `Kirim ${s.simpanan} puing${s.roboh ? ' dan robohkan candi' : ''}` : s.roboh ? 'Robohkan candi lawan' : ''
   const wadah = $('#sasaran'); wadah.hidden = !judul || !lawan.length; if (wadah.hidden) return
   $('#judul-sasaran').textContent = judul
-  // satu tombol: sasarannya dipilih sistem
-  bangun(wadah.lastElementChild, 'serang', () => { const b = tombol('Serang', () => kon.kirim({ t: 'kirim' }), { className: 'utama' }); b.dataset.id = 'serang'; return [b] })
+  // satu tombol: sasarannya dipilih sistem. Bila semua lawan baru saja diserang, tunggu yang paling cepat selesai
+  const aman = tungguAman()
+  bangun(wadah.lastElementChild, 'serang' + aman, () => { const b = tombol(aman ? `Lawan aman ${aman} detik` : 'Serang', () => kon.kirim({ t: 'kirim' }), { className: 'utama' }); b.disabled = aman > 0; b.dataset.id = 'serang'; return [b] })
 }
 $('#skill').onclick = () => {
   const s = sayaS(); if (!s || s.cakra < 100 || s.jeda > 0) return
@@ -491,7 +500,7 @@ function pesan(m) {
     return tampil()
   }
   if (m.t === 'ronde') {
-    S = m; beku = m.beku; if (!beku) $('#kala').hidden = true; tampil()
+    S = m; terimaRonde = performance.now(); beku = m.beku; if (!beku) $('#kala').hidden = true; tampil()
     const c = m.pemain[aku()]?.candi
     if (c !== undefined) { if (candiTadi !== null && c > candiTadi) candiNaik(c - candiTadi, c, m.target); candiTadi = c }
     return
@@ -507,8 +516,22 @@ function pesan(m) {
 }
 
 // ---------- jam ----------
+let terimaRonde = 0   // kapan potret ronde terakhir datang; di antaranya jam dihitung sendiri
+/** Timer ronde di dasar layar. Berdiri sendiri: tetap jalan saat pop-up terbuka atau sudah jadi arwah. */
+function tampilJam(kini) {
+  const ada = !LATIHAN && R?.status === 'main' && !!S
+  for (const e of document.querySelectorAll('.jam')) e.hidden = !ada
+  if (!ada) return
+  // potret datang tiap detik, jadi paling banyak sedetik yang dikira sendiri; dijeda atau Batara Kala berarti diam
+  const lewat = R.jeda || S.beku ? 0 : Math.min(1000, kini - terimaRonde), { teks, tingkat } = jamHp(S.sisa - lewat, S.genderang)
+  for (const e of document.querySelectorAll('.jam')) {
+    if (e.dataset.tingkat !== tingkat) e.dataset.tingkat = tingkat
+    if (e.lastElementChild.textContent !== teks) e.lastElementChild.textContent = teks
+  }
+}
 function detak() {
   const kini = performance.now(), ms = kini - lalu; lalu = kini
+  tampilJam(kini)
   if (jedaChat > 0) { jedaChat = Math.max(0, jedaChat - ms); if (!LATIHAN && R?.status === 'main') tampilSerang() }
   const hitung = !LATIHAN && R?.status === 'main' ? Math.ceil((mulaiPada - kini) / 1000) : 0
   $('#hitung').hidden = hitung <= 0; if (hitung > 0) $('#hitung b').textContent = hitung
@@ -553,6 +576,7 @@ $('#form').onsubmit = async e => {
 $('#lagi').onclick = () => { meja = mejaBaru(acak, MODE_LATIHAN); nyawaTadi = null; candiLatihan = 0; pilih = 0; sisaBalok = batasMs(); info('Seret atau ketuk balok ke papan.'); mejaBerubah() }
 window.UJI = {
   meja: () => meja,
+  terima: m => pesan(m),   // pesan tiruan dari server, untuk hal yang sulit dipancing lewat permainan
   siap: () => bermain() && $('#hitung').hidden,
   kirim: m => kon.kirim(m),
   atur(m) { meja = periksa(m, acak).meja; sisaBalok = batasMs(); lapor(); mejaBerubah() },
