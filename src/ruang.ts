@@ -3,6 +3,7 @@ import { DurableObject } from 'cloudflare:workers'
 import { lewat, pengacak, Permainan, VERSI, type Jawab, type Jawaban, type Kejadian, type Opsi } from './ular-tangga/aturan.ts'
 import { jedaBot, ketukBot, NAMA_BOT, putuskan } from './ular-tangga/bot.ts'
 import type { Mode } from './ular-tangga/papan.ts'
+import { Pelapor, type Potret } from './admin/potret.ts'
 import type { Env } from './worker.ts'
 
 const DETIK: Record<Mode, number[]> = { santai: [15, 20, 25], gelut: [10, 15, 20] }
@@ -13,7 +14,7 @@ const LAYAR_MACET = 120_000    // tidak ada layar yang selesai: permainan tetap 
 const PEMAIN_OTOMATIS = 1200   // jeda sebelum sistem bermain untuk pemain yang terputus
 const PUTUS_SEBENTAR = 5000    // koneksi yang baru putus diberi waktu menyambung lagi sebelum sistem menggantikan
 const DENYUT_MATI = 12_000     // HP mengirim ping tiap 3 detik; lebih lama dari ini dianggap terputus
-const RUANG_BASI = 6 * 3600_000
+const RUANG_BASI = 3600_000
 const HITUNG_MUNDUR = 3000   // setelah jeda, permainan berjalan lagi setelah hitungan ini
 const SELISIH_HP = 1500        // Uji Otak: paling banyak selisih waktu menjawab di HP dengan jam server yang masih dipercaya
 const DORONG = 2.5, ROBOT_PER_DETIK = 4, KETUK_MAKS = 16   // Uji Cepat: dorongan persen per ketukan, ketukan per detik
@@ -24,9 +25,12 @@ type Orang = { kunci: string; nama: string; karakter: number | null; sinyal: num
 type Data = { kode: string; kunciLayar: string; status: 'lobi' | 'karakter' | 'main' | 'selesai'; orang: Orang[]; mode: Mode; detik: number; ikuti: boolean; main: { id: string; opsi: Opsi; versi: number } | null; pilihSampai: number; jeda?: number; lanjut?: number; awal?: number; lama?: number }   // jeda: sejak kapan permainan dijeda, 0 bila tidak. lanjut: kapan hitungan mundur setelah jeda habis. awal: kapan papan pertama terlihat. lama: lama permainan tanpa jeda, dalam milidetik
 /** putar: layar sedang memutar kejadian. buka: pertanyaan terbuka untuk dijawab. */
 type Babak = { no: number; fase: 'putar' | 'buka'; kejadian: Kejadian[]; mulai: number; layarPertama: number; dibuka: number; tenggat: number; jawab: Jawab; sistem: number[]; tampil?: boolean }   // tampil: papan sudah terlihat di layar utama
-type Lampiran = { jenis: 'layar' | 'hp'; kunci: string; sejak: number; selesai: number; siap?: boolean }   // siap: HP selesai memuat gambar, peta, dan dadunya
+type Lampiran = { jenis: 'layar' | 'hp' | 'admin'; kunci: string; sejak: number; selesai: number; siap?: boolean }   // siap: HP selesai memuat gambar, peta, dan dadunya
 
 export class Ruang extends DurableObject<Env> {
+  private get basi() { return Number(this.env.RUANG_BASI) || RUANG_BASI }
+  /** Selama masih ada yang tersambung cukup diperiksa sejam sekali, supaya ruang yang ditinggal terbuka bisa tidur. */
+  private periksaBasi() { const w = this.terakhir + this.basi; return w > Date.now() ? w : Date.now() + this.basi }
   private d: Data | null = null
   private b: Babak | null = null
   private g: Permainan | null = null
@@ -34,16 +38,18 @@ export class Ruang extends DurableObject<Env> {
   private terakhir = Date.now()
   private putus = new Map<string, number>()   // kapan koneksi pemain terakhir putus
   private adaTerakhir = ''
+  private pelapor: Pelapor
 
   constructor(ctx: DurableObjectState, env: Env) {
-    super(ctx, env)
+    super(ctx, env); this.pelapor = new Pelapor(ctx, env)
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'))   // dijawab tanpa membangunkan ruang
     ctx.blockConcurrencyWhile(async () => { this.siapkanTabel(); this.pulihkan() })
   }
   private siapkanTabel() { this.ctx.storage.sql.exec('CREATE TABLE IF NOT EXISTS isi (k TEXT PRIMARY KEY, v TEXT); CREATE TABLE IF NOT EXISTS langkah (n INTEGER PRIMARY KEY, j TEXT, sistem TEXT)') }
   private pulihkan() {
     const isi = Object.fromEntries(this.ctx.storage.sql.exec<{ k: string; v: string }>('SELECT k, v FROM isi').toArray().map(r => [r.k, JSON.parse(r.v)]))
-    this.d = isi.ruang ?? null; this.b = isi.babak ?? null; if (this.d && !DETIK[this.d.mode].includes(this.d.detik)) this.d.detik = DETIK[this.d.mode][1]   // pilihan waktu lama yang sudah tidak ada
+    this.terakhir = isi.terakhir ?? this.terakhir; this.d = isi.ruang ?? null; this.b = isi.babak ?? null; if (this.d && !DETIK[this.d.mode].includes(this.d.detik)) this.d.detik = DETIK[this.d.mode][1]   // pilihan waktu lama yang sudah tidak ada
+    if (this.d && !isi.terakhir) this.tandai()   // ruang lama, dibuat sebelum waktu ini dicatat
     if (!this.d?.main) return
     if (this.d.main.versi !== VERSI) { this.d.status = 'lobi'; this.d.main = null; this.b = null; this.simpan(); return }
     this.g = new Permainan(this.d.main.opsi, this.langkah().map(r => r.j)); this.g.ambil()
@@ -54,24 +60,33 @@ export class Ruang extends DurableObject<Env> {
   private kini() { return this.d?.jeda || Math.max(Date.now(), this.d?.lanjut ?? 0) }
   private beku() { return !!this.d?.jeda || (this.d?.lanjut ?? 0) > Date.now() }
   private simpan() { this.tulis('ruang', this.d) }
+  /** Disimpan saat koneksi datang dan pergi, supaya ruang yang tertidur tetap tahu sejak kapan ia ditinggalkan. */
+  private tandai() { this.terakhir = Date.now(); this.tulis('terakhir', this.terakhir) }
   private simpanBabak() { this.tulis('babak', this.b) }
 
   // ---------- dipanggil worker ----------
   async buat(kode: string) {
     if (this.d) return null
     const kunciLayar = crypto.randomUUID(); this.d = { kode, kunciLayar, status: 'lobi', orang: [], mode: 'santai', detik: 20, ikuti: true, main: null, pilihSampai: 0 }
-    this.simpan(); await this.jadwalkan(); return kunciLayar
+    this.simpan(); this.tandai(); this.pelapor.kirim(this.ringkas()); await this.jadwalkan(); return kunciLayar
   }
   async ada() { return this.d !== null }
+  async potret() { return this.ringkas() }
+  /** Laporan untuk halaman admin, tanpa kunci pemain dan tanpa isi kartu. */
+  private ringkas(): Potret | null {
+    const d = this.d; if (!d) return null
+    return { game: 'ular', kode: d.kode, status: d.status === 'karakter' ? 'bersiap' : d.status, jeda: !!d.jeda, mode: d.mode, main: d.main?.id ?? null, lama: d.status === 'selesai' && d.lama ? d.lama : null, juara: d.status === 'selesai' ? this.g?.s.urutan?.[0] ?? null : null, layar: this.layar().length, orang: d.orang.map((o, i) => ({ nama: o.nama, bot: !!o.bot, ada: !!o.bot || !!this.wsOrang(i) })) }
+  }
   async fetch(req: Request) {
     if (req.headers.get('upgrade') !== 'websocket') return new Response('Perlu WebSocket', { status: 426 })
-    const q = new URL(req.url).searchParams, jenis = q.get('jenis') === 'layar' ? 'layar' : 'hp', kunci = (q.get('kunci') ?? '').slice(0, 64), [klien, ws] = Object.values(new WebSocketPair())
+    const q = new URL(req.url).searchParams, minta = q.get('jenis'), jenis = minta === 'layar' || minta === 'admin' ? minta : 'hp', kunci = (q.get('kunci') ?? '').slice(0, 64), [klien, ws] = Object.values(new WebSocketPair())
     this.ctx.acceptWebSocket(ws, [jenis]); ws.serializeAttachment({ jenis, kunci, sejak: Date.now(), selesai: 0 } satisfies Lampiran)
     if (!this.d) { this.kirim(ws, { t: 'tutup', sebab: 'tidakAda' }); ws.close(4004, 'ruang tidak ada'); return new Response(null, { status: 101, webSocket: klien }) }
+    if (jenis === 'admin') { this.kirim(ws, { ...this.keadaanRuang(), tuan: false }); this.sambut(ws); return new Response(null, { status: 101, webSocket: klien }) }
     // satu pemain satu koneksi: yang terbaru dipakai
     if (jenis === 'hp') for (const x of this.hp()) if (x !== ws && this.L(x).kunci === kunci) { this.kirim(x, { t: 'tutup', sebab: 'pindah' }); x.close(4000, 'dibuka di tempat lain') }
     const o = jenis === 'hp' && this.d.orang.find(o => o.kunci === kunci); if (o) { this.putus.delete(kunci); if (o.keluar) { o.keluar = false; this.simpan() } }
-    this.terakhir = Date.now(); this.kabari(); this.sambut(ws); await this.cobaBuka(); return new Response(null, { status: 101, webSocket: klien })
+    this.tandai(); this.kabari(); this.sambut(ws); await this.cobaBuka(); return new Response(null, { status: 101, webSocket: klien })
   }
 
   // ---------- koneksi ----------
@@ -82,7 +97,9 @@ export class Ruang extends DurableObject<Env> {
   private hidup(ws: WebSocket) { return Date.now() - Math.max(this.L(ws).sejak, this.ctx.getWebSocketAutoResponseTimestamp(ws)?.getTime() ?? 0) < DENYUT_MATI }
   private wsOrang(i: number) { const k = this.d!.orang[i]?.kunci; return this.hp().find(w => this.L(w).kunci === k && this.hidup(w)) }
   private kirim(ws: WebSocket, isi: unknown) { try { ws.send(JSON.stringify(isi)) } catch { /* koneksi baru saja putus; close menyusul */ } }
-  private kirimLayar(isi: unknown) { for (const w of this.layar()) this.kirim(w, isi) }
+  /** Semua yang menampilkan permainan: layar, dan admin yang menonton. Admin tidak pernah ditunggu atau dihitung sebagai layar. */
+  private tampilan() { return [...this.layar(), ...this.buka('admin')] }
+  private kirimLayar(isi: unknown) { for (const w of this.tampilan()) this.kirim(w, isi) }
 
   /** Yang mengatur ruang: pemain pertama yang masih tersambung. Jabatan kembali ke pemain sebelumnya begitu ia tersambung lagi. */
   /** Orang yang paling awal masuk ruang dan masih tersambung. Tidak ikut berubah saat urutan main diacak. */
@@ -98,10 +115,14 @@ export class Ruang extends DurableObject<Env> {
   /** Keadaan ruang untuk semua. Kunci pemain tidak pernah ikut terkirim. */
   private kabari() {
     const d = this.d; if (!d) return
-    this.adaTerakhir = this.tandaAda()
-    const isi = { t: 'ruang', main: d.main?.id ?? null, ketua: this.ketua(), kode: d.kode, status: d.status, jeda: !!d.jeda, hitung: Math.max(0, (d.lanjut ?? 0) - Date.now()), mode: d.mode, detik: d.detik, ikuti: d.ikuti, papan: d.main?.opsi.papan ?? null, lama: d.status === 'selesai' ? d.lama : 0, adaLayar: this.layar().length > 0, orang: d.orang.map((o, i) => ({ nama: o.nama, karakter: o.karakter, sinyal: o.sinyal, ada: !!o.bot || !!this.wsOrang(i), keluar: !!o.keluar, bot: !!o.bot, siap: !!o.bot || this.hpSiap(i) })) }
-    for (const w of this.layar()) this.kirim(w, { ...isi, tuan: this.L(w).kunci === d.kunciLayar })
+    this.adaTerakhir = this.tandaAda(); const isi = this.keadaanRuang()
+    for (const w of this.tampilan()) this.kirim(w, { ...isi, tuan: this.L(w).jenis === 'layar' && this.L(w).kunci === d.kunciLayar })
     for (const w of this.hp()) this.kirim(w, { ...isi, aku: d.orang.findIndex(o => o.kunci === this.L(w).kunci) })
+    this.pelapor.kirim(this.ringkas())
+  }
+  private keadaanRuang() {
+    const d = this.d!
+    return { t: 'ruang', main: d.main?.id ?? null, ketua: this.ketua(), kode: d.kode, status: d.status, jeda: !!d.jeda, hitung: Math.max(0, (d.lanjut ?? 0) - Date.now()), mode: d.mode, detik: d.detik, ikuti: d.ikuti, papan: d.main?.opsi.papan ?? null, lama: d.status === 'selesai' ? d.lama : 0, adaLayar: this.layar().length > 0, orang: d.orang.map((o, i) => ({ nama: o.nama, karakter: o.karakter, sinyal: o.sinyal, ada: !!o.bot || !!this.wsOrang(i), keluar: !!o.keluar, bot: !!o.bot, siap: !!o.bot || this.hpSiap(i) })) }
   }
   private umum() { const s = this.g!.s; return { giliran: s.giliran, terbuka: s.terbuka, kotakHilang: s.kotakHilang, istirahat: s.istirahat, urutan: s.urutan, ...(s.urutan && { stat: s.stat, medali: s.medali }), pemain: s.pemain.map(p => ({ petak: p.petak, kartu: p.kartu.length, tidur: p.tidur > 0, lewat: lewat(p), duaDadu: p.duaDadu })) } }
   /** Pertanyaan tanpa isi kartu yang rahasia. */
@@ -110,7 +131,7 @@ export class Ruang extends DurableObject<Env> {
   /** Untuk layar atau HP yang baru tersambung di tengah permainan. */
   private sambut(ws: WebSocket) {
     if (!this.g || !this.b) return
-    if (this.L(ws).jenis === 'layar') this.kirim(ws, { t: 'papan', no: this.b.no, s: this.umum(), tanya: this.tanyaUmum(), sisa: this.sisa(), sudah: Object.keys(this.b.jawab).map(Number) })
+    if (this.L(ws).jenis !== 'hp') this.kirim(ws, { t: 'papan', no: this.b.no, s: this.umum(), tanya: this.tanyaUmum(), sisa: this.sisa(), sudah: Object.keys(this.b.jawab).map(Number) })
     else this.kirimKeadaan(ws, true)
   }
   private kirimKeadaan(ws: WebSocket, baru = false) {
@@ -133,7 +154,8 @@ export class Ruang extends DurableObject<Env> {
   async webSocketMessage(ws: WebSocket, teks: string | ArrayBuffer) {
     const d = this.d; if (!d || typeof teks !== 'string' || teks.length > 1000) return
     let m: { t?: string; [k: string]: unknown }; try { m = JSON.parse(teks) } catch { return } if (!m || typeof m !== 'object') return
-    this.terakhir = Date.now(); const L = this.L(ws), i = L.jenis === 'hp' ? d.orang.findIndex(o => o.kunci === L.kunci) : -1, atur = (i >= 0 && i === this.ketua()) || (L.jenis === 'layar' && L.kunci === d.kunciLayar)
+    const L = this.L(ws); if (L.jenis === 'admin') return   // hanya melihat
+    this.terakhir = Date.now(); const i = L.jenis === 'hp' ? d.orang.findIndex(o => o.kunci === L.kunci) : -1, atur = (i >= 0 && i === this.ketua()) || (L.jenis === 'layar' && L.kunci === d.kunciLayar)
     if (L.jenis === 'layar') {
       if (m.t === 'selesai' && this.b?.fase === 'putar' && m.no === this.b.no) { ws.serializeAttachment({ ...L, selesai: this.b.no }); if (!this.b.layarPertama) { this.b.layarPertama = Date.now(); this.simpanBabak() } return this.cobaBuka() }
       if (m.t === 'muat' && typeof m.p === 'number') { if (!this.layarUtama(ws)) return; if (m.p >= 100 && this.b && !this.b.tampil) { this.b.tampil = true; if (!d.awal) { d.awal = this.kini(); this.simpan() } this.simpanBabak() } for (const w of this.hp()) this.kirim(w, { t: 'muat', p: Math.round(Math.min(100, Math.max(0, m.p))) }); return }
@@ -181,7 +203,8 @@ export class Ruang extends DurableObject<Env> {
   async webSocketError(ws: WebSocket) { await this.pergi(ws) }
   private async pergi(ws: WebSocket) {
     try { ws.close() } catch { /* sudah tertutup */ }
-    if (!this.d) return; const L = this.L(ws); if (L.jenis === 'hp' && !this.hp().some(w => w !== ws && this.L(w).kunci === L.kunci)) this.putus.set(L.kunci, Date.now()); this.kabari(); if (this.d.status === 'karakter') await this.periksaKarakter(); if (this.d.status === 'main') await this.cobaBuka()
+    if (!this.d) return; const L = this.L(ws); if (L.jenis === 'admin') return
+    this.tandai(); if (L.jenis === 'hp' && !this.hp().some(w => w !== ws && this.L(w).kunci === L.kunci)) this.putus.set(L.kunci, Date.now()); this.kabari(); if (this.d.status === 'karakter') await this.periksaKarakter(); if (this.d.status === 'main') await this.cobaBuka()
   }
 
   private async gabung(ws: WebSocket, kunci: string, i: number, nama: string) {
@@ -279,7 +302,7 @@ export class Ruang extends DurableObject<Env> {
   // ---------- jam: satu alarm untuk semua batas waktu, jadi ruang boleh tertidur di antaranya ----------
   private async jadwalkan() {
     const d = this.d; if (!d) return
-    const b = this.b, W = [Math.max(Date.now() + 60_000, this.terakhir + RUANG_BASI)]
+    const b = this.b, W = [this.periksaBasi()]
     if (d.status === 'main' && this.beku()) return this.ctx.storage.setAlarm(Math.min(...W, d.jeda ? Infinity : d.lanjut!))
     if (d.status === 'karakter' && d.pilihSampai) W.push(d.pilihSampai)
     if (d.status === 'main' && b?.fase === 'putar' && this.layar().length) { W.push(b.mulai + LAYAR_MACET); if (b.layarPertama) W.push(b.layarPertama + TUNGGU_LAYAR) }
@@ -293,7 +316,10 @@ export class Ruang extends DurableObject<Env> {
   private mulaiOtomatis(p: number) { const o = this.d!.orang[p]; return o.bot ? this.b!.dibuka + jedaBot(this.g!.tanya!.jenis, this.undi(p)) : Math.max(this.b!.dibuka + PEMAIN_OTOMATIS, o.keluar ? 0 : (this.putus.get(o.kunci) ?? 0) + PUTUS_SEBENTAR) }
   async alarm() {
     const d = this.d; if (!d) return; const kini = Date.now(), b = this.b, g = this.g
-    if (kini - this.terakhir >= RUANG_BASI && !this.ctx.getWebSockets().length) { this.d = this.b = this.g = null; await this.ctx.storage.deleteAlarm(); await this.ctx.storage.deleteAll(); this.siapkanTabel(); return }
+    if (kini - this.terakhir >= this.basi && !this.hp().length && !this.layar().length) {
+      for (const w of this.buka('admin')) { this.kirim(w, { t: 'tutup', sebab: 'tidakAda' }); w.close(4004, 'ruang tidak ada') }
+      this.pelapor.hapus('ular', d.kode); this.d = this.b = this.g = null; await this.ctx.storage.deleteAlarm(); await this.ctx.storage.deleteAll(); this.siapkanTabel(); return
+    }
     if (d.status === 'karakter') return this.periksaKarakter()
     if (d.status === 'main' && this.beku()) return this.jadwalkan()
     if (d.status === 'main' && g?.tanya && b?.fase === 'buka') {

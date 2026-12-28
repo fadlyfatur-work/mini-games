@@ -9,6 +9,7 @@ import { bersihkan, DETAK } from '../../publik/perang-petasan/aturan.js'
 import { pikir } from '../../publik/perang-petasan/bot.js'
 // @ts-expect-error berkas peramban tanpa tipe
 import { buatRonde, jalankanRobot, langkahDunia, potretRonde, RONDE } from '../../publik/perang-petasan/ronde.js'
+import { Pelapor, type Potret } from '../admin/potret.ts'
 import type { Env } from '../worker.ts'
 
 const MAKS = 5, NAMA_MAKS = 12, PESAN_MAKS = 200
@@ -17,13 +18,14 @@ const DT_MAKS = 0.25        // server yang tersendat tidak boleh membuat robot m
 const JEDA_MAKS = 600_000   // jeda terlama sebelum ronde dilanjutkan sendiri (ms)
 const DENYUT_MATI = 12_000  // HP mengirim ping tiap 3 detik; lebih lama dari ini dianggap terputus
 const AMBIL_ALIH = 5000     // HP yang tidak terdengar selama ini di tengah ronde, robotnya dipegang bot
+const RUANG_BASI = 3600_000   // ruang dihapus selama ini sesudah koneksi terakhir putus
 const ROBOT = ['paket', 'horeg', 'pelari', 'streamer', 'pendaki', 'mancing']
 const ARENA = ['gudang', 'horeg', 'cfd', 'jajanan']
 
 type Fase = 'lobi' | 'hitung' | 'main' | 'hasil'
 type Orang = { kunci: string; nama: string; robot: string | null; bot: boolean; siap: boolean; keluar?: boolean }
-type Data = { kode: string; kunciLayar: string; fase: Fase; orang: Orang[]; arena?: string }
-type Lampiran = { jenis: 'layar' | 'hp'; kunci: string; sejak: number }
+type Data = { kode: string; kunciLayar: string; fase: Fase; orang: Orang[]; arena?: string; main?: string }   // main: tanda ronde yang sedang atau baru saja berlangsung
+type Lampiran = { jenis: 'layar' | 'hp' | 'admin'; kunci: string; sejak: number }
 type Masukan = { x: number; z: number; petasan?: { arah: number[] | null }; skill?: boolean; pisang?: boolean }
 type Kursi = { m: Masukan; aksi: Partial<Masukan>; no: number; lama: number; terima: number; dengar: number; waktu: number; ingatan: object }
 type Pesan = { t?: unknown; [k: string]: unknown }
@@ -35,6 +37,9 @@ const tulis = (isi: unknown) => JSON.stringify(isi, (_, v) => (typeof v === 'num
 const arahSah = (a: unknown): a is number[] | null | undefined => a == null || (Array.isArray(a) && a.length === 2 && a.every(v => v === -1 || v === 0 || v === 1))
 
 export class RuangPetasan extends DurableObject<Env> {
+  private get basi() { return Number(this.env.RUANG_BASI) || RUANG_BASI }
+  /** Selama masih ada yang tersambung cukup diperiksa sejam sekali, supaya ruang yang ditinggal terbuka bisa tidur. */
+  private periksaBasi() { const w = this.terakhir + this.basi; return w > Date.now() ? w : Date.now() + this.basi }
   private d: Data | null = null
   private K: Kursi[] = []          // sejajar dengan d.orang, hanya di memori
   private S: any = null            // ronde yang sedang berjalan atau baru selesai, hanya di memori
@@ -44,32 +49,54 @@ export class RuangPetasan extends DurableObject<Env> {
   private jedaSejak = 0            // 0: tidak sedang dijeda
   private dunia = 0                // saat terakhir dunia dimajukan
   private adaTerakhir = ''
+  private terakhir = Date.now()
+  private pelapor: Pelapor
 
   constructor(ctx: DurableObjectState, env: Env) {
-    super(ctx, env)
+    super(ctx, env); this.pelapor = new Pelapor(ctx, env)
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'))   // dijawab tanpa membangunkan ruang
     ctx.blockConcurrencyWhile(async () => {
       this.d = (await ctx.storage.get<Data>('ruang')) ?? null
       if (!this.d) return
+      const terakhir = await ctx.storage.get<number>('terakhir'); if (terakhir) this.terakhir = terakhir; else this.tandai()   // tanpa catatan: ruang lama, dibuat sebelum waktu ini dicatat
+      if (await ctx.storage.getAlarm() === null) await ctx.storage.setAlarm(Date.now() + this.basi)   // ruang lama yang dibuat sebelum ada alarm
       // ronde hanya di memori: server yang dimulai ulang di tengah ronde kembali ke lobi
-      if (this.d.fase !== 'lobi') { this.d.orang = this.d.orang.filter(o => !o.keluar); this.d.fase = 'lobi'; await this.simpan() }
+      if (this.d.fase !== 'lobi') { this.d.orang = this.d.orang.filter(o => !o.keluar); this.d.fase = 'lobi'; delete this.d.main; await this.simpan() }
       this.K = this.d.orang.map(kursiBaru)
     })
   }
   private simpan() { return this.ctx.storage.put('ruang', this.d) }
+  /** Disimpan saat koneksi datang dan pergi, supaya ruang yang tertidur tetap tahu sejak kapan ia ditinggalkan. */
+  private tandai() { this.terakhir = Date.now(); void this.ctx.storage.put('terakhir', this.terakhir) }
 
   // ---------- dipanggil worker ----------
   async buat(kode: string) {
     if (this.d) return null
-    this.d = { kode, kunciLayar: crypto.randomUUID(), fase: 'lobi', orang: [] }; await this.simpan(); return this.d.kunciLayar
+    this.d = { kode, kunciLayar: crypto.randomUUID(), fase: 'lobi', orang: [] }; await this.simpan(); this.tandai(); this.pelapor.kirim(this.ringkas()); await this.ctx.storage.setAlarm(Date.now() + this.basi); return this.d.kunciLayar
   }
   async ada() { return this.d !== null }
+  async potret() { return this.ringkas() }
+  /** Laporan untuk halaman admin, tanpa kunci pemain. */
+  private ringkas(): Potret | null {
+    const d = this.d; if (!d) return null
+    const satu: number[] = d.fase === 'hasil' ? (this.S?.selesai?.urutan ?? []).filter((u: { peringkat: number }) => u.peringkat === 1).map((u: { i: number }) => u.i) : []
+    return { game: 'petasan', kode: d.kode, status: d.fase === 'hitung' ? 'bersiap' : d.fase === 'hasil' ? 'selesai' : d.fase, jeda: !!this.jedaSejak, mode: d.arena ?? 'gudang', main: d.main ?? null, lama: null, juara: satu.length > 1 ? -1 : satu[0] ?? null, layar: this.buka('layar').length, orang: this.orang().map(({ nama, bot, ada }) => ({ nama, bot, ada })) }
+  }
+  async alarm() {
+    const d = this.d; if (!d) return
+    if (Date.now() - this.terakhir < this.basi || this.buka('hp').length || this.buka('layar').length) return this.ctx.storage.setAlarm(this.periksaBasi())
+    for (const w of this.buka('admin')) { this.kirim(w, { t: 'tutup', sebab: 'tidakAda' }); w.close(4004, 'ruang tidak ada') }
+    if (this.jam) { clearInterval(this.jam); this.jam = null }
+    this.pelapor.hapus('petasan', d.kode); this.d = this.S = null; this.K = []; await this.ctx.storage.deleteAlarm(); await this.ctx.storage.deleteAll()
+  }
   async fetch(req: Request) {
     if (req.headers.get('upgrade') !== 'websocket') return new Response('Perlu WebSocket', { status: 426 })
-    const q = new URL(req.url).searchParams, jenis = q.get('jenis') === 'layar' ? 'layar' : 'hp', kunci = (q.get('kunci') ?? '').slice(0, 64), [klien, ws] = Object.values(new WebSocketPair())
+    const q = new URL(req.url).searchParams, minta = q.get('jenis'), jenis = minta === 'layar' || minta === 'admin' ? minta : 'hp', kunci = (q.get('kunci') ?? '').slice(0, 64), [klien, ws] = Object.values(new WebSocketPair())
     const jawab = () => new Response(null, { status: 101, webSocket: klien })
     this.ctx.acceptWebSocket(ws, [jenis]); ws.serializeAttachment({ jenis, kunci, sejak: Date.now() } satisfies Lampiran)
     if (!this.d) { this.kirim(ws, { t: 'tutup', sebab: 'tidakAda' }); ws.close(4004, 'ruang tidak ada'); return jawab() }
+    if (jenis === 'admin') { this.kirim(ws, this.keadaanRuang()); if (this.S) this.kirim(ws, this.keadaan([])); return jawab() }
+    this.tandai()
     if (jenis === 'hp') {
       // satu pemain satu koneksi: yang terbaru dipakai, dan nomor urut masukannya mulai dari nol lagi
       for (const x of this.buka('hp')) if (x !== ws && this.L(x).kunci === kunci) { this.kirim(x, { t: 'tutup', sebab: 'pindah' }); x.close(4000, 'dibuka di tempat lain') }
@@ -83,6 +110,8 @@ export class RuangPetasan extends DurableObject<Env> {
   private L(ws: WebSocket) { return ws.deserializeAttachment() as Lampiran }
   private buka(jenis: string) { return this.ctx.getWebSockets(jenis).filter(w => w.readyState === WebSocket.OPEN) }
   private terdengar(ws: WebSocket) { return Math.max(this.L(ws).sejak, this.ctx.getWebSocketAutoResponseTimestamp(ws)?.getTime() ?? 0) }
+  /** Semua yang menampilkan permainan: layar, dan admin yang menonton. Admin tidak pernah ditunggu atau dihitung sebagai layar. */
+  private tampilan() { return [...this.buka('layar'), ...this.buka('admin')] }
   private hidup(ws: WebSocket) { return Date.now() - this.terdengar(ws) < DENYUT_MATI }
   private kirim(ws: WebSocket, isi: unknown) { this.kirimTeks(ws, tulis(isi)) }
   private kirimTeks(ws: WebSocket, teks: string) { try { ws.send(teks) } catch { /* koneksi baru saja putus; close menyusul */ } }
@@ -97,11 +126,13 @@ export class RuangPetasan extends DurableObject<Env> {
   private ketua(orang = this.orang()) { return orang.findIndex(o => !o.bot && o.ada) }
   private kabari() {
     const d = this.d; if (!d) return
-    const orang = this.orang(), isi = { t: 'ruang', kode: d.kode, fase: d.fase, arena: d.arena ?? 'gudang', ketua: this.ketua(orang), orang }
-    this.adaTerakhir = JSON.stringify(orang)
-    for (const w of this.buka('layar')) this.kirim(w, isi)
+    const isi = this.keadaanRuang()
+    this.adaTerakhir = JSON.stringify(isi.orang)
+    for (const w of this.tampilan()) this.kirim(w, isi)
     for (const w of this.buka('hp')) this.kirim(w, { ...isi, aku: this.kursi(this.L(w).kunci) })
+    this.pelapor.kirim(this.ringkas())
   }
+  private keadaanRuang() { const d = this.d!, orang = this.orang(); return { t: 'ruang', kode: d.kode, fase: d.fase, arena: d.arena ?? 'gudang', ketua: this.ketua(orang), orang } }
 
   // ---------- ronde ----------
   private keadaan(kejadian: unknown[]) {
@@ -109,7 +140,7 @@ export class RuangPetasan extends DurableObject<Env> {
   }
   private siarkan() {
     const teks = tulis(this.keadaan(this.kejadian)); this.kejadian = []
-    for (const w of [...this.buka('layar'), ...this.buka('hp')]) this.kirimTeks(w, teks)
+    for (const w of [...this.tampilan(), ...this.buka('hp')]) this.kirimTeks(w, teks)
   }
   /** Kursi yang digerakkan bot: bot sungguhan, yang sudah keluar, atau HP yang tidak terdengar lebih dari 5 detik. */
   private olehBot(i: number, kini: number) {
@@ -171,7 +202,7 @@ export class RuangPetasan extends DurableObject<Env> {
   async webSocketMessage(ws: WebSocket, teks: string | ArrayBuffer) {
     const d = this.d; if (!d || typeof teks !== 'string' || teks.length > PESAN_MAKS) return
     let m: Pesan; try { m = JSON.parse(teks) } catch { return } if (!m || typeof m !== 'object') return
-    const L = this.L(ws)
+    const L = this.L(ws); if (L.jenis === 'admin') return   // hanya melihat
     if (L.jenis === 'layar') { if (L.kunci === d.kunciLayar) await this.dariLayar(ws, m) }
     else if (L.kunci) await this.dariHp(ws, L.kunci, m)
   }
@@ -200,13 +231,13 @@ export class RuangPetasan extends DurableObject<Env> {
       for (const o of d.orang) o.robot ??= this.robotBebas()
       this.S = buatRonde({ arena: d.arena ?? 'gudang', robot: d.orang.map(o => o.robot), biji: crypto.getRandomValues(new Uint32Array(1))[0], durasi: Number(this.env.PETASAN_DURASI) || RONDE.durasi })
       for (const k of this.K) Object.assign(k, { m: diam(), aksi: {}, ingatan: { acak: pengacak(crypto.getRandomValues(new Uint32Array(1))[0]) }, lama: 0, dengar: Date.now() })
-      this.kejadian = []; this.jedaSejak = 0; this.hitungSampai = Date.now() + RONDE.hitung * 1000; d.fase = 'hitung'
+      this.kejadian = []; this.jedaSejak = 0; this.hitungSampai = Date.now() + RONDE.hitung * 1000; d.fase = 'hitung'; d.main = crypto.randomUUID()
       for (const o of d.orang) o.siap = o.bot   // siap untuk ronde berikutnya dikumpulkan lagi
       this.jalankan()
     } else if (m.t === 'lagi' && d.fase === 'hasil') {
       const sisa = d.orang.map((_, i) => i).filter(i => !d.orang[i].keluar)
       this.K = sisa.map(i => this.K[i]); d.orang = sisa.map(i => d.orang[i])
-      this.S = null; d.fase = 'lobi'
+      this.S = null; d.fase = 'lobi'; delete d.main
     } else return false
     await this.simpan(); this.kabari(); return true
   }
@@ -256,7 +287,7 @@ export class RuangPetasan extends DurableObject<Env> {
   async webSocketError(ws: WebSocket) { this.pergi(ws) }
   private pergi(ws: WebSocket) {
     const d = this.d; if (!d) return
-    const { jenis, kunci } = this.L(ws); if (jenis !== 'hp') return
+    const { jenis, kunci } = this.L(ws); if (jenis !== 'admin') this.tandai(); if (jenis === 'layar') this.pelapor.kirim(this.ringkas()); if (jenis !== 'hp') return
     const i = this.kursi(kunci)
     if (i >= 0 && !this.buka('hp').some(w => w !== ws && this.L(w).kunci === kunci)) {
       if (d.fase === 'main' && !this.jedaSejak) this.majukan(i, Date.now())

@@ -1,0 +1,3 @@
+/* Dipakai saat admin menonton ruang. Tombol yang mengatur ruang disembunyikan, karena layar admin tidak bisa memberi perintah. */
+.menonton-petasan :is(#mulai, #bot, #lagi, #jeda, #lanjut, .hapus) { display: none }
+.menonton-petasan #arena { pointer-events: none }
