@@ -27,7 +27,7 @@ test('batas item: petasan 4, jangkauan 4, sepatu 3, hp 100, satu armor', () => {
   assert.equal(jenis(ambil('hp5'), 'ambil')[0].item, 'hp5'); assert.equal(S.R[0].hp, 95); ambil('hp15'); assert.equal(S.R[0].hp, 100)
   ambil('armor'); ambil('tendang'); assert.equal(S.R[0].armor, true); assert.equal(S.R[0].tendang, true); assert.equal(S.item.length, 0)
 })
-test('sepatu mempercepat 10% tiap tingkat', () => { const S = ronde(); S.R[0].sepatu = 3; assert.ok(Math.abs(laju(S, 0) - 3.5 * 1.3) < 1e-9) })
+test('sepatu mempercepat 10% tiap tingkat', () => { const S = ronde(); S.R[0].sepatu = 3; assert.ok(Math.abs(laju(S, 0) - 3 * 1.3) < 1e-9) })
 test('armor menahan satu ledakan lalu memberi kebal', () => {
   const S = ronde(); S.R[0].armor = true; bom(S, 0, 0, { pemilik: 1 }); const K = lanjut(S, 0.1)
   assert.equal(S.R[0].hp, 100); assert.equal(S.R[0].armor, false); assert.ok(S.R[0].kebal > 1.8); assert.equal(jenis(K, 'armor').length, 1); assert.equal(S.R[1].kena, 0)

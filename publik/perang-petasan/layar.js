@@ -1,6 +1,6 @@
 // Layar TV: membuat ruang, lobi (pemain dan bot), papan nama selama ronde, dan hasil.
 import qrcode from '/vendor/qrcode.js'
-import { sambung, simpanan, tetapMenyala } from '/sambungan.js'
+import { sambung, simpanan, tetapMenyala, pindahLayar } from '/sambungan.js'
 import { bahayaSempit } from './akhir.js'
 import { ARENA } from './arena.js'
 import { LEBAR, pagar, TINGGI } from './aturan.js'
@@ -10,6 +10,8 @@ import { ROBOT } from './robot.js'
 import { syaratMulai } from './syarat.js'
 import { buatJam } from './sinkron.js'
 import { pasangLayarPenuh } from './alat.js'
+import { buatSimak, robotBaru } from './simak.js'
+import { suara } from './suara.js'
 
 const MAKS = 5
 const $ = s => document.querySelector(s)
@@ -23,6 +25,8 @@ let beku = null          // saat dijeda: waktu gambar ditahan, sehingga robot da
 
 const status = teks => { $('#status').textContent = teks }
 const tulis = (el, teks) => { if (el.textContent !== teks) el.textContent = teks }
+/** Tirai spinner: tampil sampai ruang siap; tanpa teks berarti selesai. */
+const tirai = teks => { $('#muat').hidden = !teks; if (teks) tulis($('#muat span'), teks) }
 const robot = id => ROBOT.find(r => r.id === id)
 function wajah(img, id) { img.src = WAJAH[id] ?? 'data:image/gif;base64,R0lGODlhAQABAAAAACw='; img.style.setProperty('--w', adegan.warna(id)) }
 const elemen = (tag, isi = {}) => Object.assign(document.createElement(tag), isi)
@@ -109,15 +113,24 @@ function tampil() {
   else if (S) papan()
 }
 
+const simak = buatSimak()
+function bunyikan(kejadian) {
+  const { bunyi, henti, musik } = simak({ fase, S, kejadian })
+  henti.forEach(suara.henti); suara.musik(musik)
+  for (const b of bunyi) suara.bunyi(b.id, b.kunci)
+}
+
 function pesan(m) {
-  if (m.t === 'ruang') { orang = m.orang; fase = m.fase; arena = m.arena; ketua = m.ketua; if (fase === 'lobi') adegan.arena(arena); if (fase === 'lobi') { S = null; kunciPapan = '' } if (fase !== 'hitung' && fase !== 'main') beku = null; tampil() }
+  if (m.t === 'ruang') { requestAnimationFrame(() => requestAnimationFrame(() => tirai()));   // dua bingkai: arena sudah tergambar
+    const tema = m.fase === 'lobi' && robotBaru(orang, m.orang); if (tema) suara.bunyi(`${tema}-tema`); orang = m.orang; fase = m.fase; arena = m.arena; ketua = m.ketua; if (fase === 'lobi') adegan.arena(arena); if (fase === 'lobi') { S = null; kunciPapan = ''; bunyikan([]) } if (fase !== 'hitung' && fase !== 'main') { beku = null; suara.jeda(false) } tampil() }
   else if (m.t === 'keadaan') {
     jam.terima(m.w, sekarang()); S = m.S; hitung = m.hitung; beku = m.jeda ? beku ?? m.w : null
     for (const k of m.kejadian) if (k.jenis === 'abaLewat') awasMotor = sekarang() + 2.5
-    adegan.terima(S, m.kejadian, m.w); tampil()
+    adegan.terima(S, m.kejadian, m.w); tampil(); suara.jeda(!!m.jeda); bunyikan(m.kejadian)
     // untuk uji: yang digambar harus sama dengan potretnya
     if (UKUR) document.body.dataset.gambar = JSON.stringify({ gambar: adegan.jumlah(), potret: { tumpuk: S.tumpuk.filter(Boolean).length, item: S.item.length, bom: S.bom.length, robot: S.R.length }, beban: adegan.beban(), memori: adegan.memori() })
   } else if (m.t === 'tolak') tulis($('#syarat'), m.sebab)
+  else if (m.t === 'pindah') { koneksi.tutup(); pindahLayar('petasan', m.ke, new URLSearchParams(location.search).get('kode')) }
   else if (m.t === 'tutup' && m.sebab === 'tidakAda') location.replace(location.pathname)
 }
 function sambungan(teks) { $('#sambungan').hidden = !teks; tulis($('#sambungan'), teks) }
@@ -132,9 +145,9 @@ async function ruang() {
 }
 
 async function mulai() {
-  $('#ulang').hidden = true; $('#qr').hidden = $('#ajakan').hidden = $('#kode').hidden = true; status('Menyiapkan ruang...')
+  $('#ulang').hidden = true; $('#qr').hidden = $('#ajakan').hidden = $('#kode').hidden = true; status('Menyiapkan ruang...'); tirai('Menyiapkan ruang...')
   let kode, kunci
-  try { ({ kode, kunci } = await ruang()) } catch { status('Ruang belum bisa dibuat. Periksa sambungan, lalu coba lagi.'); $('#ulang').hidden = false; return }
+  try { ({ kode, kunci } = await ruang()) } catch { status('Ruang belum bisa dibuat. Periksa sambungan, lalu coba lagi.'); $('#ulang').hidden = false; tirai(); return }
   const tautan = `${location.origin}/perang-petasan/gabung/${kode}${UKUR ? '?ukur' : ''}`, q = qrcode(0, 'M'); q.addData(tautan); q.make()
   $('#qr').hidden = $('#ajakan').hidden = $('#kode').hidden = false
   $('#qr').innerHTML = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); $('#kode').textContent = kode; $('#qr').title = tautan
@@ -144,14 +157,20 @@ async function mulai() {
 }
 
 $('#ulang').onclick = mulai
+document.addEventListener('click', e => { if (e.target.closest('.tbl, .arena-daftar button, .alat button:not([data-suara])')) suara.bunyi('tombol') })
+// tanpa satu klik di layar ini, peramban tidak membunyikan apa pun (misalnya ronde dimulai dari HP)
+suara.saatBerubah(() => { $('#ketuk-suara').hidden = !suara.nyala || suara.aktif })
 $('#bot').onclick = () => koneksi.kirim({ t: 'bot', tambah: true })
 $('#mulai').onclick = () => koneksi.kirim({ t: 'mulai' })
 $('#lagi').onclick = () => koneksi.kirim({ t: 'lagi' })
 $('#jeda').onclick = () => koneksi.kirim({ t: 'jeda', nyala: beku === null })
 $('#lanjut').onclick = () => koneksi.kirim({ t: 'jeda', nyala: false })
-addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#dijeda').hidden) $('#lanjut').click() })
+addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#dijeda').hidden && !$('#tanya-pilih').open) $('#lanjut').click() })
 pasangLayarPenuh($('#penuh'))
+const keBeranda = () => location.assign('/')
+$('#pilih-game').onclick = () => { if (fase !== 'hitung' && fase !== 'main') return keBeranda(); $('#tanya-pilih').returnValue = ''; $('#tanya-pilih').showModal() }
+$('#tanya-pilih').addEventListener('close', () => { if ($('#tanya-pilih').returnValue === 'ya') keBeranda() })
 
-function putar() { adegan.gambar(beku ?? jam.kini(sekarang())); requestAnimationFrame(putar) }
+function putar(ts) { adegan.gambar(beku ?? jam.kini(ts / 1000), jam.tunda(ts / 1000)); requestAnimationFrame(putar) }
 addEventListener('resize', adegan.ukur)
 tetapMenyala(); adegan.ukur(); lobi(); requestAnimationFrame(putar); mulai()

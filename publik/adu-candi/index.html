@@ -12,6 +12,7 @@
 <body>
 <p id="putus" role="status" hidden>Sambungan terputus, menyambung lagi.</p>
 <main id="panggung">
+<button type="button" id="pilih-game">Pilih game</button>
 <button type="button" id="suara" data-suara aria-label="Suara"><span>Suara</span></button>
 
 <section class="layar" id="mulai" aria-labelledby="judul-mulai" hidden>
@@ -68,6 +69,7 @@
   <div class="kontrol"><p class="pesan" id="ket-hasil"></p><div class="baris"><button type="button" id="lagi" class="utama">Main lagi</button><button type="button" id="hasil-lobi">Ke ruang tunggu</button></div></div>
 </section>
 
+<dialog id="tanya-pilih" aria-labelledby="judul-pilih" aria-describedby="ket-pilih"><h2 id="judul-pilih">Kembali ke pilih game?</h2><p id="ket-pilih">Layar ini meninggalkan ruang. Permainan tetap berjalan di HP pemain.</p><form method="dialog" class="baris"><button value="tetap" autofocus>Lanjut di sini</button><button value="ya" class="utama">Pilih game</button></form></dialog>
 </main>
 <a id="ke-hp" href="/adu-candi/gabung">Ikut main dari HP ini</a>
 </body>

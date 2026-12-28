@@ -185,3 +185,4 @@ header .suara canvas{width:26px}
 @keyframes getar-jam{0%,100%{transform:none}25%{transform:translateX(-4px) rotate(-.6deg)}75%{transform:translateX(4px) rotate(.6deg)}}
 #main,#arwah{min-height:100dvh}#main .jam,#arwah .jam{margin-top:auto}
 @media (prefers-reduced-motion:reduce){.jam[data-tingkat]{animation:none}}
+.judul-ruang{display:flex;align-items:center;justify-content:space-between;gap:8px}

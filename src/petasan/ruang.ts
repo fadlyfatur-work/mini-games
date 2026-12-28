@@ -1,3 +1,4 @@
+import { pindahkan } from '../pindah.ts'
 import { DurableObject } from 'cloudflare:workers'
 // @ts-expect-error berkas peramban tanpa tipe
 import { syaratMulai } from '../../publik/perang-petasan/syarat.js'
@@ -22,7 +23,7 @@ const ARENA = ['gudang', 'horeg', 'cfd', 'jajanan']
 
 type Fase = 'lobi' | 'hitung' | 'main' | 'hasil'
 type Orang = { kunci: string; nama: string; robot: string | null; bot: boolean; siap: boolean; keluar?: boolean }
-type Data = { kode: string; kunciLayar: string; fase: Fase; orang: Orang[]; arena?: string }
+type Data = { kode: string; kunciLayar: string; fase: Fase; orang: Orang[]; arena?: string; ketuaPindah?: string; pindahKe?: string }
 type Lampiran = { jenis: 'layar' | 'hp'; kunci: string; sejak: number }
 type Masukan = { x: number; z: number; petasan?: { arah: number[] | null }; skill?: boolean; pisang?: boolean }
 type Kursi = { m: Masukan; aksi: Partial<Masukan>; no: number; lama: number; terima: number; dengar: number; waktu: number; ingatan: object }
@@ -64,6 +65,13 @@ export class RuangPetasan extends DurableObject<Env> {
     this.d = { kode, kunciLayar: crypto.randomUUID(), fase: 'lobi', orang: [] }; await this.simpan(); return this.d.kunciLayar
   }
   async ada() { return this.d !== null }
+  /** Disiapkan untuk pindahan dari game lain: kode dan kunci layar sama, lobi kosong. false: kode dipakai ruang orang lain. */
+  async siapkan(kode: string, kunciLayar: string, ketua: string) {
+    if (this.d && this.d.kunciLayar !== kunciLayar && this.ctx.getWebSockets().length) return false
+    if (this.jam) clearInterval(this.jam)
+    this.jam = null; this.S = null; this.K = []; this.kejadian = []; this.jedaSejak = 0; this.adaTerakhir = ''
+    this.d = { kode, kunciLayar, fase: 'lobi', orang: [], ketuaPindah: ketua }; await this.simpan(); return true
+  }
   async fetch(req: Request) {
     if (req.headers.get('upgrade') !== 'websocket') return new Response('Perlu WebSocket', { status: 426 })
     const q = new URL(req.url).searchParams, jenis = q.get('jenis') === 'layar' ? 'layar' : 'hp', kunci = (q.get('kunci') ?? '').slice(0, 64), [klien, ws] = Object.values(new WebSocketPair())
@@ -76,7 +84,7 @@ export class RuangPetasan extends DurableObject<Env> {
       const i = this.kursi(kunci); if (i >= 0) Object.assign(this.K[i], { m: diam(), aksi: {}, no: 0, lama: 0, dengar: Date.now() })
       this.jalankan()
     }
-    this.kabari(); if (this.S) this.kirim(ws, this.keadaan([])); return jawab()
+    this.kabari(); if (this.S) this.kirim(ws, this.keadaan([])); if (this.d.pindahKe) this.kirim(ws, { t: 'pindah', ke: this.d.pindahKe }); return jawab()
   }
 
   // ---------- koneksi ----------
@@ -191,6 +199,10 @@ export class RuangPetasan extends DurableObject<Env> {
         d.orang.push({ kunci: '', nama: `Bot ${n}`, robot: this.robotBebas(), bot: true, siap: true }); this.K.push(kursiBaru())
       } else if (typeof m.hapus === 'number' && d.orang[m.hapus]?.bot) { d.orang.splice(m.hapus, 1); this.K.splice(m.hapus, 1) }
       else return false
+    } else if (m.t === 'game' && d.fase === 'lobi') {
+      const tujuan = await pindahkan(this.env, 'petasan', m.id, d.kode, d.kunciLayar, d.orang[this.ketua()]?.nama ?? '')
+      if (!tujuan) return false
+      d.pindahKe = tujuan; await this.simpan(); for (const w of this.ctx.getWebSockets()) this.kirim(w, { t: 'pindah', ke: tujuan }); return true
     } else if (m.t === 'arena' && d.fase === 'lobi' && ARENA.includes(m.id as string)) {
       d.arena = m.id as string
     } else if (m.t === 'mulai' && d.fase === 'lobi') {
@@ -224,7 +236,9 @@ export class RuangPetasan extends DurableObject<Env> {
         if (!santai) return this.tolak(ws, 'Ronde sedang berjalan. Tunggu sampai selesai.')
         if (!nama) return this.tolak(ws, 'Isi namamu dulu.')
         if (d.orang.length >= MAKS) return this.tolak(ws, 'Ruang sudah penuh.')
-        d.orang.push({ kunci, nama, robot: null, bot: false, siap: false }); this.K.push(kursiBaru())
+        const orang = { kunci, nama, robot: null, bot: false, siap: false }
+        // ketua dari game sebelumnya didudukkan paling depan, jadi tetap ketua walau bergabung belakangan
+        if (nama === d.ketuaPindah) { d.orang.unshift(orang); this.K.unshift(kursiBaru()); delete d.ketuaPindah } else { d.orang.push(orang); this.K.push(kursiBaru()) }
       }
       await this.simpan(); this.kabari(); if (this.S) this.kirim(ws, this.keadaan([]))
       return
@@ -244,7 +258,7 @@ export class RuangPetasan extends DurableObject<Env> {
       if (d.orang.some(x => x !== o && x.robot === m.robot)) return this.tolak(ws, 'Robot itu sudah dipakai.')
       o.robot = m.robot as string; await this.simpan(); this.kabari()
     } else if (m.t === 'siap' && santai) { o.siap = true; await this.simpan(); this.kabari() }
-    else if ((m.t === 'bot' || m.t === 'arena' || m.t === 'mulai' || m.t === 'lagi') && i === this.ketua()) await this.perintah(ws, m)
+    else if ((m.t === 'bot' || m.t === 'arena' || m.t === 'mulai' || m.t === 'lagi' || m.t === 'game') && i === this.ketua()) await this.perintah(ws, m)
     else if (m.t === 'keluar') {
       // di tengah ronde dan di layar hasil kursinya tetap, supaya nomor robot tidak bergeser
       if (d.fase === 'lobi') { d.orang.splice(i, 1); this.K.splice(i, 1) } else o.keluar = true

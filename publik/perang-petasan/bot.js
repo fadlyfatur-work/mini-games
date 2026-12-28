@@ -1,5 +1,6 @@
 // Cara bot memilih masukan. Hanya melihat potret (sama dengan yang dilihat HP), jadi tidak tahu isi tumpukan.
-// Sengaja tidak sempurna: petasan orang lain disadari terlambat, dan kadang menaruh petasan tanpa memeriksa jalan kabur.
+// Sengaja tidak sempurna: lebih pelan dari pemain, petasan orang lain disadari terlambat, sesekali bengong,
+// dan sering menaruh petasan tanpa memeriksa jalan kabur.
 // Urutan pikirannya: selamatkan diri, ambil item, serang lawan atau bongkar tumpukan, lalu dekati lawan.
 import { bahayaSempit, tertutup } from './akhir.js'
 import { pengacak } from './acak.js'
@@ -7,7 +8,9 @@ import { ledakan, LEBAR, pagar, rantai, SUMBU, TINGGI } from './aturan.js'
 import { laju, padat } from './ronde.js'
 import { arah4, petakGelombang } from './skill.js'
 
-const REAKSI = [0.35, 1.1], NEKAT = 0.2   // detik sebelum petasan lawan disadari; peluang tidak memeriksa jalan kabur
+const REAKSI = [0.8, 1.8], NEKAT = 0.4   // detik sebelum petasan lawan disadari; peluang tidak memeriksa jalan kabur
+const KECEPATAN = 0.8                     // bagian dari laju pemain
+const BENGONG = 0.25, SELANG_BENGONG = 1.5, LAMA_BENGONG = [0.4, 1]   // peluang per selang; detik
 const EMPAT = [[1, 0], [0, 1], [-1, 0], [0, -1]]
 const kunci = (x, z) => z * LEBAR + x
 const diam = () => ({ x: 0, z: 0 })
@@ -52,11 +55,12 @@ function menuju(P, i, [kx, kz]) {
   if (kz !== sz) return Math.abs(lx) > 0.12 ? { x: ke(lx), z: 0 } : { x: 0, z: ke(kz + 0.5 - R.z) }
   return Math.abs(lx) > Math.abs(lz) ? { x: ke(lx), z: 0 } : { x: 0, z: ke(lz) }
 }
+const pelan = m => ({ x: m.x * KECEPATAN, z: m.z * KECEPATAN })
 
 /** Adakah tempat aman yang sempat dicapai bila petasan ditaruh di (kx, kz)? */
 function bisaKabur(P, i, bahaya, kx, kz) {
   const api = new Set(ledakan(kx, kz, P.R[i].jangkauan, isiArena(P), P.arena).petak.map(p => kunci(p.kx, p.kz)))
-  const sempat = (SUMBU - 0.8) * (laju(P, i) || 1)
+  const sempat = (SUMBU - 0.8) * (laju(P, i) || 1) * KECEPATAN
   const bayangan = { ...P, R: P.R.map((R, j) => (j === i ? { ...R, x: kx + 0.5, z: kz + 0.5 } : R)) }
   return !!cari(bayangan, i, (x, z) => !api.has(kunci(x, z)) && !bahaya.has(kunci(x, z)), (x, z) => !bahaya.has(kunci(x, z)), sempat)
 }
@@ -118,14 +122,19 @@ export function pikir(P, i, ingatan) {
       let lama = bahaya.get(di)
       cari(P, i, (x, z, _, ke) => { const u = bahaya.get(kunci(x, z)); if (u > lama) { lama = u; t = { ke } } return false })
     }
-    return hasil(t ? menuju(P, i, t.ke) : diam())
+    return hasil(t ? pelan(menuju(P, i, t.ke)) : diam())
   }
   if (R.pulih > 0) return diam()
+  if (P.t >= (ingatan.cek ??= P.t + SELANG_BENGONG)) {
+    ingatan.cek = P.t + SELANG_BENGONG
+    if (ingatan.acak() < BENGONG) ingatan.bengong = P.t + LAMA_BENGONG[0] + ingatan.acak() * (LAMA_BENGONG[1] - LAMA_BENGONG[0])
+  }
+  if (P.t < ingatan.bengong) return diam()
   const skill = hasil(diam())
   if (skill.skill && R.robot === 'pendaki') return skill
 
   const item = P.item.length ? cari(P, i, (x, z) => P.item.some(([a, b]) => a === x && b === z), aman) : null
-  if (item) return hasil(menuju(P, i, item.ke))
+  if (item) return hasil(pelan(menuju(P, i, item.ke)))
 
   const punya = P.bom.filter(b => b.pemilik === i).length
   if (punya < R.bawa && R.kunci <= 0) {
@@ -140,10 +149,10 @@ export function pikir(P, i, ingatan) {
     const berani = (x, z) => ingatan.nekat || bisaKabur(P, i, bahaya, x, z)
     if (nilaiTaruh(P, i, sx, sz, lawan) && berani(sx, sz)) { ingatan.nekat = undefined; return hasil({ ...diam(), petasan: { arah: null } }) }
     const sasaran = cari(P, i, (x, z) => nilaiTaruh(P, i, x, z, lawan) > 0 && berani(x, z), aman)
-    if (sasaran) return hasil(menuju(P, i, sasaran.ke))
+    if (sasaran) return hasil(pelan(menuju(P, i, sasaran.ke)))
   }
   // tidak ada yang bisa diserang: dekati lawan lewat kotak aman
   let dekat = null, nilai = Infinity
   cari(P, i, (x, z, _, ke) => { for (const L of lawan) { const d = Math.abs(x - Math.floor(L.x)) + Math.abs(z - Math.floor(L.z)); if (d < nilai) { nilai = d; dekat = ke } } return false }, aman)
-  return hasil(dekat ? menuju(P, i, dekat) : diam())
+  return hasil(dekat ? pelan(menuju(P, i, dekat)) : diam())
 }
