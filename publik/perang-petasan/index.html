@@ -24,6 +24,7 @@
       <p id="ajakan">Pindai dengan kamera HP, atau ketik kode</p>
       <p id="kode" class="kode"></p>
       <p id="status" role="status">Menyiapkan ruang...</p>
+      <p id="ketuk-suara">Klik layar ini sekali supaya suara TV menyala.</p>
       <button id="ulang" class="tbl" type="button" hidden>Coba lagi</button>
     </div>
     <div class="lobi-kanan plat">
@@ -48,6 +49,7 @@
   <div id="dijeda" class="tirai" hidden><div class="plat" role="dialog" aria-labelledby="dijeda-judul"><h2 id="dijeda-judul">Dijeda</h2><button id="lanjut" class="tbl" type="button">Lanjutkan</button></div></div>
   <div class="alat">
     <button id="jeda" class="plat" type="button" aria-label="Jeda" hidden><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14"/></svg></button>
+    <button class="plat" type="button" data-suara aria-label="Suara"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="nyala" d="M17 8.5a5 5 0 0 1 0 7"/><path class="mati" d="M16.500 9.500l5 5M21.500 9.500l-5 5"/></svg></button>
     <button id="penuh" class="plat" type="button" aria-label="Layar penuh"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
   </div>
   <p id="sambungan" class="sambungan plat" role="alert" hidden></p>

@@ -2,7 +2,9 @@
 import { kunciUntuk, sambung, simpanan, tetapMenyala } from '/sambungan.js'
 import { pasangLayarPenuh } from './alat.js'
 import { arahLempar, keHalaman, pasangAnalog } from './analog.js'
+import { buatSimak } from './simak.js'
 import { buatJam, buatPrediksi } from './sinkron.js'
+import { suara } from './suara.js'
 import { syaratMulai } from './syarat.js'
 
 const JEDA_KIRIM = 50, JEDA_ULANG = 500, DT_MAKS = 0.25   // ms, ms, detik (sama dengan server)
@@ -24,6 +26,17 @@ let ping = null, koreksi = [], gambarKe = 0, awalFps = 0, fps = 0
 
 const status = teks => { $('#status').textContent = teks }
 const tulis = (el, teks) => { if (el.textContent !== teks) el.textContent = teks }
+
+// ---------- suara ----------
+const JEDA_LANGKAH = 0.26   // detik antar bunyi langkah selama analog didorong
+let simak = null, simakAku = -1, langkahTerakhir = 0
+function bunyikan(kejadian) {
+  if (aku < 0) return
+  if (simakAku !== aku) { simak = buatSimak({ aku }); simakAku = aku }
+  for (const b of simak({ fase, S, kejadian }).bunyi) suara.bunyi(b.id)
+  if (kejadian.some(k => k.jenis === 'kena' && k.i === aku)) navigator.vibrate?.(200)
+}
+document.addEventListener('click', e => { if (e.target.closest('.tbl, .alat button:not([data-suara])')) suara.bunyi('tombol') })
 
 // ---------- masukan ----------
 /** Kirim bila arah berubah (paling sering 20 kali sedetik), dan ulangi selama masih ditekan. */
@@ -92,6 +105,7 @@ function putar() {
   const kini = sekarang(), dt = Math.min(DT_MAKS, kini - lalu); lalu = kini
   if (layar === 'main' || layar === 'hasil') {
     kirim()
+    if (layar === 'main' && fase === 'main' && !jeda && (mau.x || mau.z) && S?.R[aku]?.hidup && kini - langkahTerakhir >= JEDA_LANGKAH) { langkahTerakhir = kini; suara.bunyi('langkah') }
     if (P) adegan.robot(aku, fase === 'main' ? P.maju(dt) : P.robot())
     adegan.kameraIkut(aku); adegan.gambar(beku ?? jam.kini(kini))
     const { x, z } = adegan.terintip(), geser = `${Math.round(x * 100) / 100},${Math.round(z * 100) / 100}`
@@ -133,7 +147,7 @@ function buatDaftar() {
     const img = document.createElement('img'); img.className = 'wajah'; img.src = D.wajah[id]; img.alt = ''; img.width = 220; img.height = 250
     const teks = document.createElement('span'), nama = document.createElement('span'), ket = document.createElement('small')
     nama.textContent = D.ROBOT.find(r => r.id === id).nama; teks.append(nama, ket); b.append(img, teks)
-    b.onclick = () => koneksi.kirim({ t: 'pilih', robot: id })
+    b.onclick = () => { suara.bunyi('pilih'); koneksi.kirim({ t: 'pilih', robot: id }) }
     return b
   }))
 }
@@ -229,7 +243,7 @@ function pesan(m) {
     if (fase !== dulu && fase !== 'hasil') mauPilih = false
     if (fase !== dulu && fase === 'hitung') { P = null; koreksi = [] }
     if (fase === 'lobi') { S = null; P = null; terakhir = null }
-    if (fase !== 'hitung' && fase !== 'main') { jeda = false; beku = null }
+    if (fase !== 'hitung' && fase !== 'main') { jeda = false; beku = null; suara.jeda(false) }
     if (aku >= 0) { status(''); muat() } else status('')
     tampil()
   } else if (m.t === 'keadaan') {
@@ -238,6 +252,7 @@ function pesan(m) {
     beku = jeda ? beku ?? m.w : null
     for (const k of m.kejadian) if (k.jenis === 'abaLewat') awasMotor = sekarang() + 2.5
     adegan?.terima(S, m.kejadian, m.w)
+    suara.jeda(jeda); bunyikan(m.kejadian)
     const R = S.R[aku]
     if (R && D) {
       const [n, lama] = m.no[aku]

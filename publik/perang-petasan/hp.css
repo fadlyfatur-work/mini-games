@@ -83,3 +83,4 @@ body.hp { --atas: env(safe-area-inset-top); --kanan: env(safe-area-inset-right);
 }
 @media (orientation: portrait) and (max-width: 600px) { .robot-daftar { grid-template-columns: 1fr } }
 @media (prefers-reduced-motion: reduce) { button:not(:disabled):active { translate: none } }
+[data-suara] .mati, [data-suara].bisu .nyala { display: none } [data-suara].bisu .mati { display: inline }

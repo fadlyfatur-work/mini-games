@@ -51,3 +51,5 @@ button:not(:disabled):hover { filter: brightness(1.06) } button:not(:disabled):a
 .tirai .plat { display: grid; gap: 32px; justify-items: center; padding: 48px 96px 56px } .tirai h2 { font-size: 80px }
 .sambungan { position: absolute; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 2; font-size: 30px; padding: 14px 30px 20px; white-space: nowrap; background: var(--emas) }
 @media (prefers-reduced-motion: reduce) { button:not(:disabled):active { translate: none } }
+[data-suara] .mati, [data-suara].bisu .nyala { display: none } [data-suara].bisu .mati { display: inline }
+#ketuk-suara { font-size: 24px; color: var(--serang-tua) }

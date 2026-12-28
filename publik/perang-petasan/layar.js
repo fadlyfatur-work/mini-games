@@ -10,6 +10,8 @@ import { ROBOT } from './robot.js'
 import { syaratMulai } from './syarat.js'
 import { buatJam } from './sinkron.js'
 import { pasangLayarPenuh } from './alat.js'
+import { buatSimak, robotBaru } from './simak.js'
+import { suara } from './suara.js'
 
 const MAKS = 5
 const $ = s => document.querySelector(s)
@@ -109,12 +111,19 @@ function tampil() {
   else if (S) papan()
 }
 
+const simak = buatSimak()
+function bunyikan(kejadian) {
+  const { bunyi, henti, musik } = simak({ fase, S, kejadian })
+  henti.forEach(suara.henti); suara.musik(musik)
+  for (const b of bunyi) suara.bunyi(b.id, b.kunci)
+}
+
 function pesan(m) {
-  if (m.t === 'ruang') { orang = m.orang; fase = m.fase; arena = m.arena; ketua = m.ketua; if (fase === 'lobi') adegan.arena(arena); if (fase === 'lobi') { S = null; kunciPapan = '' } if (fase !== 'hitung' && fase !== 'main') beku = null; tampil() }
+  if (m.t === 'ruang') { const tema = m.fase === 'lobi' && robotBaru(orang, m.orang); if (tema) suara.bunyi(`${tema}-tema`); orang = m.orang; fase = m.fase; arena = m.arena; ketua = m.ketua; if (fase === 'lobi') adegan.arena(arena); if (fase === 'lobi') { S = null; kunciPapan = ''; bunyikan([]) } if (fase !== 'hitung' && fase !== 'main') { beku = null; suara.jeda(false) } tampil() }
   else if (m.t === 'keadaan') {
     jam.terima(m.w, sekarang()); S = m.S; hitung = m.hitung; beku = m.jeda ? beku ?? m.w : null
     for (const k of m.kejadian) if (k.jenis === 'abaLewat') awasMotor = sekarang() + 2.5
-    adegan.terima(S, m.kejadian, m.w); tampil()
+    adegan.terima(S, m.kejadian, m.w); tampil(); suara.jeda(!!m.jeda); bunyikan(m.kejadian)
     // untuk uji: yang digambar harus sama dengan potretnya
     if (UKUR) document.body.dataset.gambar = JSON.stringify({ gambar: adegan.jumlah(), potret: { tumpuk: S.tumpuk.filter(Boolean).length, item: S.item.length, bom: S.bom.length, robot: S.R.length }, beban: adegan.beban(), memori: adegan.memori() })
   } else if (m.t === 'tolak') tulis($('#syarat'), m.sebab)
@@ -144,6 +153,9 @@ async function mulai() {
 }
 
 $('#ulang').onclick = mulai
+document.addEventListener('click', e => { if (e.target.closest('.tbl, .arena-daftar button, .alat button:not([data-suara])')) suara.bunyi('tombol') })
+// tanpa satu klik di layar ini, peramban tidak membunyikan apa pun (misalnya ronde dimulai dari HP)
+suara.saatBerubah(() => { $('#ketuk-suara').hidden = !suara.nyala || suara.aktif })
 $('#bot').onclick = () => koneksi.kirim({ t: 'bot', tambah: true })
 $('#mulai').onclick = () => koneksi.kirim({ t: 'mulai' })
 $('#lagi').onclick = () => koneksi.kirim({ t: 'lagi' })
