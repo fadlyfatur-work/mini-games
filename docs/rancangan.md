@@ -46,7 +46,7 @@ Isi kartu hanya dikirim ke HP pemiliknya. Layar utama dan HP lain hanya menerima
 - Pemain yang terputus lebih dari 5 detik, atau memilih keluar, dimainkan otomatis oleh sistem sampai ia kembali. Di Tampilan Bersih namanya diberi ikon putus yang berkedip, dan bot diberi ikon robot. Peran ketua pindah sementara ke pemain lain.
 - Sesi disimpan di HP. Saat kembali, HP meminta babak yang terlewat (`sinkron`), server mengirim ringkasannya (`susul`), lalu permainan dilanjutkan dari keadaan terbaru.
 - HP mengirim `ping` setiap 3 detik dan menampilkan sinyal serta waktunya. Server menjawab otomatis tanpa membangunkan ruang.
-- Ruang yang tidak dipakai 6 jam dihapus.
+- Ruang yang tidak dipakai 1 jam dihapus.
 
 ## HP mengikuti layar
 

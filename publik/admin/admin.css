@@ -1,0 +1,75 @@
+/* Mengikuti beranda "Saluran TV": gelap, putih, Lexend, nomor saluran. Warna hanya untuk data dan keadaan. */
+:root {
+  color-scheme: dark; --latar: #101216; --panel: #1a1e26; --garis: #333a47; --teks: #f4f5f7; --redup: #b3bac6;
+  --ular: #338ced; --candi: #e76624; --petasan: #00a888;   /* satu warna tetap untuk tiap game */
+  --alas: #24384f; --awas: #fab219; --gawat: #ff7b72; --baik: #4cc38a;
+}
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+body { margin: 0; min-height: 100dvh; background: var(--latar); color: var(--teks); font: 400 16px/1.5 Lexend, system-ui, sans-serif }
+h1, h2, h3, p, dl, dd, ul { margin: 0; padding: 0 }
+h1 { font-size: 18px; font-weight: 700 } h2 { font-size: 22px; line-height: 1.3; font-weight: 700; text-wrap: balance } h3 { font-size: 16px; font-weight: 700 }
+button, select, input { font: inherit; color: inherit }
+button, .tonton { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 16px; border: 1px solid #6b7485; border-radius: 8px; background: none; color: var(--teks); cursor: pointer; text-decoration: none; white-space: nowrap }
+button:hover, .tonton:hover { background: #ffffff1a } button:active, .tonton:active { background: #ffffff33 } button:disabled { cursor: not-allowed; opacity: .6 }
+.utama { background: #fff; border-color: #fff; color: #101216; font-weight: 700 } .utama:hover { background: #d9dde4 } .utama:active { background: #bcc3ce }
+:focus-visible { outline: 3px solid #fff; outline-offset: 3px }
+a { color: inherit; text-underline-offset: 4px } a:hover { text-decoration-thickness: 2px }
+.redup { color: var(--redup) } .salah { color: var(--gawat); font-weight: 500 }
+code { padding: 1px 6px; border-radius: 5px; background: #ffffff14; font-size: .92em; overflow-wrap: anywhere }
+
+#masuk { display: grid; align-content: center; gap: 20px; width: min(380px, 100% - 32px); min-height: 100dvh; margin: 0 auto }
+#masuk h1 { font-size: 28px; line-height: 1.2 }
+#masuk form { display: grid; gap: 8px } #masuk .utama { margin-top: 8px }
+#masuk input, select { min-height: 48px; padding: 0 12px; border: 1px solid #6b7485; border-radius: 8px; background: var(--panel) } #masuk input { width: 100% } select { min-height: 44px; cursor: pointer }
+
+#isi > * { width: min(1080px, 100% - 32px); margin-inline: auto }
+header { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 8px 16px; padding: 14px 0 0 }
+nav { grid-column: 1 / -1; display: flex; border-bottom: 1px solid var(--garis) }
+nav a { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 16px 0 0; margin-right: 20px; color: var(--redup); text-decoration: none; border-bottom: 3px solid transparent }
+nav a i { min-width: 24px; border-radius: 6px; background: #ffffff1a; font-style: normal; font-size: 14px; line-height: 24px; text-align: center }
+nav a:hover { color: var(--teks) } nav a[aria-current] { color: var(--teks); font-weight: 700; border-color: #fff } nav a[aria-current] i { background: #fff; color: #101216 }
+#putus { padding-top: 14px }
+main section { padding: 32px 0 64px }
+h2 + p { margin-top: 6px }
+section > p + h2, section > div + h2 { margin-top: 44px }
+
+.utama-angka { max-width: 20ch; font-size: clamp(32px, 6vw, 56px); line-height: 1.1; margin-bottom: 14px }
+#ruang { margin-top: 36px; display: grid; gap: 28px }
+#ruang ul { list-style: none; margin-top: 8px; border-top: 1px solid var(--garis) }
+#ruang li { display: grid; grid-template-columns: 190px 1fr auto; gap: 6px 24px; align-items: center; padding: 14px 0; border-bottom: 1px solid var(--garis) }
+.game b { display: block } .kode { letter-spacing: .08em; font-weight: 700 }
+.pemain { display: flex; flex-wrap: wrap; gap: 2px 14px } .pemain .pergi { color: var(--redup); text-decoration: line-through } .pemain .bot { color: var(--redup) }
+.keadaan { font-size: 14px; color: var(--redup) }
+summary { min-height: 44px; display: flex; align-items: center; gap: 8px; cursor: pointer } summary::before { content: "+"; width: 1ch; font-weight: 700 } details[open] > summary::before { content: "-" } summary:hover { text-decoration: underline; text-underline-offset: 4px }
+
+#batas { margin-top: 24px; display: grid; gap: 20px }
+.meter { display: grid; grid-template-columns: 250px 1fr 220px; gap: 4px 24px; align-items: center }
+.meter small { display: block; color: var(--redup); font-size: 14px; line-height: 1.4 }
+.rel { height: 12px; border-radius: 6px; background: var(--alas); overflow: hidden } .rel i { display: block; height: 100%; min-width: 2px; border-radius: 0 4px 4px 0; background: var(--ular) }
+.meter .awas i { background: var(--awas) } .meter .gawat i { background: var(--gawat) } .meter .tanda { font-weight: 700 }
+#kinerja { margin: 16px 0 24px; display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 18px 24px }
+#kinerja dt { color: var(--redup); font-size: 14px } #kinerja dd { font-size: 20px; font-weight: 700 } #kinerja dd small { display: block; font-size: 14px; font-weight: 400; color: var(--redup) }
+
+.kepala { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; margin-bottom: 8px }
+.saring { display: flex; align-items: center; gap: 10px } .pilihan { display: flex } .pilihan button { border-radius: 0; margin-left: -1px } .pilihan :first-child { border-radius: 8px 0 0 8px } .pilihan :last-child { border-radius: 0 8px 8px 0 } .pilihan [aria-pressed="true"] { background: #fff; color: #101216; font-weight: 700 }
+.gulir { overflow-x: auto; margin: 16px 0 } table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums } th, td { padding: 11px 20px 11px 0; border-bottom: 1px solid var(--garis); text-align: left; vertical-align: top } th { color: var(--redup); font-weight: 500; font-size: 14px; white-space: nowrap } td.angka, th.angka { text-align: right } td .juara { font-weight: 700 } td small { display: block; color: var(--redup); font-size: 14px }
+
+.pokok { max-width: 44ch; text-wrap: balance; margin: 24px 0 12px; font-size: clamp(20px, 3vw, 26px); line-height: 1.4 } .pokok b { font-weight: 700 }
+figure { margin: 40px 0 0 } figcaption { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 24px; margin-bottom: 14px }
+.legenda { display: flex; flex-wrap: wrap; gap: 4px 18px; color: var(--redup); font-size: 14px } .legenda i { display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 3px }
+.plot { display: grid; grid-template-columns: auto 1fr; gap: 0 10px } .sumbu { position: relative; min-width: 3ch; height: 190px; color: var(--redup); font-size: 13px; font-variant-numeric: tabular-nums } .sumbu span { position: absolute; right: 0; transform: translateY(50%) }
+.batang { position: relative; display: flex; align-items: flex-end; height: 190px; border-bottom: 1px solid #6b7485 } .batang hr { position: absolute; left: 0; right: 0; margin: 0; border: 0; border-top: 1px solid var(--garis) }
+.slot { position: relative; flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column-reverse; align-items: center; gap: 2px } .slot:hover { background: #ffffff14 } .slot i { flex: none; width: min(24px, 72%) } .slot i:last-child { border-radius: 4px 4px 0 0 }
+.bawah { grid-column: 2; display: flex; justify-content: space-between; margin-top: 6px; color: var(--redup); font-size: 13px }
+.dua { display: grid; grid-template-columns: 1fr 1fr; gap: 0 48px }
+#petunjuk { position: fixed; z-index: 9; max-width: 240px; padding: 9px 12px; border-radius: 8px; border: 1px solid #6b7485; background: #232935; font-size: 14px; pointer-events: none } #petunjuk b { display: block }
+
+@media (max-width: 720px) {
+  nav { justify-content: space-between } nav a { flex: 1; justify-content: center; padding: 0; margin: 0; font-size: 15px } nav a i { display: none }
+  main section { padding-top: 24px }
+  #ruang li { grid-template-columns: 1fr auto } #ruang .tengah { grid-column: 1 / -1; grid-row: 2 }
+  .meter { grid-template-columns: 1fr } .dua { grid-template-columns: 1fr }
+  .gulir { margin-inline: -16px; padding-inline: 16px }
+  #riwayat-isi table, #riwayat-isi tbody, #riwayat-isi tr, #riwayat-isi td { display: block } #riwayat-isi thead { display: none } #riwayat-isi tr { padding: 14px 0; border-bottom: 1px solid var(--garis) } #riwayat-isi td { border: 0; padding: 0 }
+}

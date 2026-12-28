@@ -1,6 +1,6 @@
 // Layar TV: membuat ruang, lobi (pemain dan bot), papan nama selama ronde, dan hasil.
 import qrcode from '/vendor/qrcode.js'
-import { sambung, simpanan, tetapMenyala, pindahLayar } from '/sambungan.js'
+import { MENONTON, sambung, simpanan, tetapMenyala, pindahLayar } from '/sambungan.js'
 import { bahayaSempit } from './akhir.js'
 import { ARENA } from './arena.js'
 import { LEBAR, pagar, TINGGI } from './aturan.js'
@@ -139,6 +139,7 @@ function sambungan(teks) { $('#sambungan').hidden = !teks; tulis($('#sambungan')
 async function ruang() {
   let kode = new URLSearchParams(location.search).get('kode')?.toUpperCase()
   if (kode && /^[A-Z]{4}$/.test(kode) && (await (await fetch(`/api/petasan/${kode}`)).json()).ada) return { kode, kunci: simpanan.ambil(`petasan:${kode}`) ?? '' }
+  if (MENONTON) { location.replace('/admin/'); return new Promise(() => {}) }   // ruang yang ditonton sudah tidak ada
   const res = await fetch('/api/petasan', { method: 'POST' }); if (!res.ok) throw new Error('gagal')
   const baru = await res.json(); simpanan.taruh(`petasan:${baru.kode}`, baru.kunci); history.replaceState(null, '', `?kode=${baru.kode}${UKUR ? '&ukur' : ''}`)
   return baru
