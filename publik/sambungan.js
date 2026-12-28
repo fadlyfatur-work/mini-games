@@ -34,3 +34,15 @@ export async function salinTautan(jenis, kode) {
   if (!ok) kabar(`Tidak bisa menyalin otomatis. Salin sendiri: ${url}`, 15000)
   else kabar(`${TAUTAN[jenis]} disalin.${LOKAL ? ' Alamat localhost hanya bisa dibuka di komputer ini.' : ''}`, LOKAL ? 7000 : 3500)
 }
+
+// ---------- ganti game dengan kode yang sama ----------
+export const GAME_PINDAH = {
+  ular: { nama: 'Ular Tangga Nusantara', hp: k => `/gabung/${k}`, layar: k => `/layar/${k}`, kunci: 'layar:' },
+  candi: { nama: 'Adu Candi', hp: k => `/adu-candi/gabung/${k}`, layar: k => `/adu-candi/layar/${k}`, kunci: 'candi-layar:' },
+  petasan: { nama: 'Perang Petasan', hp: k => `/perang-petasan/gabung/${k}`, layar: k => `/perang-petasan/?kode=${k}`, kunci: 'petasan:' },
+}
+/** Layar ikut pindah. Kuncinya sama di game tujuan, jadi tetap menjadi tuan rumah. */
+export function pindahLayar(dari, ke, kode) { const k = simpanan.ambil(GAME_PINDAH[dari].kunci + kode); if (k) simpanan.taruh(GAME_PINDAH[ke].kunci + kode, k); location.assign(GAME_PINDAH[ke].layar(kode)) }
+/** HP ikut pindah; yang sudah duduk bergabung lagi sendiri dengan nama yang sama. */
+export function pindahHp(ke, kode, nama) { try { if (nama) sessionStorage.setItem('pindah', JSON.stringify({ kode, nama })) } catch { /* tanpa penyimpanan: nama diisi lagi */ } location.assign(GAME_PINDAH[ke].hp(kode)) }
+export function namaPindahan(kode) { try { const p = JSON.parse(sessionStorage.getItem('pindah')); if (p?.kode !== kode) return ''; sessionStorage.removeItem('pindah'); return p.nama } catch { return '' } }

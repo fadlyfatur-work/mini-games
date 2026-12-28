@@ -4,7 +4,7 @@ import { batasBalok } from './papan.js'
 import { NYAWA, NYAWA_MAKS } from './meja.js'
 import { suara } from './suara.js'
 import { hentikan, putar, KARTU_ADEGAN, SKILL_ADEGAN } from './adegan.js'
-import { sambung, simpanan, kunciUntuk, tetapMenyala } from '/sambungan.js'
+import { sambung, simpanan, kunciUntuk, tetapMenyala, pindahLayar } from '/sambungan.js'
 import { CHAT, EMOT, NAMA_KARTU, TOKOH, deretCandi, gambarArwah, gambarCandi, gambarIkon, gambarPapan, gambarTokoh } from './gambar.js'
 
 const $ = s => document.querySelector(s)
@@ -233,6 +233,7 @@ function tampil() {
   layar('arena'); tampilKendali(); tampilArena()
 }
 function pesan(m) {
+  if (m.t === 'pindah') { kon.tutup(); return pindahLayar('candi', m.ke, kode) }
   if (m.t === 'tutup') { kon.tutup(); kon = R = S = null; history.replaceState(null, '', '/adu-candi/'); $('#ket-mulai').textContent = 'Ruang tidak ditemukan. Buat ruang baru.'; return tampil() }
   if (m.t === 'ruang') {
     if (R?.status === 'main' && m.status === 'selesai') suara.bunyi('menang')
@@ -285,6 +286,9 @@ $('#pemenang').onclick = () => kon.kirim({ t: 'pemenang' })
 $('#akhiri').onclick = () => $('#tanya-akhiri').showModal()
 $('#batal-akhiri').onclick = () => $('#tanya-akhiri').close()
 $('#ya-akhiri').onclick = () => { $('#tanya-akhiri').close(); kon.kirim({ t: 'akhiri' }) }
+const keBeranda = () => location.assign('/')
+$('#pilih-game').onclick = () => { if (R?.status !== 'main') return keBeranda(); $('#tanya-pilih').returnValue = ''; $('#tanya-pilih').showModal() }
+$('#tanya-pilih').addEventListener('close', () => { if ($('#tanya-pilih').returnValue === 'ya') keBeranda() })
 
 $('#tambah').prepend(gambarIkon('robot'))
 $('#barisan').append(...TOKOH.map(t => muka(t, '')))

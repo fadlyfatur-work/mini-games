@@ -7,6 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=VT323&family=Press+Start+2P&display=swap">
 <link rel="stylesheet" href="/adu-candi/hp.css">
+<link rel="stylesheet" href="/ganti-game.css">
 <script type="module" src="/adu-candi/hp.js"></script>
 </head>
 <body>
@@ -20,10 +21,11 @@
     <button id="masuk" class="utama">Masuk ruang</button>
   </form>
   <p id="ket-gabung" role="status"></p>
+  <p>Pindai kode QR di layar dengan kamera HP, atau ketik kodenya.</p>
 </main>
 
 <main id="tunggu" class="layar" hidden>
-  <h1 id="judul-tunggu"></h1>
+  <div class="judul-ruang"><h1 id="judul-tunggu"></h1><button id="ganti" type="button" data-ganti-game aria-label="Ganti game" hidden></button></div>
   <ul id="daftar-orang" class="daftar"></ul>
   <div id="atur"></div>
   <p id="ket-tunggu" role="status"></p>

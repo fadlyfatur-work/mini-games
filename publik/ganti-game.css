@@ -1,0 +1,9 @@
+/* Tombol ikon ganti game dan daftar pilihannya, dipakai lobi HP ketiga game. */
+[data-ganti-game] { flex: none; width: 48px; height: 48px; padding: 0; display: inline-grid; place-items: center; cursor: pointer; touch-action: manipulation }
+[data-ganti-game][hidden] { display: none }
+#ganti-game { width: min(320px, calc(100vw - 32px)); max-height: calc(100dvh - 24px); margin: auto; padding: 16px; overflow: auto; border: 3px solid var(--tinta, #3A2A1E); border-radius: 14px; background: var(--panel, var(--krem, #FFF6E0)); color: var(--gading, var(--tinta, #3A2A1E)) }
+#ganti-game::backdrop { background: rgb(20 12 8 / .6) }
+#ganti-game form { display: grid; gap: 8px }
+#ganti-game h2 { margin: 0; font-size: 20px; line-height: 1.2 }
+#ganti-game p { margin: 0 0 4px; font-size: 14px; line-height: 1.35 }
+#ganti-game button { min-height: 48px; width: 100%; margin: 0; justify-content: center; cursor: pointer }

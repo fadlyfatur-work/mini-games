@@ -1,5 +1,6 @@
 // HP pemain Adu Candi. Papan dihitung di sini lalu dilaporkan ke server; ?latihan menjalankan papan tanpa server.
-import { sambung, simpanan, kunciUntuk, tetapMenyala } from '/sambungan.js'
+import { sambung, simpanan, kunciUntuk, tetapMenyala, pindahHp, namaPindahan } from '/sambungan.js'
+import { IKON_GAME, bukaPilihGame } from '/ganti-game.js'
 import { hentikan, putar, KARTU_ADEGAN, SKILL_ADEGAN } from './adegan.js'
 import { suara } from './suara.js'
 import { BENTUK, bisaDi, muat, tempel, batasBalok } from './papan.js'
@@ -276,6 +277,7 @@ $('#paham').onclick = () => kon.kirim({ t: 'paham' })
 for (const e of document.querySelectorAll('#panduan [data-ikon]')) e.prepend(e.dataset.ikon === 'balok' ? gambarBentuk(13, warnaBalok(13)) : gambarIkon(e.dataset.ikon))
 function tampilTunggu() {
   $('#judul-tunggu').textContent = `Ruang ${kode}`
+  $('#ganti').hidden = !ketua()
   bangun($('#daftar-orang'), JSON.stringify([R.orang, R.ketua, ketua()]), () => R.orang.map((o, i) => el('li', {},
     el('span', { textContent: `${o.nama}${i === aku() ? ' (kamu)' : ''}${o.bot ? ' (bot)' : ''}${i === R.ketua ? ', ketua' : ''}${o.ada ? '' : ', terputus'}` }),
     ...(o.bot && ketua() ? [tombol('Hapus', () => kon.kirim({ t: 'hapusBot', nama: o.nama }), { ariaLabel: `Hapus ${o.nama}` })] : []))))
@@ -413,6 +415,8 @@ function hantu({ p, x, y }) {
   h.style.left = x * 100 + '%'; h.style.top = y * 100 + '%'; h.hidden = false
   clearTimeout(tutupHantu); tutupHantu = setTimeout(() => { h.hidden = true }, 4000)
 }
+$('#ganti').innerHTML = IKON_GAME
+$('#ganti').onclick = () => bukaPilihGame('candi', id => kon.kirim({ t: 'game', id }))
 $('#keluar-lobi').onclick = () => { kon.kirim({ t: 'keluar' }); kon.tutup(); kon = null; R = null; simpanan.taruh('candi-kode', ''); tampil() }
 
 // ---------- kabar dari server ----------
@@ -473,6 +477,7 @@ function kabar(m) {
 }
 
 function pesan(m) {
+  if (m.t === 'pindah') { const n = R && aku() >= 0 ? R.orang[aku()].nama : ''; simpanan.taruh('candi-kode', ''); kon.tutup(); return pindahHp(m.ke, kode, n) }
   if (m.t === 'tolak') { $('#ket-gabung').textContent = m.sebab; if (aku() < 0) { kon.tutup(); kon = null; R = null; tampil() } return }
   if (m.t === 'tutup') { kon.tutup(); kon = null; R = null; simpanan.taruh('candi-kode', ''); $('#ket-gabung').textContent = m.sebab === 'pindah' ? 'Ruang ini dibuka di tab lain.' : 'Ruang tidak ditemukan. Cek kode di layar TV.'; return tampil() }
   if (m.t === 'ruang') {
@@ -558,6 +563,8 @@ if (LATIHAN) mejaBerubah()
 else {
   nama = simpanan.ambil('nama') ?? ''; $('#nama').value = nama; $('#kode').value = kodePath
   // halaman dimuat ulang di tengah permainan: langsung masuk lagi
-  if (kodePath && nama && simpanan.ambil('candi-kode') === kodePath) { kode = kodePath; sambungkan() }
+  const pindahan = kodePath ? namaPindahan(kodePath) : ''   // datang dari game lain: bergabung lagi sendiri
+if (pindahan) nama = pindahan
+if (kodePath && (pindahan || (nama && simpanan.ambil('candi-kode') === kodePath))) { kode = kodePath; sambungkan() }
   tampil()
 }

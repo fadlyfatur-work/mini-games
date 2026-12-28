@@ -96,3 +96,5 @@ dialog input:focus-visible { outline: 4px solid #2F66C4; outline-offset: 2px } d
 @media (min-width: 900px) { #kamus-isi .kolom { columns: 2; column-gap: 2.6em } #kamus-isi .kolom section { break-inside: avoid; padding-bottom: 1.2em } #kamus-isi .kolom h3 { margin-top: 0 } }
 @media (max-width: 640px) { #kamus header { padding: 16px 16px 12px } #kamus .tab { flex-wrap: wrap; padding: 0 16px 14px; gap: 8px } #kamus .tab button { flex: 1 1 28%; font-size: 18px } #kamus-isi { padding: 16px 16px 28px } #kamus-isi .daftar { grid-template-columns: 1fr } #kamus-isi .wajah { grid-template-columns: 1fr 1fr } }
 /* kartu game di bawah preview: yang bisa dipilih berupa tombol, yang belum ada tetap kotak bergaris putus */
+/* tombol bertulisan di pojok: lebarnya mengikuti tulisan, di layar apa pun */
+.tv .alat.alat > button.pilih { width: auto; padding: 0 24px 4px; font: 400 26px/1 "Lilita One", sans-serif; white-space: nowrap }

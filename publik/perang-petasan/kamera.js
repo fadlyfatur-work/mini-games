@@ -2,7 +2,13 @@
 import { LEBAR, TINGGI } from './aturan.js'
 
 // tinggi dan mundur diukur dari lantai dan robot; pandang = titik yang dilihat, relatif terhadap robot
-export const IKUT = { fov: 46, tinggi: 8, mundur: 3.83, pandang: -0.8 }
+export const IKUT = { fov: 46, tinggi: 9.6, mundur: 3.1, pandang: -0.8 }
+
+/** Seluruh arena seperti di TV, tanpa ruang papan nama. Kendali HP menumpang di sisi kiri dan kanan. */
+export function penuh(aspek) {
+  const fov = 32, t = Math.tan(fov * Math.PI / 360)
+  return { fov, miring: 0.28, x: LEBAR / 2, z: TINGGI / 2 - 0.7, jauh: Math.max((TINGGI + 3.2) / 2 / t, (LEBAR + 2) / 2 / t / aspek) }
+}
 
 /** Geseran jari (piksel halaman) menjadi geseran pandangan (kotak): arena ikut jari, seperti menggeser peta. */
 export function intip(dx, dy, tinggiPx) {

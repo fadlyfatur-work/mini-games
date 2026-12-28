@@ -40,7 +40,8 @@ try {
   }
   // perangkat yang meminta gerak dikurangi: penonton diam
   await tv.C('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] }); await tv.C('Page.reload'); await tv.sampai('document.body.dataset.gambar', 20000); await tunggu(1500)
-  const tribun = async () => (await tv.C('Page.captureScreenshot', { format: 'png', clip: { x: 195, y: 250, width: 90, height: 300, scale: 1 } })).result.data
+  // potongan berhenti sebelum panel hasil (x 271): ronde pendek bisa sudah selesai, dan panel muncul di antara dua potret
+  const tribun = async () => (await tv.C('Page.captureScreenshot', { format: 'png', clip: { x: 195, y: 250, width: 70, height: 300, scale: 1 } })).result.data
   const satu = await tribun(); await tunggu(700); assert.ok(satu === await tribun(), 'penonton masih bergerak walau gerak diminta dikurangi')
   console.log('lolos  penonton diam bila gerak dikurangi')
   assert.deepEqual(tv.galat, []); assert.deepEqual(tv.peringatan.filter(p => !/fonts\.g/.test(p)), [])

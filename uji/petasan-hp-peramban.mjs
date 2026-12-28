@@ -87,6 +87,11 @@ try {
   const [ax, ay] = await pusat('#gerak'); await sentuh('touchStart', [[ax, ay, 8]]); await sentuh('touchMove', [[ax, ay + 8, 8]]); await tunggu(150); assert.deepEqual(await geserKini(), [0, 0], 'analog ikut menggeser kamera'); await sentuh('touchEnd', [])
   console.log('lolos  geser kamera lalu kembali ke robot')
 
+  // kamera: ikut robot atau seluruh arena, pilihannya diingat
+  await hp.klik('#kamera'); await hp.sampai("document.querySelector('#kamera').getAttribute('aria-pressed') === 'true'"); await tunggu(300); await foto('seluruh')
+  assert.equal(await hp.js("localStorage.getItem('petasan-kamera')"), 'seluruh')
+  await hp.klik('#kamera'); assert.equal(await hp.js("document.querySelector('#kamera').getAttribute('aria-pressed')"), 'false'); console.log('lolos  pilihan kamera')
+
   // skill masih jeda di awal ronde; tunggu sampai tombolnya hidup
   assert.ok(await hp.js("document.querySelector('#jurus').disabled && +document.querySelector('#jurus .angka').textContent > 0"))
   await hp.sampai("!document.querySelector('#jurus').disabled", 25000).catch(e => { throw new Error(`${e.message}: t ${tv.S.t} ${JSON.stringify(saya())}`) })

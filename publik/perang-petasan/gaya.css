@@ -51,3 +51,9 @@ button:not(:disabled):hover { filter: brightness(1.06) } button:not(:disabled):a
 .tirai .plat { display: grid; gap: 32px; justify-items: center; padding: 48px 96px 56px } .tirai h2 { font-size: 80px }
 .sambungan { position: absolute; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 2; font-size: 30px; padding: 14px 30px 20px; white-space: nowrap; background: var(--emas) }
 @media (prefers-reduced-motion: reduce) { button:not(:disabled):active { translate: none } }
+[data-suara] .mati, [data-suara].bisu .nyala { display: none } [data-suara].bisu .mati { display: inline }
+#ketuk-suara { font-size: 24px; color: var(--serang-tua) }
+.alat button.teks { width: auto; padding: 0 28px 6px; font: 400 30px/1 'Lilita One', sans-serif; white-space: nowrap }
+/* dialog ada di lapisan teratas, tidak ikut diperkecil bersama #ui */
+#tanya-pilih { width: min(460px, 100% - 32px); border: 0; padding: 22px 24px 28px; color: var(--tinta); font: 800 17px/1.4 Nunito, sans-serif; text-align: center }
+#tanya-pilih::backdrop { background: rgba(20, 14, 10, .55) } #tanya-pilih h2 { font-size: 30px } #tanya-pilih p { margin: 10px 0 18px } #tanya-pilih form { display: flex; justify-content: center; gap: 16px } #tanya-pilih .tbl { min-height: 52px; padding: 0 22px; font-size: 20px; border-radius: 14px }

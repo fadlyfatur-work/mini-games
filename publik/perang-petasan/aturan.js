@@ -66,7 +66,7 @@ export function pagar(kx, kz, arena = 'gudang') { return kx < 0 || kz < 0 || kx 
 export const TITIK_MUNCUL = [[0, 0], [14, 10], [14, 0], [0, 10], [7, 5]]
 export function muncul(i) { const [kx, kz] = TITIK_MUNCUL[i]; return { x: kx + 0.5, z: kz + 0.5, hadap: 0 } }
 
-export const LAJU = 3.5, RADIUS = 0.35, DETAK = 20
+export const LAJU = 3, RADIUS = 0.35, DETAK = 20
 
 export function bersihkan(m) {
   const x = Number.isFinite(m?.x) ? m.x : 0, z = Number.isFinite(m?.z) ? m.z : 0, p = Math.max(1, Math.hypot(x, z))
