@@ -164,8 +164,11 @@ $('#mulai').onclick = () => koneksi.kirim({ t: 'mulai' })
 $('#lagi').onclick = () => koneksi.kirim({ t: 'lagi' })
 $('#jeda').onclick = () => koneksi.kirim({ t: 'jeda', nyala: beku === null })
 $('#lanjut').onclick = () => koneksi.kirim({ t: 'jeda', nyala: false })
-addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#dijeda').hidden) $('#lanjut').click() })
+addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#dijeda').hidden && !$('#tanya-pilih').open) $('#lanjut').click() })
 pasangLayarPenuh($('#penuh'))
+const keBeranda = () => location.assign('/')
+$('#pilih-game').onclick = () => { if (fase !== 'hitung' && fase !== 'main') return keBeranda(); $('#tanya-pilih').returnValue = ''; $('#tanya-pilih').showModal() }
+$('#tanya-pilih').addEventListener('close', () => { if ($('#tanya-pilih').returnValue === 'ya') keBeranda() })
 
 function putar(ts) { adegan.gambar(beku ?? jam.kini(ts / 1000), jam.tunda(ts / 1000)); requestAnimationFrame(putar) }
 addEventListener('resize', adegan.ukur)

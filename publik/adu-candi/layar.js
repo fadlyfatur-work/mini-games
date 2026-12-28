@@ -285,6 +285,9 @@ $('#pemenang').onclick = () => kon.kirim({ t: 'pemenang' })
 $('#akhiri').onclick = () => $('#tanya-akhiri').showModal()
 $('#batal-akhiri').onclick = () => $('#tanya-akhiri').close()
 $('#ya-akhiri').onclick = () => { $('#tanya-akhiri').close(); kon.kirim({ t: 'akhiri' }) }
+const keBeranda = () => location.assign('/')
+$('#pilih-game').onclick = () => { if (R?.status !== 'main') return keBeranda(); $('#tanya-pilih').returnValue = ''; $('#tanya-pilih').showModal() }
+$('#tanya-pilih').addEventListener('close', () => { if ($('#tanya-pilih').returnValue === 'ya') keBeranda() })
 
 $('#tambah').prepend(gambarIkon('robot'))
 $('#barisan').append(...TOKOH.map(t => muka(t, '')))
