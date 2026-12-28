@@ -40,7 +40,7 @@
   <ul>
     <li data-ikon="balok"><p><b>Balok</b><span id="panduan-balok"></span></p></li>
     <li data-ikon="genderang"><p><b>Waktu</b><span id="panduan-waktu"></span></p></li>
-    <li data-ikon="puing"><p><b>Kirim puing</b><span>Selesaikan garis, lalu tekan Serang. Sasaran dipilih sistem.</span></p></li>
+    <li data-ikon="puing"><p><b>Kirim puing</b><span>Selesaikan garis, lalu tekan Serang. Sasaran dipilih sistem. Lawan yang baru diserang aman 30 detik.</span></p></li>
     <li data-ikon="nyawa"><p><b>Nyawa</b><span id="panduan-nyawa"></span></p></li>
     <li data-ikon="cakra"><p><b>Power up</b><span id="panduan-skill"></span></p></li>
     <li data-ikon="gunung"><p><b>Kartu</b><span>Hapus garis berisi batu bersinar, lalu tekan tombol Kartu untuk langsung memakainya. Makin sering didapat, makin lama munculnya.</span></p></li>
@@ -79,6 +79,7 @@
     <div id="pilih-chat" class="kotak" role="group" aria-label="Kirim chat" hidden></div>
   </div>
   <div id="adegan-hp" hidden><div id="deret-kabar" class="deret" aria-hidden="true" hidden></div><canvas id="adegan-mini"></canvas><p><b></b><span></span></p></div>
+  <p class="jam" role="timer" aria-label="Sisa waktu ronde" hidden><span>Sisa waktu</span><b></b></p>
   <div id="hitung" class="tutupan" hidden><b></b></div>
 </main>
 
@@ -92,6 +93,7 @@
     <button type="button" data-arah="bawah" aria-label="Bawah"></button>
     <button type="button" data-arah="kanan" aria-label="Kanan"></button>
   </div>
+  <p class="jam" role="timer" aria-label="Sisa waktu ronde" hidden><span>Sisa waktu</span><b></b></p>
 </main>
 
 <main id="hasil" class="layar" hidden>

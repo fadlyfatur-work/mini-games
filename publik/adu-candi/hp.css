@@ -87,7 +87,9 @@ header>div:nth-child(2){flex:1;min-width:0;line-height:1.15;position:relative}
 #skill small{font-size:16px;display:block}
 #skill canvas{width:28px}
 #kartu,#chat{display:grid;place-items:center;padding:2px}
+#kartu{position:relative}
 #kartu canvas{width:44px}
+#kartu b{position:absolute;right:2px;bottom:2px;padding:0 4px;background:var(--tinta);color:var(--gading);font-size:17px;line-height:1;font-weight:400}
 #kartu:disabled{font-size:17px}
 #chat canvas{width:40px}
 /* power up dan kartu bisa dipakai: naik turun dan bergetar, supaya terlihat tanpa harus membaca */
@@ -173,3 +175,13 @@ header .suara canvas{width:26px}
 #roh{width:96px;margin:12px}
 .arah{display:grid;grid-template-columns:repeat(3,88px);gap:8px;grid-template-areas:'. atas .' 'kiri bawah kanan'}
 .arah [data-arah=atas]{grid-area:atas}.arah [data-arah=kiri]{grid-area:kiri}.arah [data-arah=bawah]{grid-area:bawah}.arah [data-arah=kanan]{grid-area:kanan}
+/* timer ronde di dasar layar: merah berkedip saat mendesak, bergetar di 10 detik terakhir */
+.jam{display:flex;justify-content:center;align-items:baseline;gap:10px;min-height:34px;padding:4px 10px;background:var(--panel);border:3px solid var(--tinta)}
+.jam b{font:18px/1.4 var(--judul);font-variant-numeric:tabular-nums}
+.jam[data-tingkat=genting],.jam[data-tingkat=dekat],.jam[data-tingkat=akhir]{background:#b3261e;color:#fff;animation:kedip 1.2s steps(1,end) infinite}
+.jam[data-tingkat=dekat]{animation-duration:.7s}
+.jam[data-tingkat=akhir]{animation:kedip .7s steps(1,end) infinite,getar-jam .25s linear infinite}
+@keyframes kedip{50%{background:#5e0f0b}}
+@keyframes getar-jam{0%,100%{transform:none}25%{transform:translateX(-4px) rotate(-.6deg)}75%{transform:translateX(4px) rotate(.6deg)}}
+#main,#arwah{min-height:100dvh}#main .jam,#arwah .jam{margin-top:auto}
+@media (prefers-reduced-motion:reduce){.jam[data-tingkat]{animation:none}}

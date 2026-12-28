@@ -83,6 +83,8 @@ export const EFEK = {
   santet: (x, k, t) => { nada(x, k, t, 740, 1.4, { bentuk: 'sine', kuat: .18, ke: 260, serang: .3 }); nada(x, k, t, 752, 1.4, { bentuk: 'sine', kuat: .18, ke: 255, serang: .3 }); nada(x, k, t, 196, 1.4, { bentuk: 'triangle', kuat: .15, serang: .5 }) },
   kala: (x, k, t) => { gong(x, k, t, .5, .9); derau(x, k, t, .8, { kuat: .28, f: 900, ke: 70 }); tawa(x, k, t + .75) },
   genderang: (x, k, t) => { for (let i = 0; i < 10; i++) kendang(x, k, t + i * (.13 - i * .006), 190 + i * 8, .25 + i * .03); gong(x, k, t + 1.05, .35, 1.2) },
+  // papan penuh dan nyawa habis: kendang jatuh, saron menurun, gong dalam
+  gugur: (x, k, t) => { kendang(x, k, t, 150, .36); deret(x, k, t + .08, [4, 3, 1, 0], .22, .6, .16); kendang(x, k, t + .9, 100, .42); nada(x, k, t + .9, 110, 1.3, { bentuk: 'sawtooth', kuat: .1, ke: 42 }); gong(x, k, t + .9, .3, 2) },
   menang: (x, k, t) => { deret(x, k, t, [0, 2, 3, 5, 3, 5, 8], .14, .6, .3); gong(x, k, t + .98, .4, 1.8) },
 }
 

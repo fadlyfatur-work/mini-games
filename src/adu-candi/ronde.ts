@@ -8,13 +8,18 @@ export type Tokoh = 'bondowoso' | 'jonggrang' | 'gajahmada' | 'shima' | 'arok' |
 export type Kartu = 'gunung' | 'gempa' | 'banjir' | 'buto' | 'santet' | 'kala'
 export type Laporan = { meja: Meja; garis: number; kombo: number; pusaka: boolean }
 export type Antre = { sisa: number; dari: number; jenis: 'puing' | Kartu; n: number; roboh: number; pantulan: boolean }
-export type Pemain = { tokoh: Tokoh; meja: Meja; candi: number; cakra: number; simpanan: number; roboh: number; kartu: Kartu | null; antre: Antre[]; perisai: boolean; kebal: number; jeda: number; tahan: number; pakai: number; kalaDipakai: boolean; diserang: number; sukma: number; sudahTukar: boolean }
+export type Pemain = { tokoh: Tokoh; meja: Meja; candi: number; cakra: number; simpanan: number; roboh: number; kartu: Kartu | null; antre: Antre[]; perisai: boolean; amanSampai: number; kebal: number; jeda: number; tahan: number; pakai: number; kalaDipakai: boolean; diserang: number; sukma: number; sudahTukar: boolean }
 export type Kabar = { ke: number | 'semua'; t: 'awas' | 'kena' | 'genderang' | 'kala' | 'skill' | 'tukar' | 'usai'; [k: string]: unknown }
 
 export const RONDE = 600_000, ABA = 2000
 export const TAHAN = 5500   // paling lama serangan susulan ditahan selama pop-up terbuka di HP korban (pop-up tertutup sendiri 5 detik)
 export const TINGKAT: Record<Mode, number[]> = { santai: [8, 15, 23, 30], gelut: [15, 30, 45, 60] }
 export const BEKU_KALA = 6300, KEBAL = 10_000, GENDERANG_LAMA = 10_000, JEDA_SKILL = 20_000
+// Penyeimbang karakter, disetel dari simulasi 4 bot supaya peluang menang tiap tokoh mendekati 25%
+const LAJU_CAKRA: Partial<Record<Tokoh, number>> = { gajahmada: 0.55, shima: 0.65, gunadharma: 0.8 }   // cakra terisi lebih lambat
+const NAIK_SKILL: Partial<Record<Tokoh, number>> = { bondowoso: 1, gajahmada: 1, shima: 1 }   // tingkat candi tambahan saat skill dipakai
+const SISA_CAKRA = 0.25   // Kokok Palsu: cakra lawan tinggal sebagian ini
+export const JEDA_AMAN = 30_000   // sesudah diserang, seorang pemain tidak bisa diserang siapa pun selama ini
 export const TANYA_SUKMA = 5000, LAMA_AMAN = 20_000   // lama tawaran Tukar Sukmo; tidak diserang selama ini membuat pemain didahulukan sebagai sasaran
 const GENDERANG = [180_000, 360_000, 480_000, 540_000, 590_000], GENDERANG_ABA = 3000   // saat sisa 7:00, 4:00, 2:00, 1:00, 0:10
 const BIASA: Kartu[] = ['gunung', 'gempa', 'banjir', 'buto', 'santet'], PELUANG_KALA = 0.1
@@ -44,7 +49,7 @@ export class Ronde {
 
   constructor(opsi: { mode: Mode; tokoh: Tokoh[]; biji: number }) {
     this.mode = opsi.mode; this.acak = pengacak(opsi.biji)
-    this.pemain = opsi.tokoh.map((tokoh, i) => ({ tokoh, meja: mejaBaru(pengacak(opsi.biji + i + 1), opsi.mode), candi: 0, cakra: 0, simpanan: 0, roboh: 0, kartu: null, antre: [], perisai: false, kebal: 0, jeda: 0, tahan: 0, pakai: 0, kalaDipakai: false, diserang: 0, sukma: 0, sudahTukar: false }))
+    this.pemain = opsi.tokoh.map((tokoh, i) => ({ tokoh, meja: mejaBaru(pengacak(opsi.biji + i + 1), opsi.mode), candi: 0, cakra: 0, simpanan: 0, roboh: 0, kartu: null, antre: [], perisai: false, amanSampai: 0, kebal: 0, jeda: 0, tahan: 0, pakai: 0, kalaDipakai: false, diserang: 0, sukma: 0, sudahTukar: false }))
   }
 
   get target() { return TINGKAT[this.mode][3] }
@@ -64,7 +69,7 @@ export class Ronde {
     const o = this.pemain[p], k = Math.min(l.garis, 4)
     const { papan, tiga, nyawa, kombo, ke, pusaka, gugur, garis = 0, dapat = 0, sejak = 0 } = l.meja
     o.meja = { mode: this.mode, papan, tiga: [...tiga], nyawa, kombo, ke, pusaka, gugur, garis, dapat, sejak }
-    o.candi = Math.min(this.target, o.candi + l.garis); o.cakra = Math.min(100, o.cakra + Math.ceil(CAKRA[k] / (1 + Math.min(o.pakai, 2) / 2)))   // makin sering dipakai, makin lambat terisi
+    o.candi = Math.min(this.target, o.candi + l.garis); o.cakra = Math.min(100, o.cakra + Math.ceil(CAKRA[k] * (LAJU_CAKRA[o.tokoh] ?? 1) / (1 + Math.min(o.pakai, 2) / 2)))   // makin sering dipakai, makin lambat terisi
     if (l.garis) {
       let dapat = PUING[k] + (l.kombo >= 4 ? 4 : l.kombo >= 2 ? 2 : 0)
       // puing yang masih diaba-abakan dipotong dulu
@@ -97,9 +102,15 @@ export class Ronde {
     return [{ ke: 'semua', t: 'tukar', dari: p, nyawa }]
   }
 
+  /** Sisa masa aman sesudah diserang (ms jam ronde); 0 berarti boleh diserang. */
+  sisaAman(p: number) { return Math.max(0, (this.pemain[p]?.amanSampai ?? 0) - this.jam) }
+  private tandaiDiserang(q: number) {
+    const o = this.pemain[q]; o.diserang = this.jam
+    if (!o.kebal) o.amanSampai = this.jam + JEDA_AMAN   // serangan ke yang kebal tidak mengenai, jadi tidak memberi masa aman
+  }
   /** Sasaran otomatis: yang lama tidak diserang, lalu candi terbanyak, lalu papan paling kosong, lalu acak. Kebal dan berperisai dilewati selagi ada pilihan lain. */
   sasaran(p: number) {
-    let L = this.hidup().filter(i => i !== p)
+    let L = this.hidup().filter(i => i !== p && !this.sisaAman(i))
     const saring = (f: (o: Pemain) => boolean) => { const s = L.filter(i => f(this.pemain[i])); if (s.length) L = s }
     saring(o => !o.kebal && !o.perisai)
     saring(o => this.jam - o.diserang > LAMA_AMAN)
@@ -123,15 +134,17 @@ export class Ronde {
     if (this.pemain[p].tokoh === 'arok') q ??= this.sasaran(p)
     const o = this.pemain[p], kabar: Kabar[] = [{ ke: 'semua', t: 'skill', dari: p, tokoh: o.tokoh, q, balok }]
     if (o.tokoh === 'arok') {
-      if (q === undefined || q === p || !this.aktif(q)) return []
+      if (q === undefined || q === p || !this.aktif(q) || this.sisaAman(q)) return []
       kabar.push(...this.serangPuing(p, q, 6, 0), ...this.serangPuing(p, p, 2, 0, true))
     }
     if (o.tokoh === 'gunadharma' && !(Array.isArray(balok) && balok.length === 3 && balok.every(b => Number.isInteger(b) && b >= 0 && b < BENTUK.length))) return []
     if (o.tokoh === 'bondowoso') kabar.push({ ke: p, t: 'kena', dari: p, jenis: 'jin', n: 0, roboh: 0 })
-    if (o.tokoh === 'jonggrang') for (const i of this.hidup()) if (i !== p) this.pemain[i].cakra = 0
+    if (o.tokoh === 'jonggrang') for (const i of this.hidup()) if (i !== p) this.pemain[i].cakra = Math.floor(this.pemain[i].cakra * SISA_CAKRA)
     if (o.tokoh === 'gajahmada') o.kebal = KEBAL
     if (o.tokoh === 'shima') o.perisai = true
     o.cakra = 0; o.jeda = JEDA_SKILL; o.pakai++
+    o.candi = Math.min(this.target, o.candi + (NAIK_SKILL[o.tokoh] ?? 0))
+    if (o.candi >= this.target) kabar.push(...this.usai(p))
     // power up yang mengenai orang tampil sebagai pop-up di HP-nya
     if (o.tokoh === 'arok') this.sorot(q!)
     if (o.tokoh === 'jonggrang') for (const i of this.hidup()) if (i !== p && !this.pemain[i].kebal) this.sorot(i)
@@ -143,32 +156,33 @@ export class Ronde {
     const o = this.pemain[p]; if (!this.bisa(p) || !o.kartu) return []
     const kartu = o.kartu
     if (kartu === 'kala') {
+      if (this.hidup().every(i => i === p || this.sisaAman(i))) return []   // semua lawan aman: kartu disimpan
       const [dasar, ragam] = this.mode === 'gelut' ? [5, 6] : [3, 3]
       const rontok = this.pemain.map((x, i) => {
-        if (i === p || x.meja.gugur || x.kebal) return 0
-        x.diserang = this.jam
+        if (i === p || x.meja.gugur || x.kebal || this.sisaAman(i)) return 0
+        this.tandaiDiserang(i)
         const n = Math.min(x.candi, dasar + Math.floor(this.acak() * ragam)); x.candi -= n; return n
       })
       o.kartu = null; this.beku = BEKU_KALA
       return [{ ke: 'semua', t: 'kala', dari: p, rontok, lama: BEKU_KALA }]
     }
-    if (q === undefined || q === p || !this.aktif(q)) return []
+    if (q === undefined || q === p || !this.aktif(q) || this.sisaAman(q)) return []
     o.kartu = null
     const n = kartu === 'banjir' ? 4 : 0, roboh = kartu === 'buto' ? ROBOH : 0
-    this.pemain[q].diserang = this.jam; this.pemain[q].antre.push({ sisa: ABA, dari: p, jenis: kartu, n, roboh, pantulan: false })
+    this.tandaiDiserang(q); this.pemain[q].antre.push({ sisa: ABA, dari: p, jenis: kartu, n, roboh, pantulan: false })
     return [{ ke: q, t: 'awas', dari: p, jenis: kartu, n, roboh }]
   }
 
   /** Lepas seluruh simpanan puing (dan robohan) ke satu lawan. */
   kirim(p: number, q = this.sasaran(p)): Kabar[] {
-    if (p === q || !this.bisa(p) || !this.aktif(q)) return []
+    if (p === q || !this.bisa(p) || !this.aktif(q) || this.sisaAman(q)) return []
     const o = this.pemain[p]; if (!o.simpanan && !o.roboh) return []
     const n = o.simpanan, roboh = o.roboh; o.simpanan = o.roboh = 0
     return this.serangPuing(p, q, n, roboh)
   }
   protected serangPuing(dari: number, ke: number, n: number, roboh: number, pantulan = false): Kabar[] {
     if (n && !pantulan && ke === this.mahkota()) n += MAHKOTA   // pantulan dan puing keris ke diri sendiri tidak ditambah
-    if (dari !== ke) this.pemain[ke].diserang = this.jam
+    if (dari !== ke) this.tandaiDiserang(ke)
     this.pemain[ke].antre.push({ sisa: ABA, dari, jenis: 'puing', n, roboh, pantulan })
     return [{ ke, t: 'awas', dari, jenis: 'puing', n, roboh }]
   }

@@ -98,6 +98,7 @@ function tampilKendali() {
   $('#lanjutkan').hidden = !R.tuan; $('#ket-jeda').textContent = R.tuan ? 'Waktu dan papan berhenti. Ketua juga bisa melanjutkan dari HP.' : 'Menunggu permainan dilanjutkan.'
   if (baru && R.tuan) $('#lanjutkan').focus()
 }
+const gugurTadi = []   // per kursi, supaya bunyi gugur hanya saat berubah (bukan saat halaman dimuat ulang)
 function tampilArena() {
   if (!S || !panel.length || S.main !== main) return
   tampilKendali()
@@ -117,6 +118,8 @@ function tampilArena() {
     const teks = [puing && `Puing ${puing}`, ...p.antre.filter(q => q.jenis !== 'puing').map(q => NAMA_KARTU[q.jenis]), p.kebal > 0 && 'Kebal', p.perisai && 'Perisai', p.adaKartu && 'Punya kartu'].filter(Boolean)
     P.keadaan.replaceChildren(...teks.map(t => el('p', { textContent: t })), P.nyawa)
     tampilLapis(i, p.gugur)
+    if (gugurTadi[i] === false && p.gugur) suara.bunyi('gugur')
+    gugurTadi[i] = p.gugur
     if (p.gugur && !p.tanya) bangkit(i)
   })
 }
