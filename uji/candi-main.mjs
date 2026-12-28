@@ -30,6 +30,30 @@ const mulaiRonde = async (tv, a, b) => {
   for (const h of [a, b]) await h.sampai("!!window.UJI?.siap()", 12000)
 }
 const BAGIAN_UJI = {
+  // timer ronde di dasar HP, masa aman sesudah diserang, dan bunyi saat gugur
+  async jam() {
+    const { tv, masuk } = await ruang(), a = await masuk('Ayah'), b = await masuk('Ibu')
+    await tv.klik('h1')   // TV perlu satu klik supaya boleh bersuara
+    await mulaiRonde(tv, a, b)
+    await a.sampai("document.querySelector('#main .jam b').textContent !== '' && !document.querySelector('#main .jam').hidden", 5000)
+    assert.match(await a.js("document.querySelector('#main .jam b').textContent"), /^(10:00|9:5\d)$/)
+    const [, , , t, , y] = await tengah(a, '#main .jam'), tinggi = await a.js('innerHeight')
+    assert.ok(y + t <= tinggi && y > tinggi * .8, `timer tidak di dasar layar: ${y} + ${t} dari ${tinggi}`); assert.ok(await a.js('document.documentElement.scrollHeight <= innerHeight'), 'halaman jadi bisa digulir')
+    await potret(a, 'jam-biasa')
+    for (const [tingkat, gerak] of [['genting', 'kedip'], ['akhir', 'getar-jam']]) assert.match(await a.js(`(()=>{const e=document.querySelector('#main .jam');e.dataset.tingkat='${tingkat}';return getComputedStyle(e).animationName})()`), new RegExp(gerak))
+    await potret(a, 'jam-akhir')
+    // serangan pertama memberi korban masa aman: tombol Serang penyerang tidak bisa dipakai
+    await a.js("UJI.kirim({ t: 'lapor', l: { meja: UJI.meja(), garis: 2, kombo: 0, pusaka: false } })")
+    await a.sampai("!!document.querySelector('#sasaran button:not(:disabled)')", 4000); await a.klik('#sasaran button')
+    await a.js("UJI.kirim({ t: 'lapor', l: { meja: UJI.meja(), garis: 2, kombo: 0, pusaka: false } })")
+    await a.sampai("document.querySelector('#sasaran button')?.disabled", 4000)
+    assert.match(await a.js("document.querySelector('#sasaran button').textContent"), /Lawan aman (30|2\d) detik/); await potret(a, 'jam-aman')
+    // gugur: berbunyi di HP pemiliknya dan di TV
+    await b.js("UJI.atur({ ...UJI.meja(), papan: 'a'.repeat(40) + '.'.repeat(40), gugur: true, nyawa: 0 })")
+    const punya = o => o.sampai("(async () => (await import('/adu-candi/suara.js')).suara.uji.riwayat.includes('gugur'))()", 4000)
+    await punya(b); await punya(tv); await b.sampai("!document.querySelector('#hasil').hidden || !document.querySelector('#arwah').hidden", 5000)
+    bersih(tv); bersih(a); bersih(b)
+  },
   // Tukar Sukmo: tawaran 5 detik, bawaannya Tidak, sekali per ronde
   async sukma() {
     const { tv, masuk } = await ruang(), a = await masuk('Ayah'), b = await masuk('Ibu')
@@ -433,7 +457,7 @@ const BAGIAN_UJI = {
       for (const n of Object.keys(m.EFEK)) hasil[n] = await puncak(3, x => m.EFEK[n](x, x.destination, .01))
       for (const [n, genting] of [['lobi', false], ['arena', false], ['arena', true]]) hasil[n + (genting ? '-genting' : '')] = await puncak(4, x => { for (let i = 0; i < 16; i++) m.langkah(x, x.destination, i * .22, n, i, genting) })
       return hasil })()`)
-    assert.deepEqual(Object.keys(ukur).filter(k => !k.startsWith('lobi') && !k.startsWith('arena')).sort(), ['banjir', 'buto', 'garis', 'gempa', 'genderang', 'gunung', 'hitung', 'kala', 'kena', 'menang', 'mulai', 'nyawa', 'pulih', 'santet', 'skill-cetak-biru', 'skill-hukum-kalingga', 'skill-keris-gandring', 'skill-kokok-palsu', 'skill-pasukan-jin', 'skill-sumpah-palapa', 'taruh', 'waktu'])
+    assert.deepEqual(Object.keys(ukur).filter(k => !k.startsWith('lobi') && !k.startsWith('arena')).sort(), ['banjir', 'buto', 'garis', 'gempa', 'genderang', 'gugur', 'gunung', 'hitung', 'kala', 'kena', 'menang', 'mulai', 'nyawa', 'pulih', 'santet', 'skill-cetak-biru', 'skill-hukum-kalingga', 'skill-keris-gandring', 'skill-kokok-palsu', 'skill-pasukan-jin', 'skill-sumpah-palapa', 'taruh', 'waktu'])
     for (const [n, p] of Object.entries(ukur)) assert.ok(p > .03 && p <= 1, `${n}: puncak ${p}`)
     // enam power up harus terdengar berbeda, dan Batara Kala tertawa terputus-putus dengan suara berat
     const ciri = await tv.js(`(async () => {
@@ -550,13 +574,8 @@ const BAGIAN_UJI = {
     await b.js("UJI.atur({ ...UJI.meja(), papan: 'a'.repeat(9) + '.'.repeat(71), tiga: [0, 0, 0], garis: 9 })"); await b.klik('#baki button:not(:disabled)'); await b.klik(petak(9, 0))
     await b.sampai("/Nyawa \\+1/.test(document.querySelector('#adegan-hp').innerText)", 3000); assert.equal(await b.js('UJI.meja().nyawa'), 5); assert.ok((await riwayat()).includes('pulih')); await potret(b, 'nyawa-pulih')
     // santet: pop-up 5 detik dulu, baru papan beku 3 detik, jadi bekunya tetap terasa
-    for (let i = 0; i < 80 && !(await a.js("/Santet/.test(document.querySelector('#kartu').getAttribute('aria-label'))")); i++) {
-      if (await a.js("/^Kartu /.test(document.querySelector('#kartu').getAttribute('aria-label'))")) await a.js("UJI.kirim({ t: 'kartu', ke: 1 })")
-      await tidur(120); await a.js("UJI.kirim({ t: 'lapor', l: { meja: UJI.meja(), garis: 0, kombo: 0, pusaka: true } })"); await tidur(150)
-    }
-    // kartu yang antre datang satu per satu: tunggu sampai 3 detik tidak ada apa-apa
-    for (let tenang = 0, i = 0; tenang < 12; i++, await tidur(250)) { assert.ok(i < 400, 'pop-up tidak habis'); tenang = await b.js("document.querySelector('#sorot').hidden && document.querySelector('#kunci').hidden && document.querySelector('#kala').hidden") ? tenang + 1 : 0 }
-    await a.js("UJI.kirim({ t: 'kartu', ke: 1 })")
+    // korban aman 30 detik sesudah puing tadi, jadi santetnya disuntikkan sebagai pesan server
+    await b.js("UJI.terima({ t: 'kena', ke: 1, dari: 0, jenis: 'santet', n: 0, roboh: 0, lama: 3000 })")
     await b.sampai("!document.querySelector('#sorot').hidden && document.querySelector('#sorot-judul').textContent === 'Santet'", 6000)
     const dibuka = Date.now(), tombolLanjut = () => b.js("getComputedStyle(document.querySelector('#sorot-tutup')).visibility")
     assert.equal(await tombolLanjut(), 'hidden', 'tombol Lanjut muncul terlalu cepat'); await tidur(1000); assert.equal(await tombolLanjut(), 'hidden')
@@ -582,7 +601,10 @@ const BAGIAN_UJI = {
     for (let i = 0; i < 3; i++) await a.js("UJI.kirim({ t: 'lapor', l: { meja: UJI.meja(), garis: 4, kombo: 0, pusaka: false } })")
     await a.sampai("!document.querySelector('#skill').disabled"); await a.klik('#skill'); await a.sampai("document.querySelector('#skill').disabled", 3000)
     await b.sampai("!document.querySelector('#sorot').hidden", 5000)
-    await a.js("UJI.kirim({ t: 'lapor', l: { meja: UJI.meja(), garis: 0, kombo: 0, pusaka: true } })"); await a.sampai("!document.querySelector('#kartu').disabled")
+    await a.js("UJI.kirim({ t: 'lapor', l: { meja: UJI.meja(), garis: 0, kombo: 0, pusaka: true } })")
+    // lawan satu-satunya baru kena keris: kartu menunggu sampai masa amannya habis
+    await a.sampai("/lawan aman/.test(document.querySelector('#kartu').getAttribute('aria-label'))", 3000); assert.equal(await a.js("document.querySelector('#kartu').disabled"), true)
+    await a.sampai("!document.querySelector('#kartu').disabled", 35000)
     await a.klik('#kartu'); await a.sampai("/^Belum punya/.test(document.querySelector('#kartu').getAttribute('aria-label'))", 3000)
     await tidur(9000)
     // jeda: tirai di TV dan HP, waktu berhenti, ketua bisa melanjutkan
@@ -745,8 +767,8 @@ const BAGIAN_UJI = {
     HP[0].lapor({ garis: 2 }); await tidur(300); HP[0].kirim({ t: 'kirim', ke: 1 })
     await tv.sampai("document.querySelectorAll('#arena .pemain')[1].querySelector('.keadaan').textContent.includes('Puing 2')", 3000)
     HP[2].kirim({ t: 'chat', i: 4 }); await tv.sampai("document.querySelector('#hias').textContent.includes('Ampun!')", 3000)
-    HP[2].lapor({ pusaka: true }); await tidur(300); HP[2].kirim({ t: 'kartu', ke: 1 })
-    await tv.sampai("/(KE DUA|BATARA KALA)/.test(document.querySelector('#spanduk').textContent)", 3000)
+    HP[2].lapor({ pusaka: true }); await tidur(300); HP[2].kirim({ t: 'kartu' })
+    await tv.sampai("/(KE SATU|KE EMPAT|KE JAKA BOT|BATARA KALA)/.test(document.querySelector('#spanduk').textContent)", 3000)
     await muatPas(1280, 720); await muatPas(1920, 1080)
     // arwah melayang bebas, juga menembus papan
     HP[3].lapor({}, { gugur: true, nyawa: 0 }); await tv.sampai("!!document.querySelector('#hias .arwah')", 9000)

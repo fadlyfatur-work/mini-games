@@ -38,7 +38,26 @@ test('petasan lawan baru disadari sesudah waktu reaksi: yang lambat masih diam, 
     const S = ronde(); S.R[1].hidup = false; bom(S, 2, 0, { sisa: 3, pemilik: 1 }); const ingat = { acak }
     pikir(potretRonde(S), 0, ingat); S.t = t; const m = pikir(potretRonde(S), 0, ingat); return Math.hypot(m.x, m.z)
   }
-  assert.equal(lihat(TELITI, 0.6), 0); assert.ok(lihat(TELITI, 1.2) > 0); assert.ok(lihat(CEROBOH, 0.6) > 0)
+  assert.equal(lihat(TELITI, 1.2), 0); assert.ok(lihat(TELITI, 2.1) > 0)
+  assert.equal(lihat(CEROBOH, 0.6), 0, 'secepat-cepatnya pun tidak langsung sadar'); assert.ok(lihat(CEROBOH, 1) > 0)
+})
+test('bot berjalan lebih pelan daripada pemain', () => {
+  const S = ronde(); tumpuk(S, 6, 0); S.item.push([4, 4, 'sepatu']); let terbesar = 0
+  for (let n = 0, ingat = {}; n < 100; n++) { const m = pikir(potretRonde(S), 0, ingat); terbesar = Math.max(terbesar, Math.hypot(m.x, m.z)); jalankanRobot(S, 0, m, 0.05, []) }
+  assert.ok(terbesar > 0.6 && terbesar <= 0.801, `${terbesar}`)
+})
+test('bot kadang bengong sebentar walau ada yang bisa dikerjakan', () => {
+  const diamnya = (acak: () => number) => {
+    const S = ronde(); di(S, 1, 10, 6); const ingat = { acak }; let diam = 0
+    for (let n = 0; n < 40; n++) { S.t = n * 0.05; const m = pikir(potretRonde(S), 0, ingat); if (!m.x && !m.z && !m.petasan) diam++ }
+    return diam
+  }
+  assert.equal(diamnya(TELITI), 0); assert.ok(diamnya(() => 0.1) >= 10, `${diamnya(() => 0.1)}`)
+})
+test('kira-kira 4 dari 10 petasan ditaruh bot tanpa memeriksa jalan kabur', () => {
+  let nekat = 0
+  for (let n = 0; n < 1000; n++) { const ingat: any = { acak: () => (n + 0.5) / 1000 }; pikir(potretRonde(ronde()), 0, ingat); if (ingat.nekat) nekat++ }
+  assert.ok(nekat >= 350 && nekat <= 450, `${nekat}`)
 })
 test('membongkar tumpukan tanpa melukai diri sendiri di awal', () => {
   const S = buatRonde({ robot: ['paket', 'horeg'] }), awal = S.tumpuk.filter(Boolean).length

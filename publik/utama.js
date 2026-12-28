@@ -1,6 +1,6 @@
 // Layar utama: menu, lobi, pilih karakter, papan 3D (di dalam iframe), dan podium. Semua keadaan datang dari server.
 import qrcode from '/vendor/qrcode.js'
-import { sambung, simpanan, kunciUntuk, salinTautan, tetapMenyala, penjagaVersi } from '/sambungan.js'
+import { sambung, simpanan, kunciUntuk, salinTautan, tetapMenyala, penjagaVersi, pindahLayar } from '/sambungan.js'
 import { KARAKTER, WARNA, DETIK, LANDMARK, aturKartu, aman, badan, belumSiap, cerita, gambar, inisial, muka, posisi, punggung, sinyal } from '/ular-tangga/data.js'
 import { gambarKoin } from '/ular-tangga/koin.js'
 import { MEDALI, gambarMedali, statistik } from '/medali.js'
@@ -72,7 +72,7 @@ const kelompok = id => { const [n] = KELOMPOK[id], buka = V.kelompok === id; ret
 const layarPenuh = () => !!document.fullscreenElement
 addEventListener('fullscreenchange', () => tampil())
 /** Tombol pojok kanan atas. Kamera dan Musik membuka rinciannya; Jeda dan Keluar langsung bekerja. */
-const pojok = (main, papan) => { const n = KELOMPOK[V.kelompok], buka = n && (V.kelompok !== 'kamera' || papan); return `<div class="alat${main ? '' : ' alat-musik'}">${R ? '<button type="button" class="nyalakan" data-a="suara" hidden>Nyalakan suara</button>' : ''}${main && siap && !waktu.beku && R.tuan ? `<button type="button" data-a="jeda" aria-label="Jeda permainan" title="Jeda permainan">${gbr(IKON.jeda)}</button>` : ''}${papan ? kelompok('kamera') : ''}${R && !main ? `<button type="button" data-a="kamus" aria-label="Kamus Game" title="Kamus Game" aria-haspopup="dialog">${gbr(IKON.kamus)}</button>` : ''}${kelompok('suara')}${document.fullscreenEnabled ? `<button type="button" data-a="penuh" aria-label="${layarPenuh() ? 'Keluar dari layar penuh' : 'Layar penuh'}" title="${layarPenuh() ? 'Keluar dari layar penuh' : 'Layar penuh'}">${gbr(IKON[layarPenuh() ? 'kecilkan' : 'penuh'])}</button>` : ''}${main ? `<button type="button" data-a="keluar" aria-label="Keluar" title="Keluar" aria-haspopup="dialog">${gbr(IKON.keluar)}</button>` : ''}${buka ? `<div class="panel rinci" role="group" aria-label="${n[0]}">${n[1]()}</div>` : ''}</div>` }
+const pojok = (main, papan) => { const n = KELOMPOK[V.kelompok], buka = n && (V.kelompok !== 'kamera' || papan); return `<div class="alat${main ? '' : ' alat-musik'}">${R ? '<button type="button" class="nyalakan" data-a="suara" hidden>Nyalakan suara</button>' : ''}${R && (R.tuan || !main) ? '<button type="button" class="pilih" data-a="beranda">Pilih game</button>' : ''}${main && siap && !waktu.beku && R.tuan ? `<button type="button" data-a="jeda" aria-label="Jeda permainan" title="Jeda permainan">${gbr(IKON.jeda)}</button>` : ''}${papan ? kelompok('kamera') : ''}${R && !main ? `<button type="button" data-a="kamus" aria-label="Kamus Game" title="Kamus Game" aria-haspopup="dialog">${gbr(IKON.kamus)}</button>` : ''}${kelompok('suara')}${document.fullscreenEnabled ? `<button type="button" data-a="penuh" aria-label="${layarPenuh() ? 'Keluar dari layar penuh' : 'Layar penuh'}" title="${layarPenuh() ? 'Keluar dari layar penuh' : 'Layar penuh'}">${gbr(IKON[layarPenuh() ? 'kecilkan' : 'penuh'])}</button>` : ''}${main ? `<button type="button" data-a="keluar" aria-label="Keluar" title="Keluar" aria-haspopup="dialog">${gbr(IKON.keluar)}</button>` : ''}${buka ? `<div class="panel rinci" role="group" aria-label="${n[0]}">${n[1]()}</div>` : ''}</div>` }
 /** Diisi di tempat, tidak lewat tampil(): menggambar ulang layar saat tombol lain sedang ditekan akan menghilangkan kliknya. */
 const SUARA = [['musik', musik, 'musik', '<path d="M9 18V5.500l11-2V16"/><circle cx="6.500" cy="18" r="2.500" fill="currentColor"/><circle cx="17.500" cy="16" r="2.500" fill="currentColor"/>'], ['efek', efek, 'efek suara', '<path d="M4 9.500v5h3.500L13 19V5L7.500 9.500z" fill="currentColor"/><path d="M16.500 9.200a4 4 0 0 1 0 5.600M19 6.700a7.500 7.500 0 0 1 0 10.600"/>']]
 const CORET = '<path d="M3 3l18 18" stroke="var(--alas-ikon)" stroke-width="6"/><path d="M3 3l18 18"/>'
@@ -139,6 +139,7 @@ layar.addEventListener('click', e => {
   const b = e.target.closest('[data-a]'); if (!e.target.closest('.alat')) tutupKelompok(); if (!b || b.disabled) return; const { a, v } = b.dataset
   if (a === 'medali') bukaMedali(v); else if (a === 'stat') { V.stat = !V.stat; tampil() }
   else if (a === 'menu') location.href = '/'; else if (a === 'muatulang') location.reload()
+  else if (a === 'beranda') keBeranda()
   else if (a === 'mode') kon.kirim({ t: 'atur', mode: v }); else if (a === 'detik') kon.kirim({ t: 'atur', detik: +v }); else if (a === 'salin') salinTautan(v, kode); else if (a === 'musik') musik.ganti(); else if (a === 'efek') efek.ganti(); else if (a === 'penuh') { if (layarPenuh()) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => {}) } else if (a === 'hapusBot') kon.kirim({ t: a, nama: v }); else if (a === 'kunci') { V.kunci = v; P().kunci(v); tampil() } else if (a === 'perbesar') P().perbesar(+v); else if (a === 'kelompok') { V.kelompok = V.kelompok === v ? null : v; tampil() } else if (a === 'keluar') tanyaKeluar(); else if (a === 'kamus') { tutupKelompok(); bukaKamus(() => layar.querySelector('[data-a=kamus]')?.focus()) } else if (a === 'bersih') { V.bersih = !V.bersih; tampil() } else if (a === 'lipat') { V[v] = !V[v]; tampil() } else if (a === 'ikuti') kon.kirim({ t: 'atur', ikuti: !R.ikuti }); else kon.kirim({ t: a })
 })
 /** Rincian tombol pojok tertutup bila menekan tempat lain, termasuk papannya, atau Escape. */
@@ -147,10 +148,19 @@ addEventListener('blur', () => { if (document.activeElement === bingkai) tutupKe
 addEventListener('keydown', e => { if (e.key === 'Escape' && V.stat) { V.stat = false; return tampil() } if (e.key !== 'Escape' || !V.kelompok) return; const v = V.kelompok; tutupKelompok(); layar.querySelector(`[data-v="${v}"]`)?.focus() })
 function tanyaKeluar() {
   tutupKelompok(); const [judul, teks, ya, batal] = R.tuan ? ['Akhiri permainan?', 'Permainan berhenti untuk semua pemain, lalu semua kembali ke lobi. Permainan ini tidak bisa dilanjutkan lagi.', 'Akhiri permainan', 'Lanjut main'] : ['Berhenti menonton?', 'Layar ini kembali ke menu awal. Permainan tetap berjalan di layar lain.', 'Berhenti menonton', 'Lanjut menonton']
-  $('keluar-judul').textContent = judul; $('keluar-teks').textContent = teks; $('keluar-ya').textContent = ya; $('keluar-batal').textContent = batal; $('keluar').showModal(); $('keluar-batal').focus()
+  tanya(judul, teks, ya, batal, () => { if (R?.tuan) kon.kirim({ t: 'akhiri' }); else location.href = '/' })
+}
+let jawabYa = null
+function tanya(judul, teks, ya, batal, lanjut) {
+  jawabYa = lanjut; $('keluar-judul').textContent = judul; $('keluar-teks').textContent = teks; $('keluar-ya').textContent = ya; $('keluar-batal').textContent = batal; $('keluar').showModal(); $('keluar-batal').focus()
+}
+/** Kembali ke halaman pilih game. Selagi permainan berjalan ditanya dulu. */
+function keBeranda() {
+  if (R?.status !== 'main') return void (location.href = '/')
+  tutupKelompok(); tanya('Kembali ke pilih game?', `Layar ini meninggalkan ruang ${kode}. Permainan tetap berjalan di HP pemain.`, 'Pilih game', 'Lanjut di sini', () => { location.href = '/' })
 }
 $('keluar-batal').onclick = () => $('keluar').close()
-$('keluar-ya').onclick = () => { $('keluar').close(); if (R?.tuan) kon.kirim({ t: 'akhiri' }); else location.href = '/' }
+$('keluar-ya').onclick = () => { $('keluar').close(); jawabYa?.() }
 $('lain-batal').onclick = () => $('lain').close()
 $('lain-isi').onsubmit = async e => { e.preventDefault(); const k = $('lain-kode').value.trim().toUpperCase(); try { const g = pilihan().api ? pilihan() : GAME[0], r = await (await fetch(g.api + '/' + k)).json(); if (r.ada) location.href = g.layar + k; else $('lain-salah').textContent = `Ruang ${k} tidak ditemukan. Periksa kodenya.` } catch { $('lain-salah').textContent = 'Server tidak bisa dihubungi. Coba lagi.' } }
 addEventListener('pageshow', e => { if (e.persisted) { html = null; tampil() } })   // kembali dari halaman Adu Candi: layar digambar ulang
@@ -217,6 +227,7 @@ function terapkanBuka() { if (!siap || !bukaan || bukaan.no !== G.tampilNo) retu
 function bekukan(gambarUlang = true) { efek.jeda(waktu.beku); if (siap) P().jeda(waktu.beku); if (gambarUlang) tampil() }
 function pesan(m) {
   if (m.t === 'tutup') { R = null; salah = `Ruang ${kode} tidak ditemukan`; return tampil() }
+  if (m.t === 'pindah') { kon.tutup(); return pindahLayar('ular', m.ke, kode) }
   if (m.t === 'ruang') { const lama = R?.status; R = m; aturKartu(m.mode); waktu.atur(m.jeda, m.hitung, bekukan); bekukan(false); if (m.status === 'lobi' || m.status === 'karakter') tutupPapan(); if (lama !== m.status) { if (lama && (m.status === 'lobi' || m.status === 'karakter')) segarkan(); html = null; V.kelompok = null; $('keluar').close() } return tampil() }
   if (m.t === 'babak') { if (m.no === 1 || !bingkai) { bukaPapan(); G.s = null } G.no = m.no; G.buka = 0; bukaan = null; babakPutar.set(m.no, m); suruh(() => P().babak(m)); return tampil() }
   if (m.t === 'papan') {   // baru tersambung di tengah permainan

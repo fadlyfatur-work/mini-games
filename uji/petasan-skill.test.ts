@@ -35,7 +35,7 @@ test('tameng ke kotak terisi tidak memakai jeda', () => {
 })
 test('lari kebal 2,5 detik: 60% lebih cepat, tidak terluka, tidak bisa menaruh', () => {
   const S = siap('pelari'); lanjut(S, 0.05, tekan); assert.ok(Math.abs(S.R[0].lari - 2.5) < 1e-9)
-  S.R[0].hadap = KANAN; jalan(S, 1, 0, 20); assert.ok(Math.abs(S.R[0].x - (0.5 + 3.5 * 1.6)) < 0.05, `${S.R[0].x}`)
+  S.R[0].hadap = KANAN; jalan(S, 1, 0, 20); assert.ok(Math.abs(S.R[0].x - (0.5 + 3 * 1.6)) < 0.05, `${S.R[0].x}`)
   bom(S, 6, 0, { pemilik: 1 }); lanjut(S, 0.1, [{ petasan: { arah: null } }]); assert.equal(S.R[0].hp, 100); assert.equal(S.bom.length, 0)
   lanjut(S, 2.5); assert.equal(S.R[0].lari, 0)
 })

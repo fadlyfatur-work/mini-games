@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Ronde, pengacak, RONDE, TAHAN, ABA, type Mode, type Tokoh, type Kabar } from '../src/adu-candi/ronde.ts'
+import { Ronde, pengacak, RONDE, TAHAN, ABA, JEDA_AMAN, type Mode, type Tokoh, type Kabar } from '../src/adu-candi/ronde.ts'
 import { aksiBot, jedaBot, langkahBot, terapkan } from '../src/adu-candi/bot.ts'
 import { mejaBaru } from '../publik/adu-candi/meja.js'
 import { muat, terisi } from '../publik/adu-candi/papan.js'
@@ -91,7 +91,7 @@ test('skill hanya saat cakra penuh, lalu cakra kembali 0', () => {
 })
 test('pasukan jin mengosongkan papan sendiri, kokok palsu menguras cakra lawan', () => {
   const g = r('santai', 'bondowoso', 'jonggrang'); penuh(g, 0); assert.deepEqual(kena(g.skill(0)).map(k => [k.ke, (k as unknown as { jenis: string }).jenis]), [[0, 'jin']])
-  g.pemain[0].cakra = 70; penuh(g, 1); g.skill(1); assert.equal(g.pemain[0].cakra, 0)
+  g.pemain[0].cakra = 70; penuh(g, 1); g.skill(1); assert.equal(g.pemain[0].cakra, 17, 'tinggal seperempat')
 })
 test('keris gandring: 6 ke lawan dan 2 ke diri, perlu sasaran sah', () => {
   const g = empat(); penuh(g, 2); assert.deepEqual(g.skill(2, 2), []); assert.equal(g.pemain[2].cakra, 100)
@@ -287,4 +287,43 @@ test('Tukar Sukmo: ronde menunggu jawaban 5 detik, diam berarti tidak', () => {
   const h = dua(); assert.equal(h.tukar(0, false).filter(k => k.t === 'usai').length, 1); assert.equal(h.menang, 1)
   // lawan ikut gugur selagi menunggu: tidak bertawaran, lalu yang candinya terbanyak menang
   const j = dua(); mati(j, 1); assert.equal(j.menang, null); j.maju(5000); assert.equal(j.menang, 0)
+})
+
+test('sesudah diserang, korban aman 30 detik: tidak bisa diserang siapa pun, simpanan penyerang utuh', () => {
+  const g = r('santai', 'bondowoso', 'bondowoso', 'bondowoso'); g.lapor(0, l(2)); g.lapor(2, l(2))
+  assert.equal(g.kirim(0, 1).length, 1); assert.equal(g.sisaAman(1), JEDA_AMAN)
+  assert.deepEqual(g.kirim(2, 1), []); assert.equal(g.pemain[2].simpanan, 2)
+  g.pemain[2].kartu = 'gempa'; assert.deepEqual(g.pakaiKartu(2, 1), []); assert.equal(g.pemain[2].kartu, 'gempa')
+  assert.equal(g.sasaran(2), 0, 'sasaran otomatis melewati yang aman')
+  g.maju(JEDA_AMAN - 1); assert.deepEqual(g.kirim(2, 1), []); g.maju(1); assert.equal(g.kirim(2, 1).length, 1)
+})
+test('semua lawan aman: tidak ada sasaran, kartu dan cakra tidak terbuang', () => {
+  const g = r('santai', 'arok', 'bondowoso'); g.lapor(0, l(2)); g.kirim(0); g.lapor(0, l(2)); g.pemain[0].kartu = 'gempa'; g.pemain[0].cakra = 100
+  assert.equal(g.sasaran(0), -1); assert.deepEqual([g.kirim(0), g.pakaiKartu(0), g.skill(0)], [[], [], []])
+  assert.deepEqual([g.pemain[0].simpanan, g.pemain[0].kartu, g.pemain[0].cakra], [2, 'gempa', 100])
+})
+test('Amuk Batara Kala melewati yang aman, pantulan perisai tetap sampai ke penyerang', () => {
+  const g = r('santai', 'bondowoso', 'shima', 'bondowoso'); g.lapor(0, l(2)); for (const p of g.pemain) p.candi = 10
+  g.pemain[1].perisai = true; g.kirim(0, 1); g.pemain[0].amanSampai = g.jam + JEDA_AMAN
+  const pantul = g.maju(ABA); assert.ok(pantul.some(k => k.t === 'awas' && k.ke === 0), 'pantulan')
+  g.pemain[1].amanSampai = 0; g.pemain[2].kartu = 'kala'; const k = g.pakaiKartu(2)[0] as unknown as { rontok: number[] }; assert.equal(k.rontok[0], 0, 'yang aman dilewati'); assert.ok(k.rontok[1] > 0, 'yang tidak aman kena')
+})
+
+test('seimbang: Pasukan Jin, Sumpah Palapa, dan Hukum Kalingga menambah 1 tingkat candi', () => {
+  const g = r('santai', 'bondowoso', 'gajahmada', 'shima', 'arok', 'gunadharma')
+  for (const p of [0, 1, 2, 3, 4]) { g.pemain[p].candi = 5; penuh(g, p); g.skill(p, p === 3 ? 0 : undefined, [1, 2, 3]) }
+  assert.deepEqual(g.pemain.map(o => o.candi), [6, 6, 6, 5, 5])
+})
+test('seimbang: tingkat dari skill bisa memenangkan ronde', () => {
+  const g = r('santai', 'shima', 'arok'); g.pemain[0].candi = g.target - 1; penuh(g, 0)
+  assert.equal(g.skill(0).at(-1)!.t, 'usai'); assert.equal(g.menang, 0)
+})
+test('seimbang: cakra Gajah Mada, Ratu Shima, dan Gunadharma terisi lebih lambat', () => {
+  const g = r('santai', 'gajahmada', 'shima', 'gunadharma', 'arok'); for (const p of [0, 1, 2, 3]) g.lapor(p, l(4))
+  assert.deepEqual(g.pemain.map(o => o.cakra), [22, 26, 32, 40])
+})
+
+test('Amuk Batara Kala tidak terbuang saat semua lawan sedang aman', () => {
+  const g = r('santai', 'bondowoso', 'bondowoso'); g.lapor(0, l(2)); g.kirim(0); g.pemain[0].kartu = 'kala'
+  assert.deepEqual(g.pakaiKartu(0), []); assert.equal(g.pemain[0].kartu, 'kala')
 })

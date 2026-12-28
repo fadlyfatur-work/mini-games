@@ -9,10 +9,13 @@
 <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/ular-tangga/kartu.css">
 <link rel="stylesheet" href="/perang-petasan/hp.css">
+<link rel="stylesheet" href="/perang-petasan/muat.css">
+<link rel="stylesheet" href="/ganti-game.css">
 <script type="importmap">{ "imports": { "three": "/ular-tangga/vendor/three.module.js" } }</script>
 <script type="module" src="/perang-petasan/hp.js"></script>
 </head>
 <body class="hp">
+<div id="muat" class="muat" role="status"><i aria-hidden="true"></i><span>Menyambung...</span></div>
 <canvas id="c" aria-hidden="true"></canvas>
 <main>
   <form id="gabung" class="plat" novalidate>
@@ -22,11 +25,12 @@
     <label for="nama">Namamu</label>
     <input id="nama" name="nama" maxlength="12" autocomplete="nickname">
     <button class="tbl" type="submit">Ikut bermain</button>
+    <p id="petunjuk" hidden>Pindai kode QR di TV dengan kamera HP, atau ketik kodenya.</p>
     <p id="status" role="status">Menyambung...</p>
   </form>
 
   <section id="pilih" aria-labelledby="pilih-judul" hidden>
-    <header><h1 id="pilih-judul">Pilih robotmu</h1><div class="aksi"><button id="siap" class="tbl" type="button">Siap</button><button id="ketua-mulai" class="tbl" type="button" hidden>Mulai ronde</button></div></header>
+    <header><h1 id="pilih-judul">Pilih robotmu</h1><div class="aksi"><button id="ketua-game" class="tbl polos" type="button" data-ganti-game aria-label="Ganti game" hidden></button><button id="keluar-lobi" class="tbl polos" type="button">Keluar dari ruang</button><button id="siap" class="tbl" type="button">Siap</button><button id="ketua-mulai" class="tbl" type="button" hidden>Mulai ronde</button></div></header>
     <div id="ketua" class="plat" role="group" aria-label="Kamu ketua ruang" hidden>
       <b>Ketua ruang</b>
       <label for="ketua-arena">Arena</label><select id="ketua-arena"></select>
@@ -52,7 +56,9 @@
     <div class="atas-tengah"><p id="waktu" class="waktu plat" role="timer" aria-label="Sisa waktu"></p><p id="awas" class="awas plat" role="status" hidden></p></div>
     <canvas id="peta" class="peta" width="300" height="220" role="img" aria-label="Peta arena"></canvas>
     <div class="alat">
+      <button id="kamera" class="plat" type="button" aria-pressed="false" aria-label="Kamera: lihat seluruh arena"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"><path d="M3 5h18v14H3zM9 5v14M15 5v14M3 12h18"/></svg></button>
       <button id="jeda" class="plat" type="button" aria-label="Jeda"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14"/></svg></button>
+      <button class="plat" type="button" data-suara aria-label="Suara"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="nyala" d="M17 8.5a5 5 0 0 1 0 7"/><path class="mati" d="M16.500 9.500l5 5M21.500 9.500l-5 5"/></svg></button>
       <button id="penuh" class="plat" type="button" aria-label="Layar penuh"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
       <button id="keluar" class="plat" type="button" aria-label="Keluar dari ronde"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M10 4H4v16h6 M15 8l5 4-5 4 M20 12H9"/></svg></button>
     </div>

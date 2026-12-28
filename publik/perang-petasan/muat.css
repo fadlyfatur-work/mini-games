@@ -1,0 +1,5 @@
+/* Tirai saat memuat (HP dan TV): tertulis di HTML supaya sudah tampil sebelum skrip dan model 3D siap. */
+.muat { position: fixed; inset: 0; z-index: 9; display: grid; place-content: center; justify-items: center; gap: 14px; padding: 16px; text-align: center; background: rgba(244, 238, 227, .45); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); font: 400 22px 'Lilita One', sans-serif; color: var(--tinta) }
+.muat i { width: 56px; height: 56px; border-radius: 50%; border: 7px solid rgba(58, 42, 30, .2); border-top-color: var(--tinta); animation: muat-putar .9s linear infinite }
+@keyframes muat-putar { to { transform: rotate(360deg) } }
+@media (prefers-reduced-motion: reduce) { .muat i { animation-duration: 2.4s } }

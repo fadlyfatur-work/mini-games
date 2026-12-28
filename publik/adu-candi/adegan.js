@@ -388,10 +388,10 @@ export const KARTU_ADEGAN = { gunung: 'kartu-gunung-meletus', gempa: 'kartu-gemp
 /** Keterangan untuk pembaca layar, juga menggantikan gerak bila gerakan dikurangi. */
 const KETERANGAN = {
   'serangan-puing': () => `Serangan puing menimpa papan ${korban(12)}.`,
-  'skill-pasukan-jin': () => `Pasukan Jin: dua baris terbawah ${pelaku(12)} dikosongkan.`,
-  'skill-kokok-palsu': () => `Kokok Palsu: Cakra semua lawan ${pelaku(12)} jadi nol.`,
-  'skill-sumpah-palapa': () => `Sumpah Palapa: ${pelaku(12)} kebal 10 detik.`,
-  'skill-hukum-kalingga': () => `Hukum Kalingga: puing berikutnya untuk ${pelaku(12)} dipantulkan.`,
+  'skill-pasukan-jin': () => `Pasukan Jin: dua baris terbawah ${pelaku(12)} dikosongkan, candi +1.`,
+  'skill-kokok-palsu': () => `Kokok Palsu: Cakra semua lawan ${pelaku(12)} tinggal seperempat.`,
+  'skill-sumpah-palapa': () => `Sumpah Palapa: ${pelaku(12)} kebal 10 detik, candi +1.`,
+  'skill-hukum-kalingga': () => `Hukum Kalingga: puing berikutnya untuk ${pelaku(12)} dipantulkan, candi +1.`,
   'skill-keris-gandring': () => `Keris Gandring: ${pelaku(12)} menusuk ${korban(12)}.`,
   'skill-cetak-biru': () => `Cetak Biru: ${pelaku(12)} memilih tiga balok.`,
   'sistem-genderang-perang': () => `Genderang Perang: batas waktu tiap balok jadi ${D.detik ?? 5} detik.`,

@@ -18,7 +18,7 @@ test('gelombang: lebar 1 lalu 3, sejauh 3 kotak, terhalang pagar', () => {
 test('gelombang: aba-aba 0,5 detik lalu melambatkan lawan 40% selama 1,5 detik, bukan diri sendiri', () => {
   const S = siap('horeg'); di(S, 0, 2, 2, 0); di(S, 1, 3, 4); lanjut(S, 0.05, tekan)
   lanjut(S, 0.4); assert.equal(S.R[1].lambat, 0)
-  const K = lanjut(S, 0.15); assert.ok(S.R[1].lambat > 1.3); assert.ok(Math.abs(laju(S, 1) - 3.5 * 0.6) < 1e-9); assert.equal(S.R[0].lambat, 0); assert.equal(jenis(K, 'lambat')[0].i, 1)
+  const K = lanjut(S, 0.15); assert.ok(S.R[1].lambat > 1.3); assert.ok(Math.abs(laju(S, 1) - 3 * 0.6) < 1e-9); assert.equal(S.R[0].lambat, 0); assert.equal(jenis(K, 'lambat')[0].i, 1)
   lanjut(S, 1.6); assert.equal(S.R[1].lambat, 0)
   const T = siap('horeg'); di(T, 0, 2, 2, 0); di(T, 1, 3, 3); lanjut(T, 0.05, tekan); lanjut(T, 0.6); assert.equal(T.R[1].lambat, 0, 'di samping kotak pertama tidak kena')
 })
@@ -38,7 +38,7 @@ test('pancing tetap menarik Pelari yang sedang kebal', () => {
 })
 test('klon berlari sampai 4 detik lalu diam; skill kedua bertukar tempat dan klon hilang', () => {
   const S = siap('streamer'); lanjut(S, 0.05, tekan); assert.equal(S.klon.length, 1)
-  lanjut(S, 2); assert.ok(Math.abs(S.klon[0].x - 7.5) < 0.4, `${S.klon[0].x}`); lanjut(S, 3); const x = S.klon[0].x; lanjut(S, 1); assert.equal(S.klon[0].x, x)
+  lanjut(S, 2); assert.ok(Math.abs(S.klon[0].x - 6.5) < 0.4, `${S.klon[0].x}`); lanjut(S, 3); const x = S.klon[0].x; lanjut(S, 1); assert.equal(S.klon[0].x, x)
   const K = lanjut(S, 0.05, tekan); assert.equal(S.R[0].x, x); assert.equal(S.klon.length, 0); assert.equal(jenis(K, 'tukar').length, 1)
 })
 test('klon berhenti di depan tumpukan', () => {

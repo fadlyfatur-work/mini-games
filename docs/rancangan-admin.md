@@ -35,6 +35,7 @@ Setiap ruang mengirim laporan ke `Pusat` hanya bila isinya berubah. Laporan yang
 ## Aturan
 
 - **Tonton:** soket berjenis `admin` hanya lewat `/api/admin/ws/<game>/<kode>` yang memeriksa login. Soket itu menerima yang diterima layar utama, tidak bisa mengirim perintah, tidak ditunggu permainan, dan tidak menahan ruang tetap hidup.
+- **Ganti game dari lobi:** ruang yang ditinggal pindah tidak lagi tampil di daftar, dan admin yang menonton ikut pindah. Admin tidak dihitung saat memeriksa apakah kode sedang dipakai.
 - **Pengunjung:** satu perangkat dihitung sekali per hari. Penandanya hanya tanggal di peramban pengunjung; server hanya menambah angka dan tidak menyimpan alamat IP.
 - **Login:** satu kata sandi (`ADMIN_SANDI`, paling sedikit 16 karakter). Lima kali salah mengunci alamat itu 15 menit. Tanpa kata sandi terpasang, admin tertutup. Di luar jaringan lokal hanya lewat HTTPS.
 - **Hari** dihitung menurut WIB. Batas harian Cloudflare direset pukul 07.00 WIB (00.00 UTC).

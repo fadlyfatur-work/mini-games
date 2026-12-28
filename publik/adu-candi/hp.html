@@ -7,6 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=VT323&family=Press+Start+2P&display=swap">
 <link rel="stylesheet" href="/adu-candi/hp.css">
+<link rel="stylesheet" href="/ganti-game.css">
 <script type="module" src="/adu-candi/hp.js"></script>
 </head>
 <body>
@@ -20,10 +21,11 @@
     <button id="masuk" class="utama">Masuk ruang</button>
   </form>
   <p id="ket-gabung" role="status"></p>
+  <p>Pindai kode QR di layar dengan kamera HP, atau ketik kodenya.</p>
 </main>
 
 <main id="tunggu" class="layar" hidden>
-  <h1 id="judul-tunggu"></h1>
+  <div class="judul-ruang"><h1 id="judul-tunggu"></h1><button id="ganti" type="button" data-ganti-game aria-label="Ganti game" hidden></button></div>
   <ul id="daftar-orang" class="daftar"></ul>
   <div id="atur"></div>
   <p id="ket-tunggu" role="status"></p>
@@ -40,7 +42,7 @@
   <ul>
     <li data-ikon="balok"><p><b>Balok</b><span id="panduan-balok"></span></p></li>
     <li data-ikon="genderang"><p><b>Waktu</b><span id="panduan-waktu"></span></p></li>
-    <li data-ikon="puing"><p><b>Kirim puing</b><span>Selesaikan garis, lalu tekan Serang. Sasaran dipilih sistem.</span></p></li>
+    <li data-ikon="puing"><p><b>Kirim puing</b><span>Selesaikan garis, lalu tekan Serang. Sasaran dipilih sistem. Lawan yang baru diserang aman 30 detik.</span></p></li>
     <li data-ikon="nyawa"><p><b>Nyawa</b><span id="panduan-nyawa"></span></p></li>
     <li data-ikon="cakra"><p><b>Power up</b><span id="panduan-skill"></span></p></li>
     <li data-ikon="gunung"><p><b>Kartu</b><span>Hapus garis berisi batu bersinar, lalu tekan tombol Kartu untuk langsung memakainya. Makin sering didapat, makin lama munculnya.</span></p></li>
@@ -79,6 +81,7 @@
     <div id="pilih-chat" class="kotak" role="group" aria-label="Kirim chat" hidden></div>
   </div>
   <div id="adegan-hp" hidden><div id="deret-kabar" class="deret" aria-hidden="true" hidden></div><canvas id="adegan-mini"></canvas><p><b></b><span></span></p></div>
+  <p class="jam" role="timer" aria-label="Sisa waktu ronde" hidden><span>Sisa waktu</span><b></b></p>
   <div id="hitung" class="tutupan" hidden><b></b></div>
 </main>
 
@@ -92,6 +95,7 @@
     <button type="button" data-arah="bawah" aria-label="Bawah"></button>
     <button type="button" data-arah="kanan" aria-label="Kanan"></button>
   </div>
+  <p class="jam" role="timer" aria-label="Sisa waktu ronde" hidden><span>Sisa waktu</span><b></b></p>
 </main>
 
 <main id="hasil" class="layar" hidden>
