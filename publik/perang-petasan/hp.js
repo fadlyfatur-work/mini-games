@@ -26,6 +26,8 @@ let ping = null, koreksi = [], gambarKe = 0, awalFps = 0, fps = 0
 
 const status = teks => { $('#status').textContent = teks }
 const tulis = (el, teks) => { if (el.textContent !== teks) el.textContent = teks }
+/** Tirai spinner: tampil selagi menyambung atau memuat arena; tanpa teks berarti selesai. */
+const tirai = teks => { $('#muat').hidden = !teks; if (teks) tulis($('#muat span'), teks) }
 
 // ---------- suara ----------
 const JEDA_LANGKAH = 0.26   // detik antar bunyi langkah selama analog didorong
@@ -85,7 +87,7 @@ document.addEventListener('contextmenu', e => { if (document.body.classList.cont
 /** Modul 3D baru diunduh sesudah masuk ruang, supaya halaman gabung tetap ringan. */
 async function muat() {
   if (memuat || D) return
-  memuat = true; tulis($('#pilih-pesan'), 'Memuat arena...')
+  memuat = true; tirai('Memuat arena...')
   try {
     const [g, p, r, a, l, { ROBOT }, { ARENA }] = await Promise.all(['./gambar.js', './potret.js', './ronde.js', './aturan.js', './akhir.js', './robot.js', './arena.js'].map(m => import(m)))
     const pemotret = p.buatPemotret()
@@ -94,12 +96,12 @@ async function muat() {
     adegan = g.buatAdegan($('#c'), { ringan: true }); new ResizeObserver(() => adegan.ukur()).observe($('#c'))
     if (terakhir) adegan.terima(terakhir.S, [], terakhir.w)
     tulis($('#pilih-pesan'), '')
-  } catch { tulis($('#pilih-pesan'), 'Arena gagal dimuat. Muat ulang halaman.'); return }
+  } catch { tulis($('#pilih-pesan'), 'Arena gagal dimuat. Muat ulang halaman.'); tirai(); return }
   buatDaftar()
   $('#ketua-arena').replaceChildren(...D.ARENA.map(({ id, nama }) => {
     return new Option(nama, id)
   }))
-  tampil()
+  tampil(); tirai()
 }
 // jam bingkai layar (ts), bukan jam saat kode sempat jalan: langkah tiap bingkai jadi sama walau halaman sibuk
 function putar(ts) {
@@ -248,7 +250,8 @@ function pesan(m) {
     if (fase !== dulu && fase === 'hitung') { P = null; koreksi = [] }
     if (fase === 'lobi') { S = null; P = null; terakhir = null }
     if (fase !== 'hitung' && fase !== 'main') { jeda = false; beku = null; suara.jeda(false) }
-    if (aku >= 0) { status(''); muat() } else status('')
+    status(''); if (aku >= 0) muat()
+    if (aku < 0 || D) tirai()
     tampil()
   } else if (m.t === 'keadaan') {
     jam.terima(m.w, sekarang()); terakhir = m; S = m.S; hitung = m.hitung
@@ -267,6 +270,7 @@ function pesan(m) {
     if (layar === 'main') perbaruiHud(); else tampil()
   } else if (m.t === 'tolak') { if (layar === 'gabung') status(m.sebab); else tulis($('#pilih-pesan'), m.sebab) }
   else if (m.t === 'tutup') {
+    tirai()
     if (m.sebab === 'pindah') putus('Permainan ini dibuka di tab lain.', 'Pakai di sini')
     else { pergi = true; tampil(); status('Ruang tidak ditemukan. Pindai ulang kode QR di TV.'); $('#gabung button').disabled = true }
   }
@@ -280,7 +284,7 @@ function masuk() {
     kode: kodeRuang, jenis: 'hp', kunci, api: 'petasan',
     // sambungan baru: server menghitung nomor urut dari nol, jadi prediksi dimulai ulang dari posisinya
     terhubung: () => { P = null; no = 0; terkirim = { x: 0, z: 0 }; koreksi = []; baru = true; putus(''); if (namaKu && aku < 0) koneksi.kirim({ t: 'gabung', nama: namaKu }) },
-    sinyal: (tingkat, ms) => { ping = ms; if (tingkat) putus(''); else if (aku >= 0 && !pergi) { berhenti(); putus('Menyambung lagi. Bila lebih dari 5 detik, bot memainkan robotmu.') } },
+    sinyal: (tingkat, ms) => { ping = ms; if (!tingkat && aku < 0) { tirai(); status('Belum tersambung, mencoba lagi...') } if (tingkat) putus(''); else if (aku >= 0 && !pergi) { berhenti(); putus('Menyambung lagi. Bila lebih dari 5 detik, bot memainkan robotmu.') } },
     pesan: m => { pesan(m); if (m.t === 'tolak' && aku < 0) namaKu = '' },
   })
 }
@@ -311,7 +315,7 @@ $('#sambung').onclick = () => { putus(''); masuk() }
 const dariAlamat = location.pathname.match(/\/gabung\/([A-Za-z]{4})\/?$/)?.[1]?.toUpperCase()
 $('#nama').value = simpanan.ambil('petasan-nama') ?? ''
 if (dariAlamat) { kodeRuang = dariAlamat; status('Menyambung...'); masuk() }
-else { $('#kode').hidden = $('#label-kode').hidden = false; status('') }
+else { $('#kode').hidden = $('#label-kode').hidden = false; status(''); tirai() }
 
 $('#gabung').onsubmit = e => {
   e.preventDefault()

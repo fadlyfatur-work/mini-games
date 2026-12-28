@@ -25,6 +25,8 @@ let beku = null          // saat dijeda: waktu gambar ditahan, sehingga robot da
 
 const status = teks => { $('#status').textContent = teks }
 const tulis = (el, teks) => { if (el.textContent !== teks) el.textContent = teks }
+/** Tirai spinner: tampil sampai ruang siap; tanpa teks berarti selesai. */
+const tirai = teks => { $('#muat').hidden = !teks; if (teks) tulis($('#muat span'), teks) }
 const robot = id => ROBOT.find(r => r.id === id)
 function wajah(img, id) { img.src = WAJAH[id] ?? 'data:image/gif;base64,R0lGODlhAQABAAAAACw='; img.style.setProperty('--w', adegan.warna(id)) }
 const elemen = (tag, isi = {}) => Object.assign(document.createElement(tag), isi)
@@ -119,7 +121,8 @@ function bunyikan(kejadian) {
 }
 
 function pesan(m) {
-  if (m.t === 'ruang') { const tema = m.fase === 'lobi' && robotBaru(orang, m.orang); if (tema) suara.bunyi(`${tema}-tema`); orang = m.orang; fase = m.fase; arena = m.arena; ketua = m.ketua; if (fase === 'lobi') adegan.arena(arena); if (fase === 'lobi') { S = null; kunciPapan = ''; bunyikan([]) } if (fase !== 'hitung' && fase !== 'main') { beku = null; suara.jeda(false) } tampil() }
+  if (m.t === 'ruang') { requestAnimationFrame(() => requestAnimationFrame(() => tirai()));   // dua bingkai: arena sudah tergambar
+    const tema = m.fase === 'lobi' && robotBaru(orang, m.orang); if (tema) suara.bunyi(`${tema}-tema`); orang = m.orang; fase = m.fase; arena = m.arena; ketua = m.ketua; if (fase === 'lobi') adegan.arena(arena); if (fase === 'lobi') { S = null; kunciPapan = ''; bunyikan([]) } if (fase !== 'hitung' && fase !== 'main') { beku = null; suara.jeda(false) } tampil() }
   else if (m.t === 'keadaan') {
     jam.terima(m.w, sekarang()); S = m.S; hitung = m.hitung; beku = m.jeda ? beku ?? m.w : null
     for (const k of m.kejadian) if (k.jenis === 'abaLewat') awasMotor = sekarang() + 2.5
@@ -141,9 +144,9 @@ async function ruang() {
 }
 
 async function mulai() {
-  $('#ulang').hidden = true; $('#qr').hidden = $('#ajakan').hidden = $('#kode').hidden = true; status('Menyiapkan ruang...')
+  $('#ulang').hidden = true; $('#qr').hidden = $('#ajakan').hidden = $('#kode').hidden = true; status('Menyiapkan ruang...'); tirai('Menyiapkan ruang...')
   let kode, kunci
-  try { ({ kode, kunci } = await ruang()) } catch { status('Ruang belum bisa dibuat. Periksa sambungan, lalu coba lagi.'); $('#ulang').hidden = false; return }
+  try { ({ kode, kunci } = await ruang()) } catch { status('Ruang belum bisa dibuat. Periksa sambungan, lalu coba lagi.'); $('#ulang').hidden = false; tirai(); return }
   const tautan = `${location.origin}/perang-petasan/gabung/${kode}${UKUR ? '?ukur' : ''}`, q = qrcode(0, 'M'); q.addData(tautan); q.make()
   $('#qr').hidden = $('#ajakan').hidden = $('#kode').hidden = false
   $('#qr').innerHTML = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); $('#kode').textContent = kode; $('#qr').title = tautan
