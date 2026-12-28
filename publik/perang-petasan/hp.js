@@ -309,13 +309,15 @@ $('#ketua-hapus').onclick = () => koneksi.kirim({ t: 'bot', hapus: orang.map(o =
 $('#keluar').onclick = () => { berhenti(); $('#tanya').returnValue = ''; $('#tanya').showModal() }
 $('#tanya').addEventListener('close', () => { if ($('#tanya').returnValue === 'ya') tinggalkan() })
 $('#lagi').onclick = () => { mauPilih = true; tampil() }
+// keluar dari lobi: kursi dikosongkan, lalu halaman isi kode untuk memindai atau mengetik ruang lain
+$('#keluar-lobi').onclick = () => { koneksi.kirim({ t: 'keluar' }); koneksi.tutup(); location.assign(`/perang-petasan/gabung/${location.search}`) }
 $('#pergi').onclick = tinggalkan
 $('#sambung').onclick = () => { putus(''); masuk() }
 
 const dariAlamat = location.pathname.match(/\/gabung\/([A-Za-z]{4})\/?$/)?.[1]?.toUpperCase()
 $('#nama').value = simpanan.ambil('petasan-nama') ?? ''
 if (dariAlamat) { kodeRuang = dariAlamat; status('Menyambung...'); masuk() }
-else { $('#kode').hidden = $('#label-kode').hidden = false; status(''); tirai() }
+else { $('#kode').hidden = $('#label-kode').hidden = $('#petunjuk').hidden = false; status(''); tirai() }
 
 $('#gabung').onsubmit = e => {
   e.preventDefault()
